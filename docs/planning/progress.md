@@ -9,9 +9,9 @@ The current state of the project and how it got here. Read it first when resumin
 
 | | |
 |---|---|
-| **Stage** | 1. Wave A (base) is complete; wave B (contracts) is next |
+| **Stage** | 1. Wave A (base) is complete; wave B (contracts) is in progress |
 | **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05 |
-| **Next** | S1-06 (contracts), critical. It has not started |
+| **Next** | S1-06 (contracts), critical. In progress, in four PRs. The first one adds money, identifiers and messages |
 | **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. No feature works yet |
 
 ## Open items
