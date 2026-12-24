@@ -2,7 +2,7 @@
 
 Each fact lives in one file; the others link to it. If two files disagree, fix the wrong one in the same PR.
 
-**Status:** stage 1 has started. Only the backend and frontend bases exist; no feature works yet.
+**Status:** see [progress](planning/progress.md).
 
 ## Where to start
 
@@ -11,6 +11,7 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 | Understand the project in a minute | [Vision](product/vision.md) |
 | Prepare an interview or a review | [Architecture](architecture/overview.md), [flows](architecture/flows.md), [ADRs](adr/README.md) |
 | Write code | [Standards](engineering/standards.md), then the area guide and your [task](planning/stage-1.md) |
+| Resume work, or see what is done | [Progress](planning/progress.md) |
 | Know what comes next | [Roadmap](planning/roadmap.md) |
 
 ## Product
@@ -36,6 +37,7 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 
 ## Planning
 
+- [`progress.md`](planning/progress.md): current state, open items and log.
 - [`roadmap.md`](planning/roadmap.md): stages, exit criteria and what to reduce.
 - [`stage-1.md`](planning/stage-1.md): detailed backlog.
 - [`concept-matrix.md`](planning/concept-matrix.md): concepts, status and evidence.
