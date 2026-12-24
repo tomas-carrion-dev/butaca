@@ -132,7 +132,7 @@ flowchart LR
 ## Wave B: contracts
 
 ### S1-06. Contracts — critical
-- **Status:** 🚧 In progress. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages ([PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7)); HTTP base and Catalog ([PR #8](https://github.com/tomas-carrion-dev/butaca/pull/8)); Booking and Ticketing; frontend types
+- **Status:** ✅ Done. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages ([PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7)); HTTP base and Catalog ([PR #8](https://github.com/tomas-carrion-dev/butaca/pull/8)); Booking and Ticketing ([PR #9](https://github.com/tomas-carrion-dev/butaca/pull/9)); frontend types ([PR #11](https://github.com/tomas-carrion-dev/butaca/pull/11))
 - **Depends on:** S1-02, S1-03
 - **Files:** `backend/contracts/`, `backend/shared-kernel/`, controller stubs of each module. Approved by the maintainer: `core/pom.xml`, `application.yaml`, the root package of `core` and its tests, `frontend/src/app/core/api/` and the frontend configuration that the types need
 - **Do:** money and identifiers; every stage 1 message in `contracts.md` as a record; HTTP DTOs and stubs that return `501`; Problem Details; how a controller obtains the current buyer; OpenAPI snapshot; frontend types generated from it.

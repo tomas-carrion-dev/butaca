@@ -10,8 +10,10 @@
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test --watch=false",
-    "lint": "eslint . && prettier --check . && node --test \"tools/*.test.mjs\"",
+    "lint": "npm run api:check && eslint . && prettier --check . && node --test \"tools/*.test.mjs\"",
     "format": "prettier --write .",
+    "api:types": "openapi-typescript ../backend/contracts/openapi/butaca-v1.json -o src/app/core/api/butaca-v1.ts --root-types --root-types-no-schema-prefix",
+    "api:check": "npm run api:types -- --check",
     "verify": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
@@ -37,9 +39,15 @@
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-boundaries": "^7.4.5",
     "jsdom": "^31.0.0",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

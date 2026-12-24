@@ -53,6 +53,12 @@ const rejected = [
     'boundaries/dependencies',
   ],
   [
+    'shared importing from core',
+    'src/app/shared/x.ts',
+    `import type { Money } from '../core/api/butaca-v1';\nexport type X = Money;\n`,
+    'boundaries/dependencies',
+  ],
+  [
     'an image without alternative text',
     'src/app/shared/x.ts',
     component('<img src="a.png">'),
@@ -78,4 +84,9 @@ test('allows imports inside the same feature', async () => {
     await violations('src/app/features/shows/x.ts', importing('./show-list-page')),
     [],
   );
+});
+
+test('allows a feature to import an API type from core', async () => {
+  const code = `import type { Money } from '../../core/api/butaca-v1';\nexport type X = Money;\n`;
+  assert.deepEqual(await violations('src/app/features/shows/x.ts', code), []);
 });

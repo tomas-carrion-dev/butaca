@@ -51,8 +51,10 @@ Frontend, from `frontend/`. Requires Node.js 24.15 or later in the 24 line.
 | Command | What it does |
 |---|---|
 | `npm ci` | Installs the exact versions of the lock file |
-| `npm run verify` | Lint, format, lint rule tests, tests and build with budgets |
+| `npm run verify` | API types check, lint, format, lint rule tests, tests and build with budgets |
 | `npm run format` | Formats the code |
+| `npm run api:types` | Generates the API types again after a change of the OpenAPI snapshot |
+| `npm run api:check` | Fails if the API types do not match the snapshot. `npm run lint` runs it first |
 | `npm start` | Development server at `http://localhost:4200` |
 
 Local hooks, from the root. They need [Gitleaks](https://github.com/gitleaks/gitleaks#installing) and are enabled once per clone.

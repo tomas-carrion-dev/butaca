@@ -9,9 +9,9 @@ The current state of the project and how it got here. Read it first when resumin
 
 | | |
 |---|---|
-| **Stage** | 1. Wave A (base) is complete; wave B (contracts) is in progress |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05 |
-| **Next** | S1-06 (contracts), critical. In progress, in four PRs. Merged: money, identifiers and messages; HTTP base and Catalog. In review: Booking and Ticketing |
+| **Stage** | 1. Waves A (base) and B (contracts) are complete |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-09, S1-15 and S1-16 |
 | **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. No feature works yet |
 
 ## Open items
@@ -20,10 +20,10 @@ The current state of the project and how it got here. Read it first when resumin
 |---|---|---|
 | 1 | Nothing updates the pinned versions of actions, CI tools and container images | A decision by the maintainer |
 | 2 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
-| 3 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
 | 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
+| 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
 
 ## Log
 
@@ -35,24 +35,26 @@ Newest first.
 - **Evidence:** `./mvnw verify` passes. The packaged jar started against the Compose database as `butaca_core`, and a second start ran no migration. In a disposable copy, removing each protection made its test or the start fail.
 - **Next:** each module adds its tables from `V2` on.
 
-### 2026-12-24. S1-06, contracts (in progress)
+### 2026-12-24. S1-06, contracts
 
-[PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7), [PR #8](https://github.com/tomas-carrion-dev/butaca/pull/8), [PR #9](https://github.com/tomas-carrion-dev/butaca/pull/9), in review. The fourth PR completes this entry.
+[PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7), [PR #8](https://github.com/tomas-carrion-dev/butaca/pull/8), [PR #9](https://github.com/tomas-carrion-dev/butaca/pull/9), [PR #11](https://github.com/tomas-carrion-dev/butaca/pull/11)
 
 - **Done:**
   - #7: money, six identifiers and the 16 messages of stage 1.
   - #8: errors as Problem Details, the current account, the OpenAPI snapshot and the HTTP contract of Catalog.
   - #9: the HTTP contract of Booking and Ticketing, with 12 new types of problem. The snapshot covers the 16 endpoints of stage 1. The controllers validate and answer `501`.
-- **Evidence:** tests compare the snapshot with the code, and the real JSON with the snapshot. Each protection was removed in a disposable copy and its test failed. In #9 there were 58 violations, plus one for each fix of its review.
+  - #11: the frontend types, generated from the snapshot with `openapi-typescript`. `npm run lint` fails if they do not match it.
+- **Evidence:** tests compare the snapshot with the code, and the real JSON with the snapshot. Each protection was removed in a disposable copy and its test failed. In #9 there were 58 violations, plus one for each fix of its review. In #11 the lint failed with a changed snapshot and with an edited generated file, and a wrong use of a type failed the build.
 - **Learned:**
   - Without a resolver for the current account, Spring filled the buyer from the query string, and anyone could act as another person.
   - A validation of several fields runs even when some are missing. Assuming the contrary caused a `500` in #8.
   - springdoc drops the successful response of an operation that declares its errors. Three operations of #9 had none until a test noticed.
   - Without an idempotency key, a lost answer of `POST /holds` would spend the allowance of the buyer until the hold expires. The planned contract only required the key for orders.
   - CI failed once in `develop`, after #8, because Maven Central answered `429` to the dependency check. The same check passed in #9.
+  - `openapi-typescript` 7.13.0 asks for TypeScript 5 as a peer and the project uses 6, so `npm` refuses to install it. An override in `package.json` solves it. Remove it when the generator accepts TypeScript 6.
 - **Review:** each finding was reproduced before changing anything. One of #9 changed an approved contract, so the maintainer decided it: `show-not-on-sale` also covered a show that had started, and that is now `sales-closed`.
 - **Decided by the maintainer:** the names and contracts, and splitting the task into four PRs.
-- **Not included yet:** the frontend types. Roles, and gate staff for `POST /check-ins`, belong to S1-09.
+- **Not included:** HTTP services, interceptors, error handling and pages. Roles, and gate staff for `POST /check-ins`, belong to S1-09.
 
 ### 2026-12-24. S1-04, local environment
 
