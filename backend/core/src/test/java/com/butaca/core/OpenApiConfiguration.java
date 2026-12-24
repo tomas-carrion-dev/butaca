@@ -5,6 +5,7 @@ import com.butaca.shared.OrganizerId;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Schema;
@@ -69,7 +70,8 @@ class OpenApiConfiguration {
     @Bean
     GlobalOperationCustomizer validationProblems() {
         return (operation, method) -> {
-            if (Arrays.stream(method.getMethodParameters()).anyMatch(OpenApiConfiguration::isValidated)) {
+            if (hasRequiredHeader(operation)
+                    || Arrays.stream(method.getMethodParameters()).anyMatch(OpenApiConfiguration::isValidated)) {
                 ApiResponse response = operation
                         .getResponses()
                         .computeIfAbsent(
@@ -105,6 +107,14 @@ class OpenApiConfiguration {
         }
         Schema<?> all = declared.getOneOf() == null ? new Schema<>().addOneOfItem(declared) : declared;
         return all.addOneOfItem(problem);
+    }
+
+    /** The error handler lists a missing header like any other invalid value. */
+    private static boolean hasRequiredHeader(Operation operation) {
+        return operation.getParameters() != null
+                && operation.getParameters().stream()
+                        .anyMatch(parameter ->
+                                "header".equals(parameter.getIn()) && Boolean.TRUE.equals(parameter.getRequired()));
     }
 
     private static boolean isValidated(MethodParameter parameter) {
