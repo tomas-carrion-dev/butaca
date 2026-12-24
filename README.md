@@ -8,11 +8,11 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**No feature works yet.** The project is at the start of stage 1.
+**No feature works yet.** Stage 1 is in progress: the bases and the contracts are finished, and the business modules come next.
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration. [Local environment](infra/README.md) with one command | Everything else |
+| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration. [Local environment](infra/README.md) with one command. The [HTTP contract](backend/contracts/openapi/butaca-v1.json) of stage 1, with the frontend types generated from it; its endpoints validate and answer `501`. A backend that runs on PostgreSQL, with migrations per module and messages that survive a restart | Everything else |
 
 | Stage | Result | State |
 |---|---|---|

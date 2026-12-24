@@ -14,7 +14,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Microservices | Progressive extraction | 2 to 4 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
 | Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
 | DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
-| Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | In progress | [`shared-kernel`](../../backend/shared-kernel), [`contracts`](../../backend/contracts) | [0001](../adr/0001-modular-monolith-first.md) |
 
 ## Communication and traffic
 
@@ -109,7 +109,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | Continuous integration and pipeline | Every PR | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | [0002](../adr/0002-monorepo-with-maven.md) |
 | Code coverage, SAST and quality gates | They block the merge | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | — |
-| Git Flow and SemVer | Whole repo | 1 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Git Flow and SemVer | Whole repo. The first version closes stage 1 | 1 | In progress | — | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Immutable artifact | Built once and promoted by digest | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Continuous delivery | Versions ready to publish | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Continuous deployment | From `develop` to staging | 3 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
