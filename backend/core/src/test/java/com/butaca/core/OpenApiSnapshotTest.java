@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.nio.file.Files;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,17 +22,45 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import(OpenApiConfiguration.class)
 class OpenApiSnapshotTest {
 
+    private String generated = "";
+
     /** To accept a change of the API, run this test with {@code -Dopenapi.update=true}. */
-    @Test
-    void theSnapshotMatchesTheCode(@Autowired MockMvc api) throws Exception {
-        String generated = generate(api);
+    @BeforeEach
+    void generateTheDescription(@Autowired MockMvc api) throws Exception {
+        generated = generate(api);
         if (Boolean.getBoolean("openapi.update")) {
             Files.writeString(OpenApiSnapshot.FILE, generated);
         }
+    }
 
+    @Test
+    void theSnapshotMatchesTheCode() {
         assertThat(OpenApiSnapshot.FILE)
                 .as("The API changed. If it is on purpose, update the snapshot as AGENTS.md explains")
                 .hasContent(generated);
+    }
+
+    /** The endpoints of stage 1 in docs/architecture/contracts.md. */
+    @Test
+    void theSnapshotCoversStage1() {
+        assertThat(new OpenApiSnapshot().operations())
+                .containsExactlyInAnyOrder(
+                        "GET /shows 200",
+                        "GET /shows/{showId} 200",
+                        "POST /shows 201",
+                        "PUT /shows/{showId}/sales-policy 204",
+                        "POST /shows/{showId}/publication 204",
+                        "GET /shows/{showId}/availability 200",
+                        "GET /shows/{showId}/allowance 200",
+                        "POST /holds 201",
+                        "GET /holds/{holdId} 200",
+                        "DELETE /holds/{holdId} 204",
+                        "POST /orders 202",
+                        "GET /orders/{orderId} 200",
+                        "GET /orders 200",
+                        "GET /tickets 200",
+                        "GET /tickets/{ticketId}/credential 200",
+                        "POST /check-ins 201");
     }
 
     private static String generate(MockMvc api) throws Exception {
