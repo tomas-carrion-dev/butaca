@@ -16,7 +16,7 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 100,
             "minLength" : 0
           }
@@ -25,7 +25,7 @@
           "name" : "cursor",
           "required" : false,
           "schema" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
           }

@@ -17,6 +17,7 @@ import java.util.Currency;
 import java.util.List;
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer;
 import org.springdoc.core.customizers.GlobalOperationCustomizer;
+import org.springdoc.core.customizers.ParameterCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -47,6 +48,17 @@ class OpenApiConfiguration {
     @Bean
     RecordSchemas recordSchemas() {
         return new RecordSchemas();
+    }
+
+    /** A parameter can be missing, but there is no way to send a null in a URL. */
+    @Bean
+    ParameterCustomizer parametersAreNeverNull() {
+        return (parameter, method) -> {
+            if (parameter != null && parameter.getSchema() != null) {
+                parameter.getSchema().getTypes().remove("null");
+            }
+            return parameter;
+        };
     }
 
     /** The error handler answers for every operation, so no controller declares this response. */

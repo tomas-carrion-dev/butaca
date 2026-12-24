@@ -31,6 +31,11 @@ public final class OpenApiSnapshot {
         }
         String type = schema.path("type").asString();
         assertThat(typeOf(json)).as(path).isEqualTo(type);
+        if (schema.has("enum")) {
+            assertThat(schema.get("enum").valueStream().map(JsonNode::asString))
+                    .as(path)
+                    .contains(json.asString());
+        }
         if (type.equals("object")) {
             checkFields(schema, json, path);
         }
