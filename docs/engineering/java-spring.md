@@ -15,24 +15,32 @@ Checked against official registries on 2026-12-24. Spring Boot's dependency mana
 | Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0 |
 | Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Needed from stage 2 |
 | springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0 |
-| ArchUnit | 1.5.1 | Use the JUnit 6 module; Boot manages JUnit 6.1 |
+| ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module |
 | Testcontainers | 2.0.5 | Managed by Boot |
 | PostgreSQL | 18 | 19 was released on 2026-11-19. Wait for Debezium support to be confirmed |
 
 ## Module layout
 
 ```text
-com.butaca.booking
+com.butaca.core.booking
 ├── api/              public: queries and types for other modules
 ├── domain/           plain Java: aggregates, value objects, policies
 ├── application/      use cases, transactions, ports
 └── infrastructure/   HTTP controllers, SQL, listeners, clients
 ```
 
-- Only `api` is visible to other modules.
+- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared` and `com.butaca.contracts` stay outside, so they are not taken for modules.
+- Only `api` is visible to other modules. Expose it with `@NamedInterface` in its `package-info.java`.
+- Each module lists its `allowedDependencies`. The list starts empty; adding an entry is a design decision to justify in the PR.
 - Messages between modules live in `backend/contracts`, never in a module's `api`. Two modules that answer each other would otherwise form a cycle.
 - A small module may merge `application` and `domain`. Do not create empty layers.
 - Use cases are named by intent: `PlaceHold`, `StartOrder`, `CheckInTicket`.
+
+## Architecture tests
+
+- The rules are in `ArchitectureRules`. Each one has a deliberate violation in the `architecturefixtures` test package.
+- A new rule needs its own violation. Otherwise a rule that matches nothing would always pass.
+- Never relax a rule to make code compile. Fix the code or discuss an ADR.
 
 ## Language
 

@@ -2,7 +2,7 @@
 
 Each fact lives in one file; the others link to it. If two files disagree, fix the wrong one in the same PR.
 
-**Status:** stage 1 has started. There is no application code yet.
+**Status:** stage 1 has started. Only the backend base exists; there is nothing to run yet.
 
 ## Where to start
 
