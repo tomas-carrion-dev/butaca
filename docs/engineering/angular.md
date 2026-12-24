@@ -56,7 +56,10 @@ Choose the first option that fits:
 ## Data
 
 - `httpResource` for reads. `HttpClient` for writes.
-- API types are generated from the OpenAPI snapshot. Do not write them by hand.
+- API types are generated from the OpenAPI snapshot into `core/api/butaca-v1.ts`. Do not write them by hand and do not edit that file. After a change of the snapshot, run `npm run api:types`. [CI: lint]
+- Import them by name and only as types: `import type { HoldDetails } from '../../core/api/butaca-v1'`. Add no barrel, alias or hand-written model on top.
+- Dates and ids are `string`. Amounts in minor units are `number`.
+- Each specific `...Problem` type has a literal `type`, so a `switch` can tell them apart. Leave the generic `ProblemDetail` out of that union: its `type` is any string and stops the narrowing.
 - RxJS is for streams over time: the queue position, reconnection and search. Signals are for state.
 - Convert at the edge with `toSignal` and `toObservable`.
 - Avoid manual `subscribe`. If it is needed, use `takeUntilDestroyed`.
