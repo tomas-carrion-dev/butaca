@@ -1,0 +1,41 @@
+# Private notes: never published
+butaca-contexto.md
+/private/
+*.local.md
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Java
+target/
+*.class
+hs_err_pid*
+
+# Node and Angular
+node_modules/
+dist/
+.angular/
+coverage/
+playwright-report/
+test-results/
+
+# Load test results: only selected ones are published in docs/
+/load-tests/results/
+
+# Tools
+.claude/settings.local.json
+.idea/
+*.iml
+.vscode/
+graphify-out/
+
+# Logs and operating system
+*.log
+.DS_Store
+Thumbs.db
