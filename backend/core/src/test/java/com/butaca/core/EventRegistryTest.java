@@ -52,6 +52,7 @@ class EventRegistryTest {
 
     @BeforeEach
     void reset() {
+        jdbc.sql("DELETE FROM events.event_publication").update();
         listener.fail(false);
         listener.received().clear();
     }
