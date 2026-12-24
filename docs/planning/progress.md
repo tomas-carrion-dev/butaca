@@ -23,8 +23,7 @@ The current state of the project and how it got here. Read it first when resumin
 | 3 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
 | 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
-| 6 | CI does not run `infra/verify.sh`, because workflows were outside S1-04. A change in `infra/` is only checked by hand, and only on Windows so far | A decision by the maintainer |
-| 7 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
+| 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
 
 ## Log
 
@@ -43,6 +42,7 @@ Newest first.
   - A temporary folder of a container keeps the permissions of the image, so Nginx could not write as a normal user until they were set.
   - The PostgreSQL image accepts any password over the loopback address. A check of the password has to use the network address.
 - **Review:** each finding was reproduced before changing anything. Fixed: Nginx redirected to the port of the container, an interrupted start could leave a wrong password forever, and three checks passed without proving anything. Not applied: larger buffers for the headers of Keycloak. The largest response of a browser login measured 2.3 kB, and the limit is 4 kB.
+- **Decided by the maintainer:** CI does not run `infra/verify.sh`. Whoever changes `infra/` runs it by hand. Until S1-24 runs in CI, nothing starts this environment on Linux.
 - **Not included:** Nginx only serves the login. The website and the API join in S1-22. The client that the website uses to log in belongs to S1-09.
 
 ### 2026-12-24. S1-05, continuous integration
