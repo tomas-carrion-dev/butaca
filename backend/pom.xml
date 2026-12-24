@@ -25,6 +25,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- JaCoCo fills it with its agent. Empty, Surefire still starts when JaCoCo is skipped -->
+        <argLine/>
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <archunit.version>1.5.1</archunit.version>
 
