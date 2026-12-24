@@ -4,16 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-import com.butaca.contracts.booking.ConfirmedTicket;
 import com.butaca.contracts.catalog.GeneralAdmissionSection;
 import com.butaca.contracts.catalog.NumberedSection;
 import com.butaca.contracts.catalog.SalesPolicy;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class MessagesTest {
 
@@ -36,16 +40,50 @@ class MessagesTest {
                 .doesNotContain(Examples.ATTENDEE, Examples.PAYMENT_TOKEN);
     }
 
+    /** It takes the fields from the example, so a new field without its check also fails. */
+    @ParameterizedTest
+    @MethodSource("com.butaca.contracts.Examples#messagesAndTheirParts")
+    void rejectAMissingField(Record example) {
+        ObjectNode complete = json.valueToTree(example);
+        Set<String> required = new HashSet<>(complete.propertyNames());
+        required.remove("seat"); // The only optional one: general admission has no seats
+
+        assertThat(required).isNotEmpty().allSatisfy(field -> {
+            ObjectNode incomplete = complete.deepCopy().without(field);
+            assertThatExceptionOfType(JacksonException.class)
+                    .isThrownBy(() -> json.treeToValue(incomplete, example.getClass()));
+        });
+    }
+
     @Test
-    void doNotChangeWithTheListTheyWereCreatedFrom() {
-        List<ConfirmedTicket> tickets = new ArrayList<>(List.of(new ConfirmedTicket(Examples.ATTENDEE, null)));
-        var message = Examples.orderConfirmed(tickets);
+    void doNotChangeWithTheListsTheyWereCreatedFrom() {
+        assertCopies(
+                List.of(Examples.SEATED), list -> Examples.orderConfirmed(list).tickets());
+        assertCopies(
+                List.of(Examples.STALLS),
+                list -> Examples.showPublished(list, List.of()).numberedSections());
+        assertCopies(
+                List.of(Examples.FLOOR),
+                list -> Examples.showPublished(List.of(), list).generalAdmissionSections());
+        assertCopies(
+                List.of(Examples.SEAT),
+                list -> new NumberedSection(Examples.STALLS.sectionId(), "Stalls", Examples.PRICE, list).seats());
+    }
 
-        tickets.clear();
+    private static <T> void assertCopies(List<T> content, UnaryOperator<List<T>> storeAndRead) {
+        List<T> original = new ArrayList<>(content);
+        List<T> stored = storeAndRead.apply(original);
 
-        assertThat(message.tickets()).hasSize(1);
-        assertThatExceptionOfType(UnsupportedOperationException.class)
-                .isThrownBy(() -> message.tickets().clear());
+        original.clear();
+
+        assertThat(stored).isEqualTo(content);
+        assertThatExceptionOfType(UnsupportedOperationException.class).isThrownBy(stored::clear);
+    }
+
+    @Test
+    void rejectAnOrderThatMixesTicketsWithAndWithoutSeat() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Examples.orderConfirmed(List.of(Examples.SEATED, Examples.STANDING)));
     }
 
     @Test

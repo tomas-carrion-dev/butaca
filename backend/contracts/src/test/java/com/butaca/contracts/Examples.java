@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-/** One valid example of every message of stage 1. */
+/** Valid examples of every message of stage 1. */
 final class Examples {
 
     static final String ATTENDEE = "Ada Example";
@@ -49,6 +49,9 @@ final class Examples {
     static final NumberedSection STALLS = new NumberedSection(new SectionId(id(6)), "Stalls", PRICE, List.of(SEAT));
     static final GeneralAdmissionSection FLOOR = new GeneralAdmissionSection(new SectionId(id(7)), "Floor", PRICE, 500);
 
+    static final ConfirmedTicket SEATED = new ConfirmedTicket(ATTENDEE, SEAT);
+    static final ConfirmedTicket STANDING = new ConfirmedTicket(ATTENDEE, null);
+
     static final AuthorizePayment AUTHORIZE_PAYMENT = new AuthorizePayment(HEADERS, ORDER, SHOW, PRICE, PAYMENT_TOKEN);
 
     private Examples() {}
@@ -61,7 +64,8 @@ final class Examples {
                 new CapturePayment(HEADERS, ORDER, SHOW),
                 new VoidPayment(HEADERS, ORDER, SHOW),
                 new RefundPayment(HEADERS, ORDER, SHOW),
-                orderConfirmed(List.of(new ConfirmedTicket(ATTENDEE, SEAT), new ConfirmedTicket(ATTENDEE, null))),
+                orderConfirmed(List.of(SEATED)),
+                orderConfirmed(List.of(STANDING, STANDING)),
                 new PaymentAuthorized(HEADERS, ORDER),
                 new PaymentDeclined(HEADERS, ORDER),
                 new PaymentUnavailable(HEADERS, ORDER),
@@ -71,6 +75,10 @@ final class Examples {
                 new PaymentRefunded(HEADERS, ORDER),
                 new TicketsIssued(HEADERS, ORDER),
                 new TicketIssueFailed(HEADERS, ORDER));
+    }
+
+    static Stream<Record> messagesAndTheirParts() {
+        return Stream.concat(messages(), Stream.of(HEADERS, SEAT, POLICY, STALLS, FLOOR, SEATED));
     }
 
     static ShowPublished showPublished(

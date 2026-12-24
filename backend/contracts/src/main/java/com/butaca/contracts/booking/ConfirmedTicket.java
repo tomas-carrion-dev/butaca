@@ -1,5 +1,7 @@
 package com.butaca.contracts.booking;
 
+import static java.util.Objects.requireNonNull;
+
 import com.butaca.contracts.Seat;
 import org.jspecify.annotations.Nullable;
 
@@ -10,6 +12,10 @@ import org.jspecify.annotations.Nullable;
  * @param seat null in a general admission section
  */
 public record ConfirmedTicket(String attendeeName, @Nullable Seat seat) {
+
+    public ConfirmedTicket {
+        requireNonNull(attendeeName);
+    }
 
     /** Leaves the name out, because personal data is never logged. */
     @Override

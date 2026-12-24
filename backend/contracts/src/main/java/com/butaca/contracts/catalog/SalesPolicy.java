@@ -1,5 +1,7 @@
 package com.butaca.contracts.catalog;
 
+import static java.util.Objects.requireNonNull;
+
 import java.time.Instant;
 
 /**
@@ -11,6 +13,7 @@ import java.time.Instant;
 public record SalesPolicy(long version, Instant salesOpenAt, int maxTicketsPerBuyer) {
 
     public SalesPolicy {
+        requireNonNull(salesOpenAt);
         if (version < 1) {
             throw new IllegalArgumentException("Versions start at 1: " + version);
         }

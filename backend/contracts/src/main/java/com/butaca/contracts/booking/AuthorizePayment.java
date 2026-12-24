@@ -1,5 +1,7 @@
 package com.butaca.contracts.booking;
 
+import static java.util.Objects.requireNonNull;
+
 import com.butaca.contracts.MessageHeaders;
 import com.butaca.shared.Money;
 import com.butaca.shared.OrderId;
@@ -12,6 +14,14 @@ import com.butaca.shared.ShowId;
  */
 public record AuthorizePayment(
         MessageHeaders headers, OrderId orderId, ShowId showId, Money amount, String paymentToken) {
+
+    public AuthorizePayment {
+        requireNonNull(headers);
+        requireNonNull(orderId);
+        requireNonNull(showId);
+        requireNonNull(amount);
+        requireNonNull(paymentToken);
+    }
 
     /** Leaves the token out, because payment details are never logged. */
     @Override
