@@ -45,7 +45,7 @@ jobs:
           fi
           while IFS= read -r file; do
             case "$file" in
-              .github/workflows/* | backend/contracts/* | backend/shared-kernel/* | backend/pom.xml)
+              .github/workflows/* | osv-scanner.toml | backend/contracts/* | backend/shared-kernel/* | backend/pom.xml)
                 backend=true
                 frontend=true
                 ;;
@@ -151,10 +151,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: needs.changes.outputs.backend == 'true'
         with:
           distribution: temurin
           java-version: 25
-      # No Maven cache here: this job would save an incomplete one before the backend job
+          cache: maven
+          # This job downloads less than the backend job, so it would save an incomplete cache
+          cache-read-only: true
       - name: Install OSV-Scanner
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
@@ -163,14 +166,22 @@ jobs:
           chmod +x "$RUNNER_TEMP/osv-scanner"
       # OSV-Scanner cannot resolve a Maven build with several modules, so Maven lists its dependencies
       - name: List the backend dependencies
+        if: needs.changes.outputs.backend == 'true'
         working-directory: backend
         run: >-
           ./mvnw -B -ntp compile org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom
-          -DoutputFormat=json
+          -DoutputFormat=json -DincludeTestScope=true
       - name: Scan for known vulnerabilities
-        run: >-
-          "$RUNNER_TEMP/osv-scanner" scan source
-          -L backend/target/bom.json -L frontend/package-lock.json
+        env:
+          BACKEND: ${{ needs.changes.outputs.backend }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
+        run: |
+          options=()
+          if [ "$BACKEND" = true ]; then options+=(-L backend/target/bom.json); fi
+          if [ "$FRONTEND" = true ]; then options+=(-L frontend/package-lock.json); fi
+          # Exceptions, each with its reason. Without this option the scanner ignores a file in the root
+          if [ -f osv-scanner.toml ]; then options+=(--config osv-scanner.toml); fi
+          "$RUNNER_TEMP/osv-scanner" scan source "${options[@]}"
 
   sast:
     name: SAST
@@ -188,6 +199,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Without it, CodeQL reads the Java library of the older JDK that the runner has by default
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.language == 'java-kotlin'
+        with:
+          distribution: temurin
+          java-version: 25
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
@@ -199,12 +216,6 @@ jobs:
       # CodeQL only reports what it finds. This is what blocks the merge
       - name: Fail on any finding
         env:
-      # Without it, CodeQL reads the Java library of the older JDK that the runner has by default
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: matrix.language == 'java-kotlin'
-        with:
-          distribution: temurin
-          java-version: 25
           RESULTS: ${{ steps.analyze.outputs.sarif-output }}
         run: |
           findings=$(jq -r '.runs[].results[] | "\(.ruleId): \(.message.text) (\(
@@ -268,5 +279,10 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           ALWAYS: changes sast secrets ${{ github.event_name == 'pull_request' && 'commits' || '' }}
         run: |
-          echo "$RESULTS"
-          [[ "$RESULTS" != *failure* && "$RESULTS" != *cancelled* ]]
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e --arg always "$ALWAYS" '
+            to_entries | all(
+              .value.result == "success" or
+              (.value.result == "skipped" and (.key | IN($always | split(" ")[]) | not))
+            )
+          ' <<< "$NEEDS"
