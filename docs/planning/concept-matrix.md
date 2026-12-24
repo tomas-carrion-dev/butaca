@@ -1,0 +1,155 @@
+# Concept matrix
+
+The 93 concepts this project demonstrates, with their place and state. Update a row in the same PR that changes it.
+
+**Status:** *Planned* → *In progress* → *Done*. *Done* requires a link to the code or to the measurement. A dash in ADR means that the decision is pending or does not need one.
+
+If a concept has no real problem to solve here, implement the smallest honest version or write a comparison in an ADR. Never force it into the purchase path.
+
+## Architecture
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Monolith | First version, modular | 1 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Microservices | Progressive extraction | 2 to 4 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
+| DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+
+## Communication and traffic
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| API Gateway | Single entry, authentication and limits | 2 | Planned | — | — |
+| Backend for Frontend | Buyer in stage 2, organizer in stage 3 | 2 and 3 | Planned | — | — |
+| Reverse Proxy | Nginx in front of the website and the API | 1 | Planned | — | — |
+| Forward Proxy | Allow list for outgoing Payments calls | 4 | Planned | — | — |
+| Round Robin | Default balancing between two Ticketing replicas | 2 | Planned | — | — |
+| Weighted Round Robin | Canary traffic split | 4 | Planned | — | — |
+| Least Connections | Long SSE connections of Waiting Room | 3 | Planned | — | — |
+| IP Hash | Measured comparison with Least Connections, and its limits behind NAT | 3 | Planned | — | — |
+| Client-side Service Discovery | Spring Cloud LoadBalancer with a registry, smallest useful version | 2 | Planned | — | — |
+| Server-side Service Discovery | Kubernetes Services, replacing the previous one | 4 | Planned | — | — |
+| Sidecar and Service Mesh | Istio | 4 | Planned | — | — |
+| API Composition | "My purchases" in the buyer BFF | 2 | Planned | — | — |
+| Message queues and Pub/Sub | Commands and events | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
+| Contract versioning and Tolerant Reader | Protobuf, with a real evolution of `OrderConfirmed` | 2 | Planned | — | — |
+
+## Data
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Database per Service | One database and credentials per service | 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
+| Choreographed saga | Show cancellation | 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
+| Eventual consistency | Availability, explained in the interface | 2 | Planned | — | — |
+| Transactional Outbox and CDC | All producers, with Debezium | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
+| CQRS and materialized views | Availability and organizer sales | 2 and 3 | Planned | — | — |
+| Sharding | Booking by `showId`, with 2 shards | 5 | Planned | — | — |
+
+## Resilience
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Circuit Breaker, bulkhead and fallback | One circuit and one concurrency limit per provider | 2 | Planned | — | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Retry with exponential backoff and jitter | Idempotent operations only | 2 | Planned | — | — |
+| Timeouts and deadlines | Time budget for the purchase | 2 | Planned | — | — |
+| Rate limit, Fixed Window | Public queries | 3 | Planned | — | — |
+| Rate limit, Sliding Window | Purchase attempts per user | 3 | Planned | — | — |
+| Load shedding | Gateway and Waiting Room drop the least critical work first | 3 | Planned | — | — |
+| Startup, liveness and readiness health checks | All services; liveness does not depend on the database | 2 and 4 | Planned | — | — |
+| Dead-Letter Queue | All consumers | 2 | Planned | — | — |
+| Redundancy and replication | 3 brokers and a PostgreSQL replica | 4 | Planned | — | — |
+| Idempotency | Orders, payments, webhooks and consumers | 1 and 2 | Planned | — | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Graceful shutdown | Finishes or returns work in progress | 2 | Planned | — | — |
+| Chaos testing | Toxiproxy in Compose, then pod failures | 3 and 4 | Planned | — | — |
+
+## Scalability
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Vertical scaling | Measured experiment on PostgreSQL or Booking | 3 | Planned | — | — |
+| Horizontal scaling | Ticketing and Waiting Room replicas | 3 and 4 | Planned | — | — |
+| Elasticity and autoscaling | By CPU and by Kafka lag | 4 | Planned | — | — |
+
+## Security
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| Zero Trust | Every service validates the token; deny by default in Kubernetes | 2 and 4 | Planned | — | — |
+| mTLS | Between services, through Istio | 4 | Planned | — | — |
+| Secret management | Outside the repo | 1 and 4 | Planned | — | [0010](../adr/0010-secrets-and-public-repository.md) |
+
+## Docker
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Containers, volumes, Docker Network and Docker Compose | Local environment with separate networks | 1 | Planned | — | — |
+| Layer cache, multi-stage build and distroless | Java images | 1 | Planned | — | — |
+| Dynamic configuration with `envsubst` | Nginx image that serves Angular | 1 | Planned | — | — |
+
+## Observability
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Structured logs and log levels | All services, without personal or payment data | 1 | Planned | — | — |
+| Counter | Orders by result | 3 | Planned | — | — |
+| UpDownCounter | Active holds | 3 | Planned | — | — |
+| Gauge | Available stock and consumer lag | 3 | Planned | — | — |
+| Histogram | Purchase latency | 3 | Planned | — | — |
+| Distributed traces, spans and trace-id correlation | Basic traces in stage 2; from click to QR code in stage 3 | 2 and 3 | Planned | — | — |
+| OpenTelemetry instrumentation | Backend in stage 2, frontend in stage 3 | 2 and 3 | Planned | — | — |
+| Four Golden Signals | One dashboard per service | 3 | Planned | — | — |
+| SLI / SLO and error budgets | Successful purchases, without legitimate rejections or sold-out shows | 3 | Planned | — | — |
+
+## CI/CD
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Continuous integration and pipeline | Every PR | 1 | Planned | — | [0002](../adr/0002-monorepo-with-maven.md) |
+| Code coverage, SAST and quality gates | They block the merge | 1 | Planned | — | — |
+| Git Flow and SemVer | Whole repo | 1 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Immutable artifact | Built once and promoted by digest | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Continuous delivery | Versions ready to publish | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Continuous deployment | From `develop` to staging | 3 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Infrastructure as code and immutable infrastructure | OpenTofu and Helm, without manual changes | 4 | Planned | — | — |
+
+## Deployment strategies
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| Rolling Update | Catalog | 4 | Planned | — | — |
+| Blue-Green | BFF and frontend | 4 | Planned | — | — |
+| Canary and automatic rollback | Payments | 4 | Planned | — | — |
+| Feature Flags | Resale | 5 | Planned | — | — |
+| A/B Testing | Two checkout variants | 5 | Planned | — | — |
+| Shadow Deployment | New bot detector in Waiting Room, without side effects | 5 | Planned | — | — |
+
+## Frontend
+
+| Concept | Where | Stage | Status | Code | ADR |
+|---|---|---|---|---|---|
+| SPA and standalone architecture | Whole application | 1 | Planned | — | — |
+| Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` by default, with one documented comparison | 1 | Planned | — | — |
+| Shared service and lifecycle hooks | Purchase state; opening and closing the SSE stream | 1 and 3 | Planned | — | — |
+| Service scopes | Root, checkout route and component | 1 | Planned | — | — |
+| `InjectionToken` with `useValue` | API configuration | 1 | Planned | — | — |
+| `useClass` and `useExisting` | Telemetry implementations and their alias | 3 | Planned | — | — |
+| `useFactory` | Real or simulated live client | 3 | Planned | — | — |
+| Observables and RxJS operators | Search in stage 1; queue position and reconnection in stage 3 | 1 and 3 | Planned | — | — |
+| Subject as an event bus | Interface notifications | 1 | Planned | — | — |
+| BehaviorSubject and `asObservable()` | State of the live connection | 3 | Planned | — | — |
+| `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Planned | — | — |
+| `linkedSignal` | Resets the seats when the section changes | 1 | Planned | — | — |
+| `toSignal` and `toObservable` | Bridge between the SSE stream and the view | 3 | Planned | — | — |
+| Immutable updates, OnPush and zoneless | Whole application | 1 | Planned | — | — |
+| Signal Forms and `validate` | Attendee data | 1 | Planned | — | — |
+| `validateTree` | Prevents repeated attendees in an order | 1 | Planned | — | — |
+| `validateHttp` | Purchase limit per buyer | 1 | Planned | — | — |
+| `httpResource` | Catalog reads | 1 | Planned | — | — |
+| `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | Planned | — | — |
+| Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| `@defer` | Seat map and lab charts | 1 and 3 | Planned | — | — |
+| Lazy loading with `loadComponent` | Check-in in stage 1; organizer and lab in stage 3 | 1 and 3 | Planned | — | — |
