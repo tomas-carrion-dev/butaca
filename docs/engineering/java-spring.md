@@ -14,7 +14,7 @@ Checked against official registries on 2026-12-24. Spring Boot's dependency mana
 | Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Needed from stage 2 |
 | Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0 |
 | Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Needed from stage 2 |
-| springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0 |
+| springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0. Only for tests: the application never publishes its documentation |
 | ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module |
 | Testcontainers | 2.0.5 | Managed by Boot |
 | PostgreSQL | 18 | 19 was released on 2026-11-19. Wait for Debezium support to be confirmed |
@@ -23,14 +23,16 @@ Checked against official registries on 2026-12-24. Spring Boot's dependency mana
 
 ```text
 com.butaca.core.booking
-├── api/              public: queries and types for other modules
+├── api/              public: queries and types for other modules. Only if one needs them
 ├── domain/           plain Java: aggregates, value objects, policies
 ├── application/      use cases, transactions, ports
-└── infrastructure/   HTTP controllers, SQL, listeners, clients
+└── infrastructure/   SQL, listeners, clients
+    └── http/         controllers and their request and response types
 ```
 
 - Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared` and `com.butaca.contracts` stay outside, so they are not taken for modules.
-- Only `api` is visible to other modules. Expose it with `@NamedInterface` in its `package-info.java`.
+- The root package holds what the web needs once: error handling and the current account. Modules never use it.
+- Only `api` is visible to other modules. In stage 1 no module has it, because they only exchange messages. Expose it with `@NamedInterface` in its `package-info.java`.
 - Each module lists its `allowedDependencies`. The list starts empty; adding an entry is a design decision to justify in the PR.
 - Messages between modules live in `backend/contracts`, never in a module's `api`. Two modules that answer each other would otherwise form a cycle.
 - A small module may merge `application` and `domain`. Do not create empty layers.
@@ -88,4 +90,8 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - `POST` operations that create orders require `Idempotency-Key`.
 - Long operations return `202 Accepted` and a status resource.
 - `409` for a business conflict, `422` for a rule violation, `429` with `Retry-After` for limits.
-- The OpenAPI file is generated and committed as a snapshot. CI fails if it differs from the code.
+- A controller that needs the current account declares a `BuyerId` or `OrganizerId` parameter. Never read an account from the path, the query or the body.
+- Validate requests with annotations on their types. `ApiErrorHandler` turns every error into Problem Details.
+- Records of the API have unique names across modules, because the OpenAPI file has one schema per name. A field is required unless it is `@Nullable`.
+- The OpenAPI file is generated and committed in `backend/contracts/openapi`. CI fails if it differs from the code. After a deliberate change, update it with the command in [`AGENTS.md`](../../AGENTS.md).
+- Each response type has a test that compares its JSON with the snapshot. The snapshot comes from the types, and Jackson may write something else.
