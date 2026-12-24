@@ -41,7 +41,8 @@ class ArchitectureTest {
                 Arguments.of("field injection", ArchitectureRules.DEPENDENCIES_USE_THE_CONSTRUCTOR, "FieldInjection"),
                 Arguments.of("setter injection", ArchitectureRules.NO_SETTER_INJECTION, "SetterInjection"),
                 Arguments.of("static state", ArchitectureRules.STATIC_FIELDS_ARE_FINAL, "MutableStaticState"),
-                Arguments.of("floating point", ArchitectureRules.NO_FLOATING_POINT, "FloatingPointPrice"));
+                Arguments.of("floating point", ArchitectureRules.NO_FLOATING_POINT, "FloatingPointPrice"),
+                Arguments.of("floating point in HTTP", ArchitectureRules.NO_FLOATING_POINT, "FloatingPointResponse"));
     }
 
     @ParameterizedTest(name = "{0}")
