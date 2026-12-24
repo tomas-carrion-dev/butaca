@@ -31,7 +31,14 @@ class MoneyTest {
     void acceptsZeroButNoNegativeAmount() {
         assertThat(money(0, "EUR").minorUnits()).isZero();
         assertThatIllegalArgumentException().isThrownBy(() -> money(-1, "EUR"));
-        assertThatIllegalArgumentException().isThrownBy(() -> money(1, "EUR").times(-1));
+    }
+
+    @Test
+    void rejectsANegativeQuantityOfAnyAmount() {
+        assertThat(money(4500, "EUR").times(0)).isEqualTo(money(0, "EUR"));
+        assertThatIllegalArgumentException().isThrownBy(() -> money(0, "EUR").times(-1));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> money(Long.MAX_VALUE, "EUR").times(-2));
     }
 
     @Test

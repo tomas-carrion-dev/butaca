@@ -22,6 +22,9 @@ public record Money(long minorUnits, Currency currency) {
     }
 
     public Money times(int quantity) {
+        if (quantity < 0) {
+            throw new IllegalArgumentException("Quantity cannot be negative: " + quantity);
+        }
         return new Money(Math.multiplyExact(minorUnits, quantity), currency);
     }
 }
