@@ -1,0 +1,39 @@
+# Butaca: instructions for AI agents
+
+Ticketing platform for high-demand shows. Portfolio project. Current phase: **stage 1, no application code yet**.
+
+## Mandatory reading
+
+1. [`docs/engineering/standards.md`](docs/engineering/standards.md), before any change or review.
+2. The guide for the area you touch:
+
+| You touch | Read first |
+|---|---|
+| `backend/` | [`java-spring.md`](docs/engineering/java-spring.md) |
+| `frontend/` | [`angular.md`](docs/engineering/angular.md) |
+| SQL, migrations, events, Protobuf | [`data-messaging.md`](docs/engineering/data-messaging.md) |
+| Tests | [`testing.md`](docs/engineering/testing.md) |
+| Hot paths, pools, caches, bundle size | [`performance.md`](docs/engineering/performance.md) |
+| Holds, orders, payments, tickets | [`invariants.md`](docs/architecture/invariants.md) and [`flows.md`](docs/architecture/flows.md) |
+
+3. Your task in [`docs/planning/stage-1.md`](docs/planning/stage-1.md). The index of all documents is [`docs/README.md`](docs/README.md).
+
+## Permanent rules
+
+- Everything in this repo is in English. Talk to the maintainer in Spanish.
+- Work only on the assigned task and its files. If a requirement is unclear or contradicts a document, stop and ask.
+- Never weaken an invariant, a test or a CI check to make progress.
+- Never commit secrets or details of private infrastructure. This repo is public.
+- Never run load tests on your own initiative. See [`load-testing.md`](docs/planning/load-testing.md).
+- Never publish a number that was not measured.
+- Branch from `develop` as `feature/` or `fix/`. Never push to `main` or `develop`.
+- Conventional Commits in English, small and on one topic. No co-author lines or tool attribution.
+- Say what you did not do or could not verify.
+
+## Reviewing a pull request
+
+Check, in this order: invariants, security, module boundaries, tests, performance, readability. Cite the rule from `standards.md` for each finding. Mark each one as **blocking** or **suggestion**. Do not repeat what CI already reports.
+
+## Commands
+
+None yet. Task S1-02 adds the backend commands, S1-03 the frontend ones and S1-04 the local environment. Each task updates this section.
