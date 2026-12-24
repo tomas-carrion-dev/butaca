@@ -1,6 +1,6 @@
 # Butaca: instructions for AI agents
 
-Ticketing platform for high-demand shows. Portfolio project. Current phase: **stage 1, backend base only**.
+Ticketing platform for high-demand shows. Portfolio project. Current phase: **stage 1, backend and frontend bases only**.
 
 ## Mandatory reading
 
@@ -44,4 +44,13 @@ Backend, from `backend/`. Requires JDK 25 installed; Maven finds it even if it r
 | `./mvnw spotless:apply` | Formats the code |
 | `./mvnw test -pl core -am -Dtest=ModulesTest -Dsurefire.failIfNoSpecifiedTests=false` | One test class |
 
-Task S1-03 adds the frontend commands and S1-04 the local environment.
+Frontend, from `frontend/`. Requires Node.js 24.15 or later in the 24 line.
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Installs the exact versions of the lock file |
+| `npm run verify` | Everything CI checks: lint, format, lint rule tests, tests and build with budgets |
+| `npm run format` | Formats the code |
+| `npm start` | Development server at `http://localhost:4200` |
+
+Task S1-04 adds the local environment.

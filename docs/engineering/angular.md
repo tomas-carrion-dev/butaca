@@ -12,7 +12,7 @@ Checked against the npm registry and the Angular source on 2026-12-24.
 | TypeScript | 6.0.x | Angular 22 requires `>=6.0 <6.1`. **Do not install 7.x**, even though npm marks it as latest |
 | Node.js | 24.15 or later in the 24 line | |
 | RxJS | 7.8 | |
-| Test runner | Vitest | Supported by the Angular build |
+| Test runner | Vitest 5 with Testing Library | Supported by the Angular build |
 
 Signal Forms `validateHttp`, `resource`, `rxResource` and `httpResource` are public API in 22. The debounce options of `resource` are still experimental: do not use them.
 
@@ -26,7 +26,10 @@ src/app
 ```
 
 - A feature never imports from another feature. Shared needs move to `core` or `shared`. [CI: lint]
-- `shared` never imports from `core` or `features`. [CI: lint]
+- `shared` never imports from `core` or `features`, and `core` never imports from `features`. [CI: lint]
+- The boundaries are declared in `eslint.config.mjs`, and `tools/lint-rules.test.mjs` proves that violations are detected.
+- Selectors use the `butaca` prefix. [CI: lint]
+- Create a folder when its first file exists. Do not add empty layers.
 - Each feature is lazy loaded with `loadComponent` or `loadChildren`.
 
 ## Components

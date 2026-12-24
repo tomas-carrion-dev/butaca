@@ -8,11 +8,11 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**There is nothing to run yet.** The project is at the start of stage 1.
+**No feature works yet.** The project is at the start of stage 1.
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog. Backend base with automated architecture checks | Everything else |
+| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks | Everything else |
 
 | Stage | Result | State |
 |---|---|---|

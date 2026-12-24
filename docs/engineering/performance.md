@@ -23,8 +23,8 @@ Read when a change affects a hot path, a query, a pool, a cache or the size of t
 | Largest Contentful Paint | 2.5 s or less | Mid-range phone |
 | Interaction to Next Paint | 200 ms or less | Mid-range phone |
 | Cumulative Layout Shift | 0.1 or less | All pages |
-| Initial JavaScript | Warning at 250 kB, error at 350 kB | Transfer size |
-| Lazy route | Warning at 100 kB, error at 150 kB | Transfer size |
+| Initial JavaScript and CSS | Warning at 400 kB, error at 500 kB | Uncompressed, as Angular measures it. Enforced by the build |
+| Lazy route | Under 150 kB | Uncompressed. Checked in the review with the build output |
 
 ## Hot paths
 
