@@ -15,7 +15,7 @@ Checked against official registries on 2026-12-24. Spring Boot's dependency mana
 | Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0 |
 | Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Needed from stage 2 |
 | springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0. Only for tests: the application never publishes its documentation |
-| ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module |
+| ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module. Also at runtime, where Modulith uses it to find the modules |
 | Testcontainers | 2.0.5 | Managed by Boot |
 | PostgreSQL | 18 | 19 was released on 2026-11-19. Wait for Debezium support to be confirmed |
 
@@ -76,6 +76,10 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - **Booking, Payments and Ticketing** use `JdbcClient` with explicit SQL.
 - One schema and one migration folder per module: `db/migration/<module>`. Spring Modulith runs them with a separate history table per module.
 - No foreign keys across schemas. Store the identifier only.
+- `V1` of each module only creates its schema, so its first tables go in `V2`. The event registry belongs to the root folder, `db/migration/__root`.
+- The JVM runs in UTC, set in `main` and in Surefire. The driver sends the JVM's zone when it connects, and PostgreSQL rejects old aliases such as `America/Buenos_Aires`.
+- Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`. One that runs outside a transaction, such as `CREATE INDEX CONCURRENTLY`, uses `SET` and then `RESET`: there `SET LOCAL` only warns.
+- A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context.
 
 ## Events in stage 1
 
@@ -83,6 +87,7 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - Delivery is at least once, so listeners are idempotent.
 - `@ApplicationModuleListener` opens a transaction around the whole method. **Do not use it when the listener calls a provider.** Use `@Async` with `@TransactionalEventListener`, and open short transactions before and after the call.
 - Enable `spring.modulith.events.republish-outstanding-events-on-restart`.
+- A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
 
 ## HTTP
 

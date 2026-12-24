@@ -10,8 +10,8 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06 |
-| **Next** | Wave C (modules), up to 4 tasks at once with one critical: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-09, S1-15 and S1-16 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-09, S1-15 and S1-16 |
 | **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. No feature works yet |
 
 ## Open items
@@ -28,6 +28,14 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-26, persistence base
+
+[PR #12](https://github.com/tomas-carrion-dev/butaca/pull/12)
+
+- **Done:** `core` connects to PostgreSQL with statement and lock timeouts, runs one migration folder per module and persists Modulith's event registry, which deletes completed publications. Integration tests use Testcontainers. The JVM runs in UTC. No business tables yet.
+- **Evidence:** `./mvnw verify` passes. The packaged jar started against the Compose database as `butaca_core`, and a second start ran no migration. In a disposable copy, removing each protection made its test or the start fail.
+- **Next:** each module adds its tables from `V2` on.
 
 ### 2026-12-24. S1-06, contracts
 

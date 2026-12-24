@@ -42,6 +42,18 @@ It listens on `localhost:5433`: database `butaca`, user `butaca_core`. Running `
 
 It is a separate file because of what it costs. With Docker Desktop, a container of the `edge` network can then reach PostgreSQL through `host.docker.internal`. Only the password protects it.
 
+### Run `core` against it
+
+In Bash, from the root. Git Bash on Windows. `java` must be version 25.
+
+```shell
+(cd backend && ./mvnw -pl core -am package -DskipTests)
+BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
+  java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
+```
+
+It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it.
+
 ## How it is built
 
 ```mermaid

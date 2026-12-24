@@ -5,6 +5,31 @@ server:
 spring:
   application:
     name: butaca-core
+  datasource:
+    url: jdbc:postgresql://localhost:5433/butaca
+    username: butaca_core
+    # Empty by default: without it the literal text of the placeholder is sent as the password
+    password: ${BUTACA_DB_PASSWORD:}
+    hikari:
+      # A starting point, not a measurement. A migration that needs more time uses SET LOCAL, or SET
+      # and RESET when it runs outside a transaction
+      maximum-pool-size: 8
+      # In milliseconds: Hikari does not accept "3s"
+      connection-timeout: 3000
+      data-source-properties:
+        options: -c statement_timeout=5s -c lock_timeout=2s
+  modulith:
+    runtime:
+      # One migration folder and one history table per module
+      flyway-enabled: true
+    events:
+      republish-outstanding-events-on-restart: true
+      # A completed publication is deleted: AuthorizePayment carries the payment token
+      completion-mode: delete
+      jdbc:
+        schema: events
+        schema-initialization:
+          enabled: false
   jackson:
     # An empty optional field is left out, as the OpenAPI snapshot says
     default-property-inclusion: non_null

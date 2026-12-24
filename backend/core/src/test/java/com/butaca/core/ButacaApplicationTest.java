@@ -1,11 +1,44 @@
 package com.butaca.core;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.TimeZone;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.SpringApplicationRunListener;
+import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 @SpringBootTest
+@Import(PostgresTestConfiguration.class)
 class ButacaApplicationTest {
 
     @Test
     void contextStarts() {}
+
+    @Test
+    void mainSetsUtcBeforeSpringStarts() {
+        var before = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Buenos_Aires"));
+        try {
+            assertThatThrownBy(() -> SpringApplication.withHook(
+                            application -> new StopAtStart(), () -> ButacaApplication.main(new String[0])))
+                    .isInstanceOf(SpringApplication.AbandonedRunException.class);
+
+            assertThat(TimeZone.getDefault().getID()).isEqualTo("UTC");
+        } finally {
+            TimeZone.setDefault(before);
+        }
+    }
+
+    /** Ends the run before anything starts, so the test needs no database. */
+    private static class StopAtStart implements SpringApplicationRunListener {
+
+        @Override
+        public void starting(ConfigurableBootstrapContext context) {
+            throw new SpringApplication.AbandonedRunException();
+        }
+    }
 }

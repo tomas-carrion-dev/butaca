@@ -8,7 +8,7 @@
 - Read [`AGENTS.md`](../../AGENTS.md) and the area guide first.
 - Work only in the files listed. Tests are part of the task.
 - A task without a **Status** line has not started. When it is finished, mark it here and add an entry to [`progress.md`](progress.md), in the same PR.
-- **Critical** tasks affect money or stock. Use the most capable model available, take one at a time, and finish with a guided code review.
+- **Critical** tasks affect money or stock. The most capable model available decides the design and reviews the whole change; another model may implement it. Take one at a time, and finish with a guided code review.
 - Every task also meets the definition of done in [`standards.md`](../engineering/standards.md).
 
 ## Order
@@ -22,6 +22,11 @@ flowchart LR
     s03 --> s05
     s02 --> s06[06 Contracts]
     s03 --> s06
+    s02 --> s26[26 Persistence]
+    s26 --> s07
+    s26 --> s10
+    s26 --> s13
+    s26 --> s15
     s06 --> s07[07 Catalog]
     s04 --> s09[09 Identity]
     s06 --> s09
@@ -64,7 +69,7 @@ flowchart LR
 |---|---|---|
 | A. Base | 01, then 02 and 03, then 04 and 05 | 2 |
 | B. Contracts | 06, alone. **The maintainer approves it before continuing** | 1 |
-| C. Modules | Booking line: 10 → 11 → 12. Payments line: 08 → 13. Others: 07, 09, 15, 16 | 4, with one critical task |
+| C. Modules | 26 before 07, 10, 13 and 15. Booking line: 10 → 11 → 12. Payments line: 08 → 13. Others: 07, 09, 15, 16 | 3, with one critical task |
 | D. Purchase | 14 alone in the backend, with 17 in the frontend | 2 |
 | E. Interface | 18, then 19, 20 and 21; 22 at any time | 3 |
 | F. Proof | 23 and 24, then 25 | 2 |
@@ -141,8 +146,18 @@ flowchart LR
 
 ## Wave C: modules
 
+### S1-26. Persistence base
+- **Status:** ✅ Done in [PR #12](https://github.com/tomas-carrion-dev/butaca/pull/12)
+- **Depends on:** S1-02
+- **Files:** `backend/pom.xml`, `backend/core/pom.xml`, `core/src/main/resources/`, `ButacaApplication`, tests of `core`
+- **Do:** PostgreSQL connection with timeouts; one migration folder and history per module; persisted event registry; integration tests with Testcontainers. No business tables.
+- **Accept when:**
+  - Every module has its schema and history, and no foreign key crosses schemas.
+  - A failed publication is delivered again after a restart, with the same content.
+  - The packaged application starts against the local database, and a second start runs no migration.
+
 ### S1-07. Catalog
-- **Depends on:** S1-06
+- **Depends on:** S1-06, S1-26
 - **Files:** `core/**/catalog/`, `db/migration/catalog/`
 - **Do:** create a show with numbered and general admission sections; required `maxTicketsPerBuyer`; publish; change the sales policy; paginated search; fictional sample data.
 - **Accept when:**
@@ -170,7 +185,7 @@ flowchart LR
   - No token appears in browser storage, URLs or logs.
 
 ### S1-10. General admission holds — critical
-- **Depends on:** S1-06
+- **Depends on:** S1-06, S1-26
 - **Files:** `core/**/booking/`, `db/migration/booking/`
 - **Do:** inventory created from `ShowPublished`; create, read and release holds; expiry job; availability; price saved in the hold.
 - **Accept when:**
@@ -199,7 +214,7 @@ flowchart LR
   - The database keeps each seat once in the inventory, and a hold that repeats a seat is rejected.
 
 ### S1-13. Payments — critical
-- **Depends on:** S1-08
+- **Depends on:** S1-08, S1-26
 - **Files:** `core/**/payments/`, `db/migration/payments/`
 - **Do:** payment and attempts; provider port and adapter; authorize, capture, void, refund; resolution of unknown outcomes; reconciliation job.
 - **Accept when:**
@@ -208,7 +223,7 @@ flowchart LR
   - No transaction stays open during a call to the provider.
 
 ### S1-15. Ticketing
-- **Depends on:** S1-06
+- **Depends on:** S1-06, S1-26
 - **Files:** `core/**/ticketing/`, `db/migration/ticketing/`
 - **Do:** issue from `OrderConfirmed`; signed QR content with a version; check-in with one conditional update.
 - **Accept when:**
