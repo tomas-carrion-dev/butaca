@@ -199,6 +199,12 @@ jobs:
       # CodeQL only reports what it finds. This is what blocks the merge
       - name: Fail on any finding
         env:
+      # Without it, CodeQL reads the Java library of the older JDK that the runner has by default
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.language == 'java-kotlin'
+        with:
+          distribution: temurin
+          java-version: 25
           RESULTS: ${{ steps.analyze.outputs.sarif-output }}
         run: |
           findings=$(jq -r '.runs[].results[] | "\(.ruleId): \(.message.text) (\(
