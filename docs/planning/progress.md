@@ -23,6 +23,7 @@ The current state of the project and how it got here. Read it first when resumin
 | 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
+| 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
 
 ## Log
 
