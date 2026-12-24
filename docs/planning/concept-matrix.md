@@ -130,7 +130,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| SPA and standalone architecture | Whole application | 1 | Planned | — | — |
+| SPA and standalone architecture | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
 | Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` by default, with one documented comparison | 1 | Planned | — | — |
 | Shared service and lifecycle hooks | Purchase state; opening and closing the SSE stream | 1 and 3 | Planned | — | — |
 | Service scopes | Root, checkout route and component | 1 | Planned | — | — |
@@ -143,7 +143,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Planned | — | — |
 | `linkedSignal` | Resets the seats when the section changes | 1 | Planned | — | — |
 | `toSignal` and `toObservable` | Bridge between the SSE stream and the view | 3 | Planned | — | — |
-| Immutable updates, OnPush and zoneless | Whole application | 1 | Planned | — | — |
+| Immutable updates, OnPush and zoneless | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
 | Signal Forms and `validate` | Attendee data | 1 | Planned | — | — |
 | `validateTree` | Prevents repeated attendees in an order | 1 | Planned | — | — |
 | `validateHttp` | Purchase limit per buyer | 1 | Planned | — | — |
@@ -152,4 +152,4 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
 | Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
 | `@defer` | Seat map and lab charts | 1 and 3 | Planned | — | — |
-| Lazy loading with `loadComponent` | Check-in in stage 1; organizer and lab in stage 3 | 1 and 3 | Planned | — | — |
+| Lazy loading with `loadComponent` | Every page | 1 and 3 | In progress | [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | — |
