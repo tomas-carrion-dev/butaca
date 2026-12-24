@@ -256,7 +256,7 @@ jobs:
           done
           exit "$failed"
 
-  # The only check that the branch rules require. A job that did not need to run counts as passed
+  # The only check that the branch rules require. Only the jobs of an area may be skipped
   result:
     name: CI result
     if: always()
@@ -265,7 +265,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          ALWAYS: changes sast secrets ${{ github.event_name == 'pull_request' && 'commits' || '' }}
         run: |
           echo "$RESULTS"
           [[ "$RESULTS" != *failure* && "$RESULTS" != *cancelled* ]]
