@@ -78,7 +78,7 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - No foreign keys across schemas. Store the identifier only.
 - `V1` of each module only creates its schema, so its first tables go in `V2`. The event registry belongs to the root folder, `db/migration/__root`.
 - The JVM runs in UTC, set in `main` and in Surefire. The driver sends the JVM's zone when it connects, and PostgreSQL rejects old aliases such as `America/Buenos_Aires`.
-- Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`.
+- Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`. One that runs outside a transaction, such as `CREATE INDEX CONCURRENTLY`, uses `SET` and then `RESET`: there `SET LOCAL` only warns.
 - A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context.
 
 ## Events in stage 1

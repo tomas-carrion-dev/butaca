@@ -157,7 +157,7 @@ flowchart LR
   - The packaged application starts against the local database, and a second start runs no migration.
 
 ### S1-07. Catalog
-- **Depends on:** S1-06
+- **Depends on:** S1-06, S1-26
 - **Files:** `core/**/catalog/`, `db/migration/catalog/`
 - **Do:** create a show with numbered and general admission sections; required `maxTicketsPerBuyer`; publish; change the sales policy; paginated search; fictional sample data.
 - **Accept when:**
@@ -185,7 +185,7 @@ flowchart LR
   - No token appears in browser storage, URLs or logs.
 
 ### S1-10. General admission holds — critical
-- **Depends on:** S1-06
+- **Depends on:** S1-06, S1-26
 - **Files:** `core/**/booking/`, `db/migration/booking/`
 - **Do:** inventory created from `ShowPublished`; create, read and release holds; expiry job; availability; price saved in the hold.
 - **Accept when:**
@@ -214,7 +214,7 @@ flowchart LR
   - The database keeps each seat once in the inventory, and a hold that repeats a seat is rejected.
 
 ### S1-13. Payments — critical
-- **Depends on:** S1-08
+- **Depends on:** S1-08, S1-26
 - **Files:** `core/**/payments/`, `db/migration/payments/`
 - **Do:** payment and attempts; provider port and adapter; authorize, capture, void, refund; resolution of unknown outcomes; reconciliation job.
 - **Accept when:**
@@ -223,7 +223,7 @@ flowchart LR
   - No transaction stays open during a call to the provider.
 
 ### S1-15. Ticketing
-- **Depends on:** S1-06
+- **Depends on:** S1-06, S1-26
 - **Files:** `core/**/ticketing/`, `db/migration/ticketing/`
 - **Do:** issue from `OrderConfirmed`; signed QR content with a version; check-in with one conditional update.
 - **Accept when:**

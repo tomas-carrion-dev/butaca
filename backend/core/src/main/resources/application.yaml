@@ -11,7 +11,8 @@ spring:
     # Empty by default: without it the literal text of the placeholder is sent as the password
     password: ${BUTACA_DB_PASSWORD:}
     hikari:
-      # A starting point, not a measurement. A migration that needs more time uses SET LOCAL
+      # A starting point, not a measurement. A migration that needs more time uses SET LOCAL, or SET
+      # and RESET when it runs outside a transaction
       maximum-pool-size: 8
       # In milliseconds: Hikari does not accept "3s"
       connection-timeout: 3000
