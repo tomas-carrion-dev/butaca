@@ -102,6 +102,7 @@ flowchart LR
   - An import between two features fails the lint.
 
 ### S1-04. Local environment
+- **Status:** ✅ Done in [PR #6](https://github.com/tomas-carrion-dev/butaca/pull/6)
 - **Depends on:** S1-02
 - **Files:** `infra/`, `.env.example`
 - **Do:** Compose with PostgreSQL 18, Keycloak with an imported realm, and Nginx; separate networks for edge and data; health checks, memory limits and volumes.

@@ -12,7 +12,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration | Everything else |
+| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration. [Local environment](infra/README.md) with one command | Everything else |
 
 | Stage | Result | State |
 |---|---|---|
