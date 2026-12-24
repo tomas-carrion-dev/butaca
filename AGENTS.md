@@ -70,3 +70,12 @@ Local environment, from the root. Requires Docker. Accounts, passwords and desig
 | `docker compose -f infra/compose.yaml up -d --wait` | Starts PostgreSQL, Keycloak and Nginx, and waits until they are ready |
 | `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
 | `bash infra/verify.sh` | Checks the environment on a disposable copy. Run it after any change in `infra/` |
+
+To run `core` against the local database, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
+
+```shell
+docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait
+(cd backend && ./mvnw -pl core -am package -DskipTests)
+BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
+  java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
+```

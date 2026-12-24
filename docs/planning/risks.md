@@ -4,7 +4,7 @@ Reviewed when each stage closes.
 
 | # | Risk | Warning sign | Mitigation |
 |---|---|---|---|
-| 1 | **Code is integrated faster than it is understood.** AI agents produce more than one person can review | PRs wait for days, or are approved without questions | At most 2 tasks at once until S1-06 is merged and 4 afterwards. One critical task at a time. Guided review before merging |
+| 1 | **Code is integrated faster than it is understood.** AI agents produce more than one person can review | PRs wait for days, or are approved without questions | At most 2 tasks at once until S1-06 is merged and 3 afterwards. One critical task at a time. Guided review before merging |
 | 2 | **Stage 3 takes too long and nothing is published.** It is large and is published complete | Its first three milestones take longer than all of stage 2 | Fixed order of milestones; reduce depth as listed in [`roadmap.md`](roadmap.md) |
 | 3 | **Duplicate charge through a badly resolved fallback** | An unknown attempt and a second provider in the same payment | [ADR 0005](../adr/0005-payment-outcomes-and-fallback.md), independent ledger and alert |
 | 4 | **Concurrency tests that pass by luck** | Intermittent failures, or a test that passes after the protection is removed | Repetition, barriers, and checking that the test fails without the protection |

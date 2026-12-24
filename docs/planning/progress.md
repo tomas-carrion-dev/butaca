@@ -29,6 +29,12 @@ The current state of the project and how it got here. Read it first when resumin
 
 Newest first.
 
+### 2026-12-24. S1-26, persistence base
+
+- **Done:** `core` connects to PostgreSQL with statement and lock timeouts, runs one migration folder per module and persists Modulith's event registry, which deletes completed publications. Integration tests use Testcontainers. The JVM runs in UTC. No business tables yet.
+- **Evidence:** `./mvnw verify` passes. The packaged jar started against the Compose database as `butaca_core`, and a second start ran no migration. In a disposable copy, removing each protection made its test or the start fail.
+- **Next:** each module adds its tables from `V2` on.
+
 ### 2026-12-24. S1-06, contracts (in progress)
 
 [PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7), [PR #8](https://github.com/tomas-carrion-dev/butaca/pull/8), [PR #9](https://github.com/tomas-carrion-dev/butaca/pull/9), in review. The fourth PR completes this entry.
