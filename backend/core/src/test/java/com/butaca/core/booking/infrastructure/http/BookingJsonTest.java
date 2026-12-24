@@ -10,6 +10,7 @@ import com.butaca.core.booking.infrastructure.http.BookingProblems.IdempotencyKe
 import com.butaca.core.booking.infrastructure.http.BookingProblems.NotEnoughStockProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.PurchaseLimitExceededProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.RequestInProgressProblem;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.SalesClosedProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.SeatsUnavailableProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.ShowNotOnSaleProblem;
 import com.butaca.core.booking.infrastructure.http.HoldDetails.HeldSeat;
@@ -86,6 +87,7 @@ class BookingJsonTest {
                 arguments("409 /problems/not-enough-stock", new NotEnoughStockProblem()),
                 arguments("409 /problems/seats-unavailable", new SeatsUnavailableProblem(List.of(ID))),
                 arguments("409 /problems/show-not-on-sale", new ShowNotOnSaleProblem(DATE)),
+                arguments("409 /problems/sales-closed", new SalesClosedProblem()),
                 arguments("422 /problems/purchase-limit-exceeded", new PurchaseLimitExceededProblem(4, 1)),
                 arguments("409 /problems/hold-expired", new HoldExpiredProblem()),
                 arguments("409 /problems/hold-not-active", new HoldNotActiveProblem()),

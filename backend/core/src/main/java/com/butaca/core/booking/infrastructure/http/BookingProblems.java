@@ -31,13 +31,24 @@ final class BookingProblems {
         }
     }
 
+    /** @param salesOpenAt when the sale opens, always in the future */
     record ShowNotOnSaleProblem(
             @Schema(allowableValues = TYPE) String type, String title, int status, Instant salesOpenAt) {
 
         static final String TYPE = "/problems/show-not-on-sale";
 
         ShowNotOnSaleProblem(Instant salesOpenAt) {
-            this(TYPE, "The show is not on sale", 409, salesOpenAt);
+            this(TYPE, "The sale has not opened yet", 409, salesOpenAt);
+        }
+    }
+
+    record SalesClosedProblem(
+            @Schema(allowableValues = TYPE) String type, String title, int status) {
+
+        static final String TYPE = "/problems/sales-closed";
+
+        SalesClosedProblem() {
+            this(TYPE, "The sale is closed", 409);
         }
     }
 

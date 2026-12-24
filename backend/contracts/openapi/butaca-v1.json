@@ -116,6 +116,8 @@
                   }, {
                     "$ref" : "#/components/schemas/ShowNotOnSaleProblem"
                   }, {
+                    "$ref" : "#/components/schemas/SalesClosedProblem"
+                  }, {
                     "$ref" : "#/components/schemas/RequestInProgressProblem"
                   } ]
                 }
@@ -1320,6 +1322,23 @@
           "type" : {
             "type" : "string",
             "enum" : [ "/problems/request-in-progress" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
+      },
+      "SalesClosedProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/sales-closed" ]
           }
         },
         "required" : [ "status", "title", "type" ]

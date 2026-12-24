@@ -48,7 +48,8 @@ Problem Details with a stable `type`, such as `/problems/not-enough-stock`. It i
 |---|---|---|
 | `not-enough-stock` | 409 | The section has fewer places than requested |
 | `seats-unavailable` | 409 | Lists the seats that are taken |
-| `show-not-on-sale` | 409 | The sale has not opened or the show has started. Includes the opening time |
+| `show-not-on-sale` | 409 | The sale has not opened yet. Includes the opening time |
+| `sales-closed` | 409 | The show has started, so it is no longer sold |
 | `purchase-limit-exceeded` | 422 | Includes the limit and the remaining quantity |
 | `hold-expired` | 409 | The hold can no longer be paid |
 | `hold-not-active` | 409 | The hold was released, is being paid or is already sold |

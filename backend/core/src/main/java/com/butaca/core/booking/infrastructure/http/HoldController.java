@@ -5,6 +5,7 @@ import com.butaca.core.booking.infrastructure.http.BookingProblems.IdempotencyKe
 import com.butaca.core.booking.infrastructure.http.BookingProblems.NotEnoughStockProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.PurchaseLimitExceededProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.RequestInProgressProblem;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.SalesClosedProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.SeatsUnavailableProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.ShowNotOnSaleProblem;
 import com.butaca.shared.BuyerId;
@@ -53,6 +54,7 @@ class HoldController {
                                                 NotEnoughStockProblem.class,
                                                 SeatsUnavailableProblem.class,
                                                 ShowNotOnSaleProblem.class,
+                                                SalesClosedProblem.class,
                                                 RequestInProgressProblem.class
                                             })))
     @ApiResponse(
