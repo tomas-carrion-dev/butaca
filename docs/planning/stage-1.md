@@ -127,7 +127,7 @@ flowchart LR
 ## Wave B: contracts
 
 ### S1-06. Contracts — critical
-- **Status:** 🚧 In progress. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages ([PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7)); HTTP base and Catalog; Booking and Ticketing; frontend types
+- **Status:** 🚧 In progress. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages ([PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7)); HTTP base and Catalog ([PR #8](https://github.com/tomas-carrion-dev/butaca/pull/8)); Booking and Ticketing; frontend types
 - **Depends on:** S1-02, S1-03
 - **Files:** `backend/contracts/`, `backend/shared-kernel/`, controller stubs of each module. Approved by the maintainer: `core/pom.xml`, `application.yaml`, the root package of `core` and its tests, `frontend/src/app/core/api/` and the frontend configuration that the types need
 - **Do:** money and identifiers; every stage 1 message in `contracts.md` as a record; HTTP DTOs and stubs that return `501`; Problem Details; how a controller obtains the current buyer; OpenAPI snapshot; frontend types generated from it.
@@ -177,6 +177,7 @@ flowchart LR
   - `SectionCapacityConcurrencyTest` and `ExpiryReturnsStockTest` pass.
   - Both were seen failing without the conditional update.
   - Two expiry jobs in parallel return the stock once.
+  - Repeating `POST /holds` with the same `Idempotency-Key`, also in parallel, creates one hold.
 
 ### S1-11. Purchase limit — critical
 - **Depends on:** S1-10

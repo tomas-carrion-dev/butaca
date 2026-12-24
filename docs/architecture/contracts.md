@@ -19,22 +19,23 @@ Base path `/api/v1`. JSON. Denied by default. The exact fields are in the [OpenA
 | `POST /shows/{showId}/publication` | Organizer | Catalog | Creates the inventory |
 | `GET /shows/{showId}/availability` | Public | Booking | Moves to a Catalog projection in stage 2 |
 | `GET /shows/{showId}/allowance` | Buyer | Booking | Tickets the buyer can still get. Used by `validateHttp` |
-| `POST /holds` | Buyer | Booking | Seats, or section and quantity |
-| `GET /holds/{holdId}` | Buyer | Booking | Includes the expiry |
-| `DELETE /holds/{holdId}` | Buyer | Booking | Releases an active hold |
-| `POST /orders` | Buyer | Booking | Requires `Idempotency-Key`. Returns `202` |
+| `POST /holds` | Buyer | Booking | Requires `Idempotency-Key`. In one section: `seatIds` if it is numbered, `quantity` if not |
+| `GET /holds/{holdId}` | Buyer | Booking | Includes the expiry and the time of the server, for the countdown |
+| `DELETE /holds/{holdId}` | Buyer | Booking | Releases an active hold. Also `204` if it was already released or expired |
+| `POST /orders` | Buyer | Booking | Requires `Idempotency-Key`. One attendee per ticket, in the order of the seats. Returns `202` and `Location` |
 | `GET /orders/{orderId}` | Buyer | Booking | Status for polling |
 | `GET /orders` | Buyer | Booking | Paginated |
 | `GET /tickets` | Buyer | Ticketing | Paginated |
 | `GET /tickets/{ticketId}/credential` | Buyer | Ticketing | Content of the QR code. Never cached or logged |
-| `POST /check-ins` | Gate staff | Ticketing | |
+| `POST /check-ins` | Gate staff | Ticketing | Includes the show at that door and the device |
 
 ### Idempotency
 
+- `POST /holds` and `POST /orders` require the `Idempotency-Key` header, with a UUID that the client creates. Without it, the answer is `validation-failed`.
 - The key belongs to one buyer and one operation.
 - Same key and same content: the original response is returned.
-- Same key and different content: `422`.
-- Two simultaneous requests with the same key: one order. The second receives the first result or `409` with `Retry-After`.
+- Same key and different content: `idempotency-key-reused`.
+- Two simultaneous requests with the same key: one hold or order. The second receives the first result or `request-in-progress` with `Retry-After`.
 
 ### Errors
 
@@ -47,11 +48,16 @@ Problem Details with a stable `type`, such as `/problems/not-enough-stock`. It i
 |---|---|---|
 | `not-enough-stock` | 409 | The section has fewer places than requested |
 | `seats-unavailable` | 409 | Lists the seats that are taken |
+| `show-not-on-sale` | 409 | The sale has not opened or the show has started. Includes the opening time |
 | `purchase-limit-exceeded` | 422 | Includes the limit and the remaining quantity |
 | `hold-expired` | 409 | The hold can no longer be paid |
+| `hold-not-active` | 409 | The hold was released, is being paid or is already sold |
 | `idempotency-key-reused` | 422 | Same key, different content |
-| `ticket-already-used` | 409 | Includes the time of the first entry |
-| `validation-failed` | 422 | Lists the fields |
+| `request-in-progress` | 409 | Same key, and the first request has not finished. Includes `Retry-After` |
+| `ticket-already-used` | 409 | Includes the time of the first entry, and whether it was the same device |
+| `credential-invalid` | 422 | The QR code is not one of ours, was altered or has an old version |
+| `wrong-show` | 422 | The ticket is for another show |
+| `validation-failed` | 422 | Lists the fields. Also when a value does not fit what it refers to, such as a `quantity` for a numbered section |
 
 ## Messages
 
