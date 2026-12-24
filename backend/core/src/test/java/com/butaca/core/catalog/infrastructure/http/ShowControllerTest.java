@@ -62,6 +62,14 @@ class ShowControllerTest {
         assertThat(send(request.principal(() -> ORGANIZER)).getStatus()).isEqualTo(501);
     }
 
+    /** Spring would fill the identifier from this parameter, and anyone could act as another person. */
+    @Test
+    void ignoresAnAccountSentByTheClient() throws Exception {
+        var request = post(SHOW + "/publication").param("value", ORGANIZER);
+
+        assertThat(send(request).getStatus()).isEqualTo(401);
+    }
+
     @ParameterizedTest
     @CsvSource(
             delimiter = '|',
