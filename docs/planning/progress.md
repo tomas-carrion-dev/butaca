@@ -10,8 +10,7 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1, wave A (base) |
-| **Finished** | S1-02, S1-03, S1-05 |
-| **Almost finished** | S1-01: one repository setting is missing, see [open items](#open-items) |
+| **Finished** | S1-01, S1-02, S1-03, S1-05 |
 | **Next** | S1-04 (local environment). It has not started |
 | **What works** | Both bases build and check themselves, locally and in CI. No feature works yet |
 
@@ -19,12 +18,11 @@ The current state of the project and how it got here. Read it first when resumin
 
 | # | Item | Closes with |
 |---|---|---|
-| 1 | The `develop` rule lets repository administrators bypass it, so they can still push directly or merge a red PR. `main` has no exceptions | S1-01: empty the bypass list |
-| 2 | Nothing updates the pinned versions of actions and CI tools | A decision by the maintainer |
-| 3 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
-| 4 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
-| 5 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
-| 6 | The maintainer has not yet confirmed being able to explain S1-02 and S1-03 without notes. Neither is critical, so no guided review was required | A walkthrough, when wanted |
+| 1 | Nothing updates the pinned versions of actions and CI tools | A decision by the maintainer |
+| 2 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
+| 3 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
+| 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
+| 5 | The maintainer has not yet confirmed being able to explain S1-02 and S1-03 without notes. Neither is critical, so no guided review was required | A walkthrough, when wanted |
 
 ## Log
 
@@ -69,6 +67,7 @@ Newest first.
 - **Evidence:** the private notes are in no commit, and Gitleaks found no secrets in the history.
 - **Learned:** the branch rules required four checks that do not exist in this repo, which blocked every PR. They were removed until S1-05 adds the real ones.
 - **Exception:** the first four commits went directly to `main` and `develop`, because there was no branch to compare with. Everything since then goes through a PR.
+- **Decided by the maintainer:** the rule of `develop` keeps its exception for administrators, because the maintainer is the only one. `main` has no exceptions. AI agents still never push to either branch.
 
 ### 2026-12-24. Planning
 
