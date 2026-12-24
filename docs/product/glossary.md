@@ -10,7 +10,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | `Section` | An area of the venue with one price. It is either **numbered** or **general admission** |
 | `Seat` | A numbered place in a numbered section |
 | `Organizer` | Who creates and manages shows |
-| `SalesPolicy` | Selling rules of a show: opening time, `maxTicketsPerBuyer` and whether the queue is active |
+| `SalesPolicy` | Selling rules of a show: opening time, `maxTicketsPerBuyer` and, from stage 3, whether the queue is active |
 
 ## Booking
 
@@ -35,6 +35,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | `Refund` | Returns a capture in full. At most one per payment |
 | `UnknownOutcome` | We do not know whether the provider processed a request. It is not a failure |
 | `PaymentProvider` | An external system that moves money |
+| `PaymentToken` | The provider's reference to a payment method. Never a card number |
 
 ## Ticketing
 

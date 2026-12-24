@@ -48,7 +48,7 @@ Problem Details with a stable `type`:
 
 ## Messages
 
-They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka from stage 2, with the same names and meaning.
+They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka from stage 2, with the same names and meaning. Each package holds the messages that one context publishes. The exact fields are in the code.
 
 ### Commands
 
@@ -78,6 +78,10 @@ They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka fro
 - `PaymentVoided` means that nothing was charged and nothing can be charged any more.
 - Payment commands carry `showId`, so Payments can refund a whole show on its own.
 - `OrderConfirmed` carries attendee names, which are personal data. Its topic has a limited retention time.
+- `ShowPublished` and `OrderConfirmed` carry the title, venue, date, section names and seats, because their consumers cannot ask the context that owns them.
+- `SalesPolicy` has a version that grows with every change. Messages have no guaranteed order, so a consumer ignores a version lower than the one it knows.
+- `AuthorizePayment` carries a `paymentToken`, never a card number. Each test card of the provider simulator has a fixed token.
+- The text form of a message leaves out attendee names and payment tokens, so they cannot reach a log by accident.
 
 ### Topics, stage 2
 
@@ -95,6 +99,8 @@ They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka fro
 ### Headers
 
 `message-id`, `message-type`, `schema-version`, `occurred-at`, `correlation-id`, `causation-id`, `traceparent`.
+
+In stage 1 there is no transport to carry them, so each message has a `MessageHeaders` with the ones already in use: `message-id`, `occurred-at` and `correlation-id`. The rest arrive with Kafka.
 
 ## Versioning
 

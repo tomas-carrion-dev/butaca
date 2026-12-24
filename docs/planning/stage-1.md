@@ -21,6 +21,7 @@ flowchart LR
     s02 --> s05[05 CI]
     s03 --> s05
     s02 --> s06[06 Contracts]
+    s03 --> s06
     s06 --> s07[07 Catalog]
     s04 --> s09[09 Identity]
     s06 --> s09
@@ -126,8 +127,9 @@ flowchart LR
 ## Wave B: contracts
 
 ### S1-06. Contracts — critical
-- **Depends on:** S1-02
-- **Files:** `backend/contracts/`, `backend/shared-kernel/`, `api` package and controller stubs of each module
+- **Status:** 🚧 In progress. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages; HTTP base and Catalog; Booking and Ticketing; frontend types
+- **Depends on:** S1-02, S1-03
+- **Files:** `backend/contracts/`, `backend/shared-kernel/`, controller stubs of each module. Approved by the maintainer: `core/pom.xml`, `application.yaml`, the root package of `core` and its tests, `frontend/src/app/core/api/` and the frontend configuration that the types need
 - **Do:** money and identifiers; every stage 1 message in `contracts.md` as a record; HTTP DTOs and stubs that return `501`; Problem Details; how a controller obtains the current buyer; OpenAPI snapshot; frontend types generated from it.
 - **Accept when:**
   - The snapshot covers every stage 1 endpoint, and CI fails if it does not match the code.
