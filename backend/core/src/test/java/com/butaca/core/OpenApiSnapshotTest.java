@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
             "springdoc.writer-with-order-by-keys=true"
         })
 @AutoConfigureMockMvc
-@Import(OpenApiConfiguration.class)
+@Import({OpenApiConfiguration.class, PostgresTestConfiguration.class})
 class OpenApiSnapshotTest {
 
     private String generated = "";
