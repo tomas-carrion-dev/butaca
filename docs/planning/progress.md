@@ -41,6 +41,8 @@ Newest first.
   - A required check from a workflow with path filters never starts, which blocks the merge. One job that always runs gives the result instead.
   - JaCoCo writes no report for a module without tests, so its new code would not count. CI merges the coverage of all modules.
   - OSV-Scanner cannot resolve a Maven build with several modules. Maven lists the dependencies and the scanner reads that list.
+  - OSV-Scanner looks for exceptions only next to each scanned file. CI passes it the `osv-scanner.toml` of the root, when there is one.
+- **Review:** each finding was reproduced before changing anything. Fixed: exceptions for vulnerabilities, commits titled "Merge", dependencies of an unchanged area, the JDK that CodeQL uses, unpinned Python packages, and jobs skipped by mistake.
 - **Exception:** `frontend/package.json` was outside the task. The maintainer approved adding the coverage provider.
 
 ### 2026-12-24. S1-03, frontend base
