@@ -150,7 +150,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: maven
+      # No Maven cache here: this job would save an incomplete one before the backend job
       - name: Install OSV-Scanner
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
