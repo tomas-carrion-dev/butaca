@@ -8,6 +8,361 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/v1/holds" : {
+      "post" : {
+        "operationId" : "placeHold",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlaceHoldRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoldDetails"
+                }
+              }
+            },
+            "description" : "The places are held"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/NotEnoughStockProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/SeatsUnavailableProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/ShowNotOnSaleProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/RequestInProgressProblem"
+                  } ]
+                }
+              }
+            },
+            "description" : "The places cannot be held now",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait. Only when the request is in progress",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/PurchaseLimitExceededProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/IdempotencyKeyReusedProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/ValidationProblem"
+                  } ]
+                }
+              }
+            },
+            "description" : "The request breaks a rule"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "hold-controller" ]
+      }
+    },
+    "/api/v1/holds/{holdId}" : {
+      "delete" : {
+        "operationId" : "releaseHold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "holdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The hold is released"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoldNotActiveProblem"
+                }
+              }
+            },
+            "description" : "The hold is being paid or already sold"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "hold-controller" ]
+      },
+      "get" : {
+        "operationId" : "getHold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "holdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoldDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "hold-controller" ]
+      }
+    },
+    "/api/v1/orders" : {
+      "get" : {
+        "operationId" : "listOrders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Some values are not valid"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      },
+      "post" : {
+        "operationId" : "startOrder",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetails"
+                }
+              }
+            },
+            "description" : "The payment is in progress",
+            "headers" : {
+              "Location" : {
+                "description" : "Where to ask for the status of the order",
+                "schema" : {
+                  "type" : "string",
+                  "format" : "uri-reference"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/HoldExpiredProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/HoldNotActiveProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/RequestInProgressProblem"
+                  } ]
+                }
+              }
+            },
+            "description" : "The hold cannot be paid now",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait. Only when the request is in progress",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/IdempotencyKeyReusedProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/ValidationProblem"
+                  } ]
+                }
+              }
+            },
+            "description" : "The request breaks a rule"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}" : {
+      "get" : {
+        "operationId" : "getOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
     "/api/v1/shows" : {
       "get" : {
         "operationId" : "listShows",
@@ -159,6 +514,80 @@
         "tags" : [ "show-controller" ]
       }
     },
+    "/api/v1/shows/{showId}/allowance" : {
+      "get" : {
+        "operationId" : "getAllowance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "showId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AllowanceDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "allowance-controller" ]
+      }
+    },
+    "/api/v1/shows/{showId}/availability" : {
+      "get" : {
+        "operationId" : "getAvailability",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "showId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShowAvailability"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "availability-controller" ]
+      }
+    },
     "/api/v1/shows/{showId}/publication" : {
       "post" : {
         "operationId" : "publishShow",
@@ -242,6 +671,31 @@
   },
   "components" : {
     "schemas" : {
+      "AllowanceDetails" : {
+        "type" : "object",
+        "properties" : {
+          "maxTicketsPerBuyer" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "maxTicketsPerBuyer", "remaining" ]
+      },
+      "AttendeeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
       "CreateShowRequest" : {
         "type" : "object",
         "properties" : {
@@ -307,6 +761,120 @@
         },
         "required" : [ "capacity", "name", "priceMinorUnits" ]
       },
+      "HeldSeat" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "row" : {
+            "type" : "string"
+          },
+          "seatId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "number", "row", "seatId" ]
+      },
+      "HoldDetails" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "holdId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seats" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeldSeat"
+            }
+          },
+          "sectionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "serverTime" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "LOCKED", "SOLD", "EXPIRED", "RELEASED" ]
+          },
+          "totalPrice" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/Money"
+          }
+        },
+        "required" : [ "expiresAt", "holdId", "quantity", "seats", "sectionId", "serverTime", "showId", "status", "totalPrice", "unitPrice" ]
+      },
+      "HoldExpiredProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/hold-expired" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
+      },
+      "HoldNotActiveProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/hold-not-active" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
+      },
+      "IdempotencyKeyReusedProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/idempotency-key-reused" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
+      },
       "InvalidField" : {
         "type" : "object",
         "properties" : {
@@ -331,6 +899,23 @@
           }
         },
         "required" : [ "currency", "minorUnits" ]
+      },
+      "NotEnoughStockProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/not-enough-stock" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
       },
       "NumberedSectionRequest" : {
         "type" : "object",
@@ -357,6 +942,93 @@
         },
         "required" : [ "name", "priceMinorUnits", "rows" ]
       },
+      "OrderDetails" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "failureReason" : {
+            "type" : "string",
+            "enum" : [ "PAYMENT_DECLINED", "PAYMENT_UNAVAILABLE", "CAPTURE_FAILED", "DEADLINE_PASSED", "TICKETS_NOT_ISSUED" ]
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sectionName" : {
+            "type" : "string"
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "showStartsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "showTitle" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "AUTHORIZING", "CAPTURING", "ISSUING", "COMPLETED", "VOIDING", "CANCELLED", "REFUNDING", "REFUNDED" ]
+          },
+          "totalPrice" : {
+            "$ref" : "#/components/schemas/Money"
+          }
+        },
+        "required" : [ "createdAt", "orderId", "quantity", "sectionName", "showId", "showStartsAt", "showTitle", "status", "totalPrice" ]
+      },
+      "OrderPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderDetails"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "PlaceHoldRequest" : {
+        "type" : "object",
+        "properties" : {
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100
+          },
+          "seatIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 100,
+            "minItems" : 1
+          },
+          "sectionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "sectionId", "showId" ]
+      },
       "ProblemDetail" : {
         "type" : "object",
         "properties" : {
@@ -380,6 +1052,48 @@
           }
         },
         "required" : [ "status", "title" ]
+      },
+      "PurchaseLimitExceededProblem" : {
+        "type" : "object",
+        "properties" : {
+          "maxTicketsPerBuyer" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/purchase-limit-exceeded" ]
+          }
+        },
+        "required" : [ "maxTicketsPerBuyer", "remaining", "status", "title", "type" ]
+      },
+      "RequestInProgressProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/request-in-progress" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
       },
       "SalesPolicyDetails" : {
         "type" : "object",
@@ -443,6 +1157,51 @@
         },
         "required" : [ "label", "seatCount" ]
       },
+      "SeatsUnavailableProblem" : {
+        "type" : "object",
+        "properties" : {
+          "seatIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/seats-unavailable" ]
+          }
+        },
+        "required" : [ "seatIds", "status", "title", "type" ]
+      },
+      "SectionAvailability" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sectionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unavailableSeatIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "available", "sectionId", "unavailableSeatIds" ]
+      },
       "SectionDetails" : {
         "type" : "object",
         "properties" : {
@@ -473,6 +1232,22 @@
         },
         "required" : [ "capacity", "kind", "name", "price", "rows", "sectionId" ]
       },
+      "ShowAvailability" : {
+        "type" : "object",
+        "properties" : {
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SectionAvailability"
+            }
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "sections", "showId" ]
+      },
       "ShowDetails" : {
         "type" : "object",
         "properties" : {
@@ -501,6 +1276,27 @@
           }
         },
         "required" : [ "salesPolicy", "sections", "showId", "startsAt", "title", "venue" ]
+      },
+      "ShowNotOnSaleProblem" : {
+        "type" : "object",
+        "properties" : {
+          "salesOpenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/show-not-on-sale" ]
+          }
+        },
+        "required" : [ "salesOpenAt", "status", "title", "type" ]
       },
       "ShowPage" : {
         "type" : "object",
@@ -557,6 +1353,29 @@
           }
         },
         "required" : [ "lowestPrice", "salesOpenAt", "showId", "startsAt", "title", "venue" ]
+      },
+      "StartOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "attendees" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttendeeRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 1
+          },
+          "holdId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "paymentToken" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "attendees", "holdId", "paymentToken" ]
       },
       "ValidationProblem" : {
         "type" : "object",
