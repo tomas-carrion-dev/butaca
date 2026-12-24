@@ -11,26 +11,37 @@ The current state of the project and how it got here. Read it first when resumin
 |---|---|
 | **Stage** | 1, wave A (base) |
 | **Finished** | S1-02, S1-03 |
-| **Almost finished** | S1-01: one repository setting is missing, see [open items](#open-items) |
-| **Next** | S1-05 (continuous integration), then S1-04 (local environment). Neither has started |
-| **What works** | Both bases build and check themselves. No feature works yet |
+| **Almost finished** | S1-01 and S1-05: each one is missing a repository setting, see [open items](#open-items) |
+| **Next** | S1-04 (local environment). It has not started |
+| **What works** | Both bases build and check themselves, locally and in CI. No feature works yet |
 
 ## Open items
 
 | # | Item | Closes with |
 |---|---|---|
 | 1 | The `develop` rule lets repository administrators bypass it, so a direct push is still possible. `main` has no exceptions | S1-01: empty the bypass list |
-| 2 | No status check is required to merge, because there is no CI yet | S1-05 |
-| 3 | Backend and frontend were verified on Windows only | S1-05, on Linux |
-| 4 | Three checks have no tool yet: the secret scan in CI and SAST, both marked **[CI]** in `standards.md`, and the coverage of changed lines in `testing.md` | S1-05 |
-| 5 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
-| 6 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
-| 7 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
-| 8 | The maintainer has not yet confirmed being able to explain S1-02 and S1-03 without notes. Neither is critical, so no guided review was required | A walkthrough, when wanted |
+| 2 | The rules of `develop` and `main` do not require the `CI result` check, so a red PR can still be merged | S1-05: require it in both rules |
+| 3 | Nothing updates the pinned versions of actions and CI tools | A decision by the maintainer |
+| 4 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
+| 5 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
+| 6 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
+| 7 | The maintainer has not yet confirmed being able to explain S1-02 and S1-03 without notes. Neither is critical, so no guided review was required | A walkthrough, when wanted |
 
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-05, continuous integration
+
+[PR #4](https://github.com/tomas-carrion-dev/butaca/pull/4)
+
+- **Done:** one workflow that runs only the changed areas: tests, coverage of changed lines, SAST, dependencies, secrets and commit messages. Local hooks for secrets and commit messages.
+- **Evidence:** the first run passed on Linux in 91 seconds. The same commands failed on a disposable clone with a broken test, uncovered code, a fake secret, vulnerable dependencies and wrong commit messages. CodeQL detected a deliberate injection in Java and in TypeScript. Its analysis of the workflows was only seen passing.
+- **Learned:**
+  - A required check from a workflow with path filters never starts, which blocks the merge. One job that always runs gives the result instead.
+  - JaCoCo writes no report for a module without tests, so its new code would not count. CI merges the coverage of all modules.
+  - OSV-Scanner cannot resolve a Maven build with several modules. Maven lists the dependencies and the scanner reads that list.
+- **Exception:** `frontend/package.json` was outside the task. The maintainer approved adding the coverage provider.
 
 ### 2026-12-24. S1-03, frontend base
 
