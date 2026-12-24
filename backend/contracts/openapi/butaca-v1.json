@@ -8,6 +8,70 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/v1/check-ins" : {
+      "post" : {
+        "operationId" : "checkIn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckInDetails"
+                }
+              }
+            },
+            "description" : "The person can enter"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketAlreadyUsedProblem"
+                }
+              }
+            },
+            "description" : "Someone already entered with this ticket"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/CredentialInvalidProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/WrongShowProblem"
+                  }, {
+                    "$ref" : "#/components/schemas/ValidationProblem"
+                  } ]
+                }
+              }
+            },
+            "description" : "The code does not let anyone enter this show"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "check-in-controller" ]
+      }
+    },
     "/api/v1/holds" : {
       "post" : {
         "operationId" : "placeHold",
@@ -667,6 +731,102 @@
         },
         "tags" : [ "show-controller" ]
       }
+    },
+    "/api/v1/tickets" : {
+      "get" : {
+        "operationId" : "listTickets",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Some values are not valid"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "ticket-controller" ]
+      }
+    },
+    "/api/v1/tickets/{ticketId}/credential" : {
+      "get" : {
+        "operationId" : "getCredential",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ticketId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CredentialDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "ticket-controller" ]
+      }
     }
   },
   "components" : {
@@ -695,6 +855,48 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "CheckInDetails" : {
+        "type" : "object",
+        "properties" : {
+          "attendeeName" : {
+            "type" : "string"
+          },
+          "checkedInAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "seat" : {
+            "$ref" : "#/components/schemas/TicketSeat"
+          },
+          "sectionName" : {
+            "type" : "string"
+          },
+          "ticketId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "attendeeName", "checkedInAt", "sectionName", "ticketId" ]
+      },
+      "CheckInRequest" : {
+        "type" : "object",
+        "properties" : {
+          "credential" : {
+            "type" : "string",
+            "maxLength" : 7089,
+            "minLength" : 0
+          },
+          "deviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "credential", "deviceId", "showId" ]
       },
       "CreateShowRequest" : {
         "type" : "object",
@@ -737,6 +939,32 @@
           }
         },
         "required" : [ "currency", "generalAdmissionSections", "numberedSections", "salesPolicy", "startsAt", "title", "venue" ]
+      },
+      "CredentialDetails" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "content" ]
+      },
+      "CredentialInvalidProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/credential-invalid" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
       },
       "GeneralAdmissionSectionRequest" : {
         "type" : "object",
@@ -1377,6 +1605,99 @@
         },
         "required" : [ "attendees", "holdId", "paymentToken" ]
       },
+      "TicketAlreadyUsedProblem" : {
+        "type" : "object",
+        "properties" : {
+          "firstCheckInAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sameDevice" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/ticket-already-used" ]
+          }
+        },
+        "required" : [ "firstCheckInAt", "sameDevice", "status", "title", "type" ]
+      },
+      "TicketDetails" : {
+        "type" : "object",
+        "properties" : {
+          "attendeeName" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "seat" : {
+            "$ref" : "#/components/schemas/TicketSeat"
+          },
+          "sectionName" : {
+            "type" : "string"
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "showStartsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "showTitle" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "VALID", "USED" ]
+          },
+          "ticketId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "venue" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attendeeName", "orderId", "sectionName", "showId", "showStartsAt", "showTitle", "status", "ticketId", "venue" ]
+      },
+      "TicketPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TicketDetails"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "TicketSeat" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "row" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "row" ]
+      },
       "ValidationProblem" : {
         "type" : "object",
         "properties" : {
@@ -1399,6 +1720,23 @@
           }
         },
         "required" : [ "errors", "status", "title", "type" ]
+      },
+      "WrongShowProblem" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/wrong-show" ]
+          }
+        },
+        "required" : [ "status", "title", "type" ]
       }
     }
   }
