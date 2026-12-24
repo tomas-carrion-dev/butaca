@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.util.List;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -24,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 class ApiErrorHandlerTest {
 
-    private static final String ORGANIZER = "9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02";
+    private static final String ACCOUNT = "9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02";
 
     @Autowired
     private MockMvc api;
@@ -67,11 +70,24 @@ class ApiErrorHandlerTest {
         assertThat(problem.at("/errors").findValuesAsString("field")).containsExactly("limit");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/holds", "/api/v1/orders"})
+    void namesTheMissingHeader(String path) throws Exception {
+        for (var request : List.of(post(path), post(path).header("Idempotency-Key", " "))) {
+            JsonNode problem = problem(422, request.principal(() -> ACCOUNT));
+
+            new OpenApiSnapshot().assertDescribes("ValidationProblem", problem);
+            assertThat(problem.at("/errors").findValuesAsString("field")).containsExactly("Idempotency-Key");
+        }
+    }
+
     @Test
     void answersWithAGenericProblemWhenTheRequestCannotBeRead() throws Exception {
         assertGeneric(problem(400, createShow("{")));
         assertGeneric(problem(400, get("/api/v1/shows/not-an-id")));
         assertGeneric(problem(404, get("/api/v1/unknown")));
+        assertGeneric(
+                problem(400, post("/api/v1/orders").principal(() -> ACCOUNT).header("Idempotency-Key", "not-an-id")));
     }
 
     @Test
@@ -105,7 +121,7 @@ class ApiErrorHandlerTest {
 
     private static MockHttpServletRequestBuilder createShow(String body) {
         return post("/api/v1/shows")
-                .principal(() -> ORGANIZER)
+                .principal(() -> ACCOUNT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
     }

@@ -5,6 +5,7 @@ import com.butaca.shared.OrganizerId;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Schema;
@@ -15,6 +16,7 @@ import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.Currency;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer;
 import org.springdoc.core.customizers.GlobalOperationCustomizer;
 import org.springdoc.core.customizers.ParameterCustomizer;
@@ -61,23 +63,27 @@ class OpenApiConfiguration {
         };
     }
 
-    /** The error handler answers for every operation, so no controller declares this response. */
+    /**
+     * The error handler answers for every operation, so no controller declares this problem. It joins
+     * the ones that a controller declares with the same status.
+     */
     @Bean
     GlobalOperationCustomizer validationProblems() {
         return (operation, method) -> {
-            if (Arrays.stream(method.getMethodParameters()).anyMatch(OpenApiConfiguration::isValidated)) {
-                Schema<?> problem = new Schema<>().$ref(VALIDATION_PROBLEM);
-                operation
+            if (hasRequiredHeader(operation)
+                    || Arrays.stream(method.getMethodParameters()).anyMatch(OpenApiConfiguration::isValidated)) {
+                ApiResponse response = operation
                         .getResponses()
-                        .addApiResponse(
+                        .computeIfAbsent(
                                 "422",
-                                new ApiResponse()
+                                status -> new ApiResponse()
                                         .description("Some values are not valid")
                                         .content(new Content()
                                                 .addMediaType(
                                                         MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                                        new io.swagger.v3.oas.models.media.MediaType()
-                                                                .schema(problem))));
+                                                        new io.swagger.v3.oas.models.media.MediaType())));
+                var body = response.getContent().get(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+                body.setSchema(withValidationProblem(body.getSchema()));
             }
             return operation;
         };
@@ -92,6 +98,23 @@ class OpenApiConfiguration {
             // Spring writes its content next to the other fields, and we never use it
             generic.getProperties().remove("properties");
         };
+    }
+
+    private static Schema<?> withValidationProblem(@Nullable Schema<?> declared) {
+        Schema<?> problem = new Schema<>().$ref(VALIDATION_PROBLEM);
+        if (declared == null) {
+            return problem;
+        }
+        Schema<?> all = declared.getOneOf() == null ? new Schema<>().addOneOfItem(declared) : declared;
+        return all.addOneOfItem(problem);
+    }
+
+    /** The error handler lists a missing header like any other invalid value. */
+    private static boolean hasRequiredHeader(Operation operation) {
+        return operation.getParameters() != null
+                && operation.getParameters().stream()
+                        .anyMatch(parameter ->
+                                "header".equals(parameter.getIn()) && Boolean.TRUE.equals(parameter.getRequired()));
     }
 
     private static boolean isValidated(MethodParameter parameter) {

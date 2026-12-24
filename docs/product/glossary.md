@@ -19,6 +19,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 |---|---|
 | `Buyer` | An authenticated person who buys |
 | `SeatHold` | Temporary reservation with an expiry. It covers specific seats, or a quantity in a general admission section |
+| `Availability` | Places of a section that nobody holds or owns |
 | `Order` | A purchase. It starts when the buyer pays and is created from one `SeatHold` |
 | `OrderProcess` | The persisted state machine that coordinates an order. It is our orchestrated saga |
 | `OrderDeadline` | The time after which an order without a capture request is abandoned |
@@ -48,6 +49,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | `TicketCredential` | The signed content of the QR code. It has a version; only the current version is valid |
 | `CheckIn` | The single accepted entry of a ticket |
 | `GateStaff` | Who scans tickets at the door |
+| `Device` | What gate staff scan with. It chooses its own identifier, which only tells a repeated scan from a copied QR code |
 | `ResaleListing` | A ticket offered through the official resale. Stage 5 |
 
 ## Waiting Room

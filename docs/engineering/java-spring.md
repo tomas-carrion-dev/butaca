@@ -87,11 +87,13 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 ## HTTP
 
 - Paths are plural nouns under `/api/v1`.
-- `POST` operations that create orders require `Idempotency-Key`.
+- `POST` operations that create holds or orders require `Idempotency-Key`.
 - Long operations return `202 Accepted` and a status resource.
 - `409` for a business conflict, `422` for a rule violation, `429` with `Retry-After` for limits.
 - A controller that needs the current account declares a `BuyerId` or `OrganizerId` parameter. Never read an account from the path, the query or the body.
 - Validate requests with annotations on their types. `ApiErrorHandler` turns every error into Problem Details.
+- The errors of a module are records in its `<Module>Problems`, one per `type`. A controller declares the ones it answers with `@ApiResponse`, and then also its successful response: springdoc stops adding it.
+- A type with personal data, a payment token or the content of a QR code leaves it out of its `toString`.
 - Records of the API have unique names across modules, because the OpenAPI file has one schema per name. A field is required unless it is `@Nullable`.
 - The OpenAPI file is generated and committed in `backend/contracts/openapi`. CI fails if it differs from the code. After a deliberate change, update it with the command in [`AGENTS.md`](../../AGENTS.md).
 - Each response type has a test that compares its JSON with the snapshot. The snapshot comes from the types, and Jackson may write something else.
