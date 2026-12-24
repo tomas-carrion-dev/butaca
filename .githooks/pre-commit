@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stops a commit that contains a secret, before it enters the history.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so secrets cannot be checked." >&2
+  echo "Install it: https://github.com/gitleaks/gitleaks#installing" >&2
+  exit 1
+fi
+
+exec gitleaks git --pre-commit --staged --redact --verbose --no-banner
