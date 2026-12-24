@@ -111,6 +111,7 @@ flowchart LR
   - The realm has one fictional account per role and no real secret.
 
 ### S1-05. Continuous integration
+- **Status:** ✅ Done in [PR #4](https://github.com/tomas-carrion-dev/butaca/pull/4)
 - **Depends on:** S1-02, S1-03
 - **Files:** `.github/workflows/`, `.githooks/`
 - **Do:** path-filtered pipelines for backend and frontend; tests, coverage, SAST, dependency and secret scan; commit format check; local pre-commit secret check.

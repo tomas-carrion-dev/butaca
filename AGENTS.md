@@ -41,7 +41,7 @@ Backend, from `backend/`. Requires JDK 25 installed; Maven finds it even if it r
 
 | Command | What it does |
 |---|---|
-| `./mvnw verify` | Everything CI checks: format, lint, compilation, tests, architecture and coverage |
+| `./mvnw verify` | Format, lint, compilation, tests, architecture and coverage |
 | `./mvnw spotless:apply` | Formats the code |
 | `./mvnw test -pl core -am -Dtest=ModulesTest -Dsurefire.failIfNoSpecifiedTests=false` | One test class |
 
@@ -50,8 +50,16 @@ Frontend, from `frontend/`. Requires Node.js 24.15 or later in the 24 line.
 | Command | What it does |
 |---|---|
 | `npm ci` | Installs the exact versions of the lock file |
-| `npm run verify` | Everything CI checks: lint, format, lint rule tests, tests and build with budgets |
+| `npm run verify` | Lint, format, lint rule tests, tests and build with budgets |
 | `npm run format` | Formats the code |
 | `npm start` | Development server at `http://localhost:4200` |
+
+Local hooks, from the root. They need [Gitleaks](https://github.com/gitleaks/gitleaks#installing) and are enabled once per clone.
+
+| Command | What it does |
+|---|---|
+| `git config core.hooksPath .githooks` | Checks secrets and the commit message on every commit |
+
+[CI](.github/workflows/ci.yml) runs both `verify` checks for the areas that changed. It also checks the coverage of changed lines, known vulnerabilities, SAST, secrets and commit messages.
 
 Task S1-04 adds the local environment.
