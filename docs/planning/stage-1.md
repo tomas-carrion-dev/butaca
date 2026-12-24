@@ -147,7 +147,7 @@ flowchart LR
 ## Wave C: modules
 
 ### S1-26. Persistence base
-- **Status:** ✅ Done
+- **Status:** ✅ Done in [PR #12](https://github.com/tomas-carrion-dev/butaca/pull/12)
 - **Depends on:** S1-02
 - **Files:** `backend/pom.xml`, `backend/core/pom.xml`, `core/src/main/resources/`, `ButacaApplication`, tests of `core`
 - **Do:** PostgreSQL connection with timeouts; one migration folder and history per module; persisted event registry; integration tests with Testcontainers. No business tables.

@@ -31,6 +31,8 @@ Newest first.
 
 ### 2026-12-24. S1-26, persistence base
 
+[PR #12](https://github.com/tomas-carrion-dev/butaca/pull/12)
+
 - **Done:** `core` connects to PostgreSQL with statement and lock timeouts, runs one migration folder per module and persists Modulith's event registry, which deletes completed publications. Integration tests use Testcontainers. The JVM runs in UTC. No business tables yet.
 - **Evidence:** `./mvnw verify` passes. The packaged jar started against the Compose database as `butaca_core`, and a second start ran no migration. In a disposable copy, removing each protection made its test or the start fail.
 - **Next:** each module adds its tables from `V2` on.
