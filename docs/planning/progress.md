@@ -36,7 +36,7 @@ Newest first.
 - **Done:**
   - #7: money, six identifiers and the 16 messages of stage 1.
   - #8: errors as Problem Details, the current account, the OpenAPI snapshot and the HTTP contract of Catalog.
-  - #9: the HTTP contract of Booking and Ticketing, with 11 new types of problem. The snapshot covers the 16 endpoints of stage 1. The controllers validate and answer `501`.
+  - #9: the HTTP contract of Booking and Ticketing, with 12 new types of problem. The snapshot covers the 16 endpoints of stage 1. The controllers validate and answer `501`.
 - **Evidence:** tests compare the snapshot with the code, and the real JSON with the snapshot. Each protection was removed in a disposable copy and its test failed. In #9 there were 58 violations, plus one for each fix of its review.
 - **Learned:**
   - Without a resolver for the current account, Spring filled the buyer from the query string, and anyone could act as another person.
@@ -44,7 +44,7 @@ Newest first.
   - springdoc drops the successful response of an operation that declares its errors. Three operations of #9 had none until a test noticed.
   - Without an idempotency key, a lost answer of `POST /holds` would spend the allowance of the buyer until the hold expires. The planned contract only required the key for orders.
   - CI failed once in `develop`, after #8, because Maven Central answered `429` to the dependency check. The same check passed in #9.
-- **Review:** each finding was reproduced before changing anything. Open in #9: `show-not-on-sale` does not say whether the sale has not opened or the show has started. The maintainer decides, because it changes an approved contract.
+- **Review:** each finding was reproduced before changing anything. One of #9 changed an approved contract, so the maintainer decided it: `show-not-on-sale` also covered a show that had started, and that is now `sales-closed`.
 - **Decided by the maintainer:** the names and contracts, and splitting the task into four PRs.
 - **Not included yet:** the frontend types. Roles, and gate staff for `POST /check-ins`, belong to S1-09.
 
