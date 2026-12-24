@@ -12,7 +12,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog | Everything else |
+| Architecture, decisions and backlog. Backend base with automated architecture checks | Everything else |
 
 | Stage | Result | State |
 |---|---|---|

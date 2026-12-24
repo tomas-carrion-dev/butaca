@@ -18,7 +18,8 @@ When two goals conflict, the higher one wins:
 ## 2. Boundaries and coupling
 
 - A module exposes one public API package. Everything else is internal. [CI: Spring Modulith]
-- Modules never share tables, entities or repositories. They talk through a public API or an event. [CI]
+- Modules never share entities or repositories. They talk through a public API or an event. [CI: Spring Modulith]
+- Modules never read or write another module's tables. [Review]
 - No dependency cycles between modules or packages. [CI: ArchUnit]
 - Dependencies point inwards: `infrastructure` → `application` → `domain`. [CI: ArchUnit]
 - `domain` contains plain Java. No Spring, persistence, HTTP or messaging imports. [CI: ArchUnit]
@@ -41,7 +42,8 @@ When two goals conflict, the higher one wins:
 
 - Use the names in [`glossary.md`](../product/glossary.md). One term per concept. [Review]
 - Functions do one thing. Aim for under 30 lines and at most 3 levels of nesting. Return early. [CI: lint]
-- At most 4 parameters. Beyond that, group them in a record. No boolean parameters that switch behaviour. [CI: lint]
+- At most 4 parameters. Beyond that, group them in a record. [CI: lint]
+- No boolean parameters that switch behaviour. [Review]
 - No generic names: `Manager`, `Helper`, `Util`, `data`, `process`. [Review]
 - Comments explain why, never what. Delete dead and commented-out code. [Review]
 - No magic numbers. Name constants; make operational values configurable. [Review]

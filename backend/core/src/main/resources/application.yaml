@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: butaca-core
+  threads:
+    virtual:
+      enabled: true

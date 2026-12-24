@@ -10,10 +10,10 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Monolith | First version, modular | 1 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Monolith | First version, modular | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
 | Microservices | Progressive extraction | 2 to 4 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
 | Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
-| DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
 | Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
 
 ## Communication and traffic

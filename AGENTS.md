@@ -1,6 +1,6 @@
 # Butaca: instructions for AI agents
 
-Ticketing platform for high-demand shows. Portfolio project. Current phase: **stage 1, no application code yet**.
+Ticketing platform for high-demand shows. Portfolio project. Current phase: **stage 1, backend base only**.
 
 ## Mandatory reading
 
@@ -36,4 +36,12 @@ Check, in this order: invariants, security, module boundaries, tests, performanc
 
 ## Commands
 
-None yet. Task S1-02 adds the backend commands, S1-03 the frontend ones and S1-04 the local environment. Each task updates this section.
+Backend, from `backend/`. Requires JDK 25 installed; Maven finds it even if it runs on another version. On Windows use `mvnw.cmd`.
+
+| Command | What it does |
+|---|---|
+| `./mvnw verify` | Everything CI checks: format, lint, compilation, tests, architecture and coverage |
+| `./mvnw spotless:apply` | Formats the code |
+| `./mvnw test -pl core -am -Dtest=ModulesTest -Dsurefire.failIfNoSpecifiedTests=false` | One test class |
+
+Task S1-03 adds the frontend commands and S1-04 the local environment.
