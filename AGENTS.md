@@ -1,6 +1,6 @@
 # Butaca: instructions for AI agents
 
-Ticketing platform for high-demand shows. Portfolio project. Current phase: **stage 1, backend and frontend bases only**.
+Ticketing platform for high-demand shows. Portfolio project. Current state and open items: [`docs/planning/progress.md`](docs/planning/progress.md).
 
 ## Mandatory reading
 
@@ -28,6 +28,7 @@ Ticketing platform for high-demand shows. Portfolio project. Current phase: **st
 - Never publish a number that was not measured.
 - Branch from `develop` as `feature/` or `fix/`. Never push to `main` or `develop`.
 - Conventional Commits in English, small and on one topic. No co-author lines or tool attribution.
+- When a task is finished, mark it in `stage-1.md` and add an entry to `progress.md`, in the same PR.
 - Say what you did not do or could not verify.
 
 ## Reviewing a pull request

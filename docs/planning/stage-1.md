@@ -7,6 +7,7 @@
 - One task is one PR, unless the task says otherwise. Any person or AI model can take it.
 - Read [`AGENTS.md`](../../AGENTS.md) and the area guide first.
 - Work only in the files listed. Tests are part of the task.
+- A task without a **Status** line has not started. When it is finished, mark it here and add an entry to [`progress.md`](progress.md), in the same PR.
 - **Critical** tasks affect money or stock. Use the most capable model available, take one at a time, and finish with a guided code review.
 - Every task also meets the definition of done in [`standards.md`](../engineering/standards.md).
 
@@ -72,6 +73,7 @@ flowchart LR
 ## Wave A: base
 
 ### S1-01. Public repo base
+- **Status:** 🟡 Almost done. `develop` still accepts direct pushes from administrators
 - **Depends on:** nothing
 - **Files:** root, `.github/`
 - **Do:** `.gitignore` before the first commit, including private notes; MIT licence, `.editorconfig`, README, PR and issue templates; `main` and `develop` protected; secret scanning with push protection.
@@ -81,6 +83,7 @@ flowchart LR
   - A direct push to `main` or `develop` is rejected.
 
 ### S1-02. Backend base
+- **Status:** ✅ Done in [PR #1](https://github.com/tomas-carrion-dev/butaca/pull/1)
 - **Depends on:** S1-01
 - **Files:** `backend/`
 - **Do:** Maven Wrapper, parent POM, `shared-kernel`, `contracts` and `core` with four empty modules. Spring Modulith, ArchUnit, Spotless, a static analysis linter, JaCoCo. JDK 25 through a Maven toolchain.
@@ -90,6 +93,7 @@ flowchart LR
   - `AGENTS.md` lists the real commands.
 
 ### S1-03. Frontend base
+- **Status:** ✅ Done in [PR #2](https://github.com/tomas-carrion-dev/butaca/pull/2)
 - **Depends on:** S1-01
 - **Files:** `frontend/`
 - **Do:** Angular workspace with the structure in `angular.md`; TypeScript 6.0; ESLint with import boundaries and accessibility rules; Prettier, Vitest and budgets.

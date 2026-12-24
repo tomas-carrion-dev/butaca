@@ -38,6 +38,7 @@ Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL, Angular 22, Keycloak and 
 - [Vision](docs/product/vision.md)
 - [Architecture](docs/architecture/overview.md)
 - [Roadmap](docs/planning/roadmap.md)
+- [Progress](docs/planning/progress.md)
 - [Engineering standards](docs/engineering/standards.md)
 - [All documents](docs/README.md)
 
