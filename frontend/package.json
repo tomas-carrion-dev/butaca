@@ -13,7 +13,7 @@
     "lint": "npm run api:check && eslint . && prettier --check . && node --test \"tools/*.test.mjs\"",
     "format": "prettier --write .",
     "api:types": "openapi-typescript ../backend/contracts/openapi/butaca-v1.json -o src/app/core/api/butaca-v1.ts --root-types --root-types-no-schema-prefix",
-    "api:check": "openapi-typescript ../backend/contracts/openapi/butaca-v1.json -o src/app/core/api/butaca-v1.ts --root-types --root-types-no-schema-prefix --check",
+    "api:check": "npm run api:types -- --check",
     "verify": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
