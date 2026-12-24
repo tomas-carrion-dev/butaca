@@ -14,7 +14,7 @@ Base path `/api/v1`. JSON. Denied by default. The exact fields are in the [OpenA
 |---|---|---|---|
 | `GET /shows` | Public | Catalog | Paginated, text search |
 | `GET /shows/{showId}` | Public | Catalog | Sections, prices, sales policy |
-| `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required |
+| `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required, and at least one section. At most 5,000 numbered seats |
 | `PUT /shows/{showId}/sales-policy` | Organizer | Catalog | Own shows only |
 | `POST /shows/{showId}/publication` | Organizer | Catalog | Creates the inventory |
 | `GET /shows/{showId}/availability` | Public | Booking | Moves to a Catalog projection in stage 2 |

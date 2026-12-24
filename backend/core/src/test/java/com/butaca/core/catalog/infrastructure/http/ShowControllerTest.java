@@ -1,5 +1,6 @@
 package com.butaca.core.catalog.infrastructure.http;
 
+import static java.util.Collections.nCopies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,18 +88,48 @@ class ShowControllerTest {
     void rejectsAShowWithAnInvalidField(String field, String valid, String invalid) throws Exception {
         assertThat(NEW_SHOW).contains(valid);
 
-        var response = send(withBody(post("/api/v1/shows"), NEW_SHOW.replace(valid, invalid))
-                .principal(() -> ORGANIZER));
+        assertRejected(NEW_SHOW.replace(valid, invalid), field);
+    }
+
+    @Test
+    void rejectsACurrencyThatIsNotMoney() throws Exception {
+        assertRejected(NEW_SHOW.replace("EUR", "XXX"), "currency");
+    }
+
+    @Test
+    void rejectsAShowWithoutSections() throws Exception {
+        String empty = NEW_SHOW.replaceAll("(?s)\"numberedSections.*", "")
+                + "\"numberedSections\": [], \"generalAdmissionSections\": []}";
+
+        assertRejected(empty, "numberedSections");
+    }
+
+    @Test
+    void limitsTheSeatsOfTheWholeShow() throws Exception {
+        String row = "{\"label\": \"A\", \"seatCount\": 100}";
+        String largest = NEW_SHOW.replace("{\"label\": \"A\", \"seatCount\": 12}", String.join(",", nCopies(50, row)));
+        String section =
+                "{\"name\": \"Box\", \"priceMinorUnits\": 1, \"rows\": [{\"label\": \"A\", \"seatCount\": 1}]},";
+        String tooLarge = largest.replace("\"numberedSections\": [", "\"numberedSections\": [" + section);
+
+        assertThat(send(createShow(largest)).getStatus()).isEqualTo(501);
+        assertRejected(tooLarge, "numberedSections");
+    }
+
+    @Test
+    void rejectsAnUnknownCurrency() throws Exception {
+        assertThat(send(createShow(NEW_SHOW.replace("EUR", "ABC"))).getStatus()).isEqualTo(400);
+    }
+
+    private void assertRejected(String show, String field) throws Exception {
+        var response = send(createShow(show));
 
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(response.getContentAsString()).contains("\"field\":\"" + field + "\"");
     }
 
-    @Test
-    void rejectsAnUnknownCurrency() throws Exception {
-        var request = withBody(post("/api/v1/shows"), NEW_SHOW.replace("EUR", "ABC"));
-
-        assertThat(send(request.principal(() -> ORGANIZER)).getStatus()).isEqualTo(400);
+    private static MockHttpServletRequestBuilder createShow(String body) {
+        return withBody(post("/api/v1/shows"), body).principal(() -> ORGANIZER);
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
