@@ -1,0 +1,261 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+      languages: ${{ steps.areas.outputs.languages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          backend=false
+          frontend=false
+          # A pull request is checked out as a merge commit: its first parent is the target branch
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          else
+            files=.github/workflows/
+          fi
+          while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/* | backend/contracts/* | backend/shared-kernel/* | backend/pom.xml)
+                backend=true
+                frontend=true
+                ;;
+              backend/*) backend=true ;;
+              frontend/*) frontend=true ;;
+            esac
+          done <<< "$files"
+
+          languages='"actions"'
+          if [ "$backend" = true ]; then languages+=',"java-kotlin"'; fi
+          if [ "$frontend" = true ]; then languages+=',"javascript-typescript"'; fi
+
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "languages=[$languages]"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: ./mvnw -B -ntp verify
+      # The report of each module misses modules without tests, so this one covers them all
+      - name: Merge the coverage of all modules
+        if: github.event_name == 'pull_request'
+        run: |
+          version=$(sed -n 's:.*<jacoco-maven-plugin.version>\(.*\)</.*:\1:p' pom.xml)
+          ./mvnw -B -ntp -q -N dependency:copy \
+            -Dartifact="org.jacoco:org.jacoco.cli:$version:jar:nodeps" -DoutputDirectory=target
+          classes=()
+          for directory in */target/classes; do classes+=(--classfiles "$directory"); done
+          java -jar "target/org.jacoco.cli-$version-nodeps.jar" report */target/jacoco.exec \
+            "${classes[@]}" --xml target/coverage.xml
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request'
+        run: >-
+          pipx run diff-cover==12.0.0 target/coverage.xml --src-roots */src/main/java
+          --compare-branch HEAD^1 --fail-under 80 --show-uncovered
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      # The include also reports files that no test loads. Without it they would not count
+      - run: npm test -- --coverage --coverage-reporters=lcovonly --coverage-include='src/**/*.ts'
+      - run: npm run build
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request'
+        run: >-
+          pipx run diff-cover==12.0.0 coverage/butaca-web/lcov.info
+          --compare-branch HEAD^1 --fail-under 80 --show-uncovered
+
+  dependencies:
+    name: Dependencies
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OSV_SCANNER_VERSION: 2.8.1
+      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: Install OSV-Scanner
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      # OSV-Scanner cannot resolve a Maven build with several modules, so Maven lists its dependencies
+      - name: List the backend dependencies
+        working-directory: backend
+        run: >-
+          ./mvnw -B -ntp compile org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom
+          -DoutputFormat=json
+      - name: Scan for known vulnerabilities
+        run: >-
+          "$RUNNER_TEMP/osv-scanner" scan source
+          -L backend/target/bom.json -L frontend/package-lock.json
+
+  sast:
+    name: SAST
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.changes.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
+        with:
+          category: /language:${{ matrix.language }}
+      # CodeQL only reports what it finds. This is what blocks the merge
+      - name: Fail on any finding
+        env:
+          RESULTS: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          findings=$(jq -r '.runs[].results[] | "\(.ruleId): \(.message.text) (\(
+            .locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"))"' \
+            "$RESULTS"/*.sarif)
+          if [ -n "$findings" ]; then
+            echo "$findings"
+            exit 1
+          fi
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Gitleaks
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan the whole history
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner'
+
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check every commit of the pull request
+        run: |
+          commits=$(git rev-list --no-merges HEAD^1..HEAD^2)
+          failed=0
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            .githooks/commit-msg "$RUNNER_TEMP/message" || failed=1
+          done
+          exit "$failed"
+
+  # The only check that the branch rules require. A job that did not need to run counts as passed
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, backend, frontend, dependencies, sast, secrets, commits]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [[ "$RESULTS" != *failure* && "$RESULTS" != *cancelled* ]]
