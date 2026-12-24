@@ -35,12 +35,14 @@ Newest first.
 [PR #6](https://github.com/tomas-carrion-dev/butaca/pull/6)
 
 - **Done:** PostgreSQL 18, Keycloak with an imported realm, and Nginx, with one command. Two networks, health checks, memory limits, volumes and passwords generated on the first start.
-- **Evidence:** the 15 checks of `infra/verify.sh` pass on a disposable copy, with Docker Desktop on Windows. Broken copies failed as expected: PostgreSQL in the edge network or with a published port, a superuser role, an extra account, a role without an account, a written password, regenerated passwords and a missing volume.
+- **Evidence:** the 17 checks of `infra/verify.sh` pass on a disposable copy, with Docker Desktop on Windows. Broken copies failed as expected: PostgreSQL in the edge network or with a published port, a database role that is a superuser, has another password or does not own the database, an extra account, a role without an account, a written password, regenerated passwords, a missing volume and a redirect to the wrong port.
 - **Learned:**
   - With Docker Desktop, a port published only for this computer can also be reached from a container of another network, through the host. PostgreSQL is therefore not published by default, and a second file does it on purpose.
   - The first version of the network check passed with PostgreSQL inside the edge network, because it only tried the address of the other network. It now tries its name and all its addresses.
   - Compose looks for `.env` next to `compose.yaml`, not in the folder where the command runs.
   - A temporary folder of a container keeps the permissions of the image, so Nginx could not write as a normal user until they were set.
+  - The PostgreSQL image accepts any password over the loopback address. A check of the password has to use the network address.
+- **Review:** each finding was reproduced before changing anything. Fixed: Nginx redirected to the port of the container, an interrupted start could leave a wrong password forever, and three checks passed without proving anything. Not applied: larger buffers for the headers of Keycloak. The largest response of a browser login measured 2.3 kB, and the limit is 4 kB.
 - **Not included:** Nginx only serves the login. The website and the API join in S1-22. The client that the website uses to log in belongs to S1-09.
 
 ### 2026-12-24. S1-05, continuous integration
