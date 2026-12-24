@@ -127,7 +127,7 @@ flowchart LR
 ## Wave B: contracts
 
 ### S1-06. Contracts — critical
-- **Status:** 🚧 In progress. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages; HTTP base and Catalog; Booking and Ticketing; frontend types
+- **Status:** 🚧 In progress. The maintainer approved the names and contracts, and splitting it into four PRs: money, identifiers and messages ([PR #7](https://github.com/tomas-carrion-dev/butaca/pull/7)); HTTP base and Catalog; Booking and Ticketing; frontend types
 - **Depends on:** S1-02, S1-03
 - **Files:** `backend/contracts/`, `backend/shared-kernel/`, controller stubs of each module. Approved by the maintainer: `core/pom.xml`, `application.yaml`, the root package of `core` and its tests, `frontend/src/app/core/api/` and the frontend configuration that the types need
 - **Do:** money and identifiers; every stage 1 message in `contracts.md` as a record; HTTP DTOs and stubs that return `501`; Problem Details; how a controller obtains the current buyer; OpenAPI snapshot; frontend types generated from it.
@@ -149,6 +149,7 @@ flowchart LR
   - Publishing twice creates one inventory.
   - An organizer cannot modify another organizer's show.
   - The list runs a constant number of queries with 10 and with 100 shows.
+  - Two seats of a section never have the same row and number. The buyer sees those, not the identifiers.
 
 ### S1-08. Provider simulator — critical
 - **Depends on:** S1-06
@@ -194,6 +195,7 @@ flowchart LR
   - `LastSeatConcurrencyTest` and `OverlappingSeatsTest` pass.
   - The error lists the taken seats.
   - Availability for a large section uses one query.
+  - The database keeps each seat once in the inventory, and a hold that repeats a seat is rejected.
 
 ### S1-13. Payments — critical
 - **Depends on:** S1-08
@@ -211,6 +213,7 @@ flowchart LR
 - **Accept when:**
   - `SimultaneousScanTest` and `ForgedCredentialTest` pass.
   - A repeated `OrderConfirmed` does not issue more tickets.
+  - The database never accepts two valid tickets for the same seat of a show.
   - The signing key comes from configuration, and the QR content is never logged.
 
 ### S1-16. Visual direction

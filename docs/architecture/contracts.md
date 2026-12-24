@@ -4,13 +4,17 @@ The design of the contracts. Once the code exists, the OpenAPI snapshot and the 
 
 ## HTTP API, stage 1
 
-Base path `/api/v1`. JSON. Denied by default.
+Base path `/api/v1`. JSON. Denied by default. The exact fields are in the [OpenAPI snapshot](../../backend/contracts/openapi/butaca-v1.json), which a test compares with the code.
+
+- What belongs to another account answers `404`, as if it did not exist. So does a show that is not published.
+- Lists use a cursor: `limit` is 20 by default and 100 at most. The last page has no `nextCursor`.
+- An empty optional field is left out of the JSON.
 
 | Method and path | Role | Owner | Notes |
 |---|---|---|---|
 | `GET /shows` | Public | Catalog | Paginated, text search |
 | `GET /shows/{showId}` | Public | Catalog | Sections, prices, sales policy |
-| `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required |
+| `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required, and at least one section. At most 5,000 numbered seats |
 | `PUT /shows/{showId}/sales-policy` | Organizer | Catalog | Own shows only |
 | `POST /shows/{showId}/publication` | Organizer | Catalog | Creates the inventory |
 | `GET /shows/{showId}/availability` | Public | Booking | Moves to a Catalog projection in stage 2 |
@@ -34,7 +38,10 @@ Base path `/api/v1`. JSON. Denied by default.
 
 ### Errors
 
-Problem Details with a stable `type`:
+Problem Details with a stable `type`, such as `/problems/not-enough-stock`. It is a path, so it does not depend on where the API is hosted.
+
+- A request that cannot be read, such as broken JSON or a wrong identifier, is `400`. One that can be read but has invalid values is `422`.
+- Errors that say nothing beyond their status, such as `400`, `401`, `403`, `404` and `500`, have no `type`.
 
 | Type | Status | Meaning |
 |---|---|---|

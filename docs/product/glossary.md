@@ -7,8 +7,9 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | Term | Meaning |
 |---|---|
 | `Show` | One performance on one date. A play with ten performances is ten shows. Never called "event", which is reserved for domain events |
+| `Venue` | Where a show takes place |
 | `Section` | An area of the venue with one price. It is either **numbered** or **general admission** |
-| `Seat` | A numbered place in a numbered section |
+| `Seat` | A numbered place in a row of a numbered section |
 | `Organizer` | Who creates and manages shows |
 | `SalesPolicy` | Selling rules of a show: opening time, `maxTicketsPerBuyer` and, from stage 3, whether the queue is active |
 

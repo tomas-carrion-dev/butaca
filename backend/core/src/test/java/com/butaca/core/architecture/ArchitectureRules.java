@@ -90,7 +90,8 @@ final class ArchitectureRules {
     static final ArchRule NO_FLOATING_POINT = noFields()
             .that()
             .areDeclaredInClassesThat()
-            .resideInAnyPackage("..domain..", "com.butaca.shared..", "com.butaca.contracts..")
+            .resideInAnyPackage(
+                    "..domain..", "..infrastructure.http..", "com.butaca.shared..", "com.butaca.contracts..")
             .should()
             .haveRawType(describe("floating point", type -> FLOATING_POINT.contains(type.getName())))
             .allowEmptyShould(true);
