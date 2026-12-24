@@ -4,17 +4,18 @@
 subject=$(head -n 1 "$1")
 types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 
-case "$subject" in
-  "Merge "*) exit 0 ;;
-esac
-
-if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9-]+\))?!?: [^ ]"; then
-  echo "commit-msg: not a Conventional Commit: $subject" >&2
-  echo "Expected 'type: description', where type is one of: $types" >&2
+if grep -qi '^co-authored-by:' "$1"; then
+  echo "commit-msg: co-author lines are not allowed: $subject" >&2
   exit 1
 fi
 
-if grep -qi '^co-authored-by:' "$1"; then
-  echo "commit-msg: co-author lines are not allowed: $subject" >&2
+# Git writes the message of a real merge. A normal commit titled "Merge ..." is not an exception
+if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  exit 0
+fi
+
+if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9-]+\))?!?: [^[:space:]]"; then
+  echo "commit-msg: not a Conventional Commit: $subject" >&2
+  echo "Expected 'type: description', where type is one of: $types" >&2
   exit 1
 fi
