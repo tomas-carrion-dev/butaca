@@ -1,6 +1,17 @@
+server:
+  # Next to the port of the local environment. The default, 8080, is often taken
+  port: 8091
+
 spring:
   application:
     name: butaca-core
+  jackson:
+    # An empty optional field is left out, as the OpenAPI snapshot says
+    default-property-inclusion: non_null
   threads:
     virtual:
       enabled: true
+  web:
+    # Validation messages would follow the language of the server or of the browser
+    locale: en
+    locale-resolver: fixed
