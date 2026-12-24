@@ -7,7 +7,8 @@ import tseslint from 'typescript-eslint';
 const element = (type) => ({ element: { type } });
 
 export default defineConfig(
-  globalIgnores(['dist', '.angular', 'coverage']),
+  // butaca-v1.ts is generated. api:check compares it with the contract
+  globalIgnores(['dist', '.angular', 'coverage', 'src/app/core/api/butaca-v1.ts']),
   {
     files: ['src/**/*.ts'],
     extends: [
