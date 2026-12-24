@@ -98,9 +98,11 @@ jobs:
             "${classes[@]}" --xml target/coverage.xml
       - name: Coverage of changed lines
         if: github.event_name == 'pull_request'
-        run: >-
-          pipx run diff-cover==12.0.0 target/coverage.xml --src-roots */src/main/java
-          --compare-branch HEAD^1 --fail-under 80 --show-uncovered
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --require-hashes -r ../.github/workflows/diff-cover.txt
+          "$RUNNER_TEMP/venv/bin/diff-cover" target/coverage.xml --src-roots */src/main/java \
+            --compare-branch HEAD^1 --fail-under 80 --show-uncovered
 
   frontend:
     name: Frontend
@@ -129,9 +131,11 @@ jobs:
       - run: npm run build
       - name: Coverage of changed lines
         if: github.event_name == 'pull_request'
-        run: >-
-          pipx run diff-cover==12.0.0 coverage/butaca-web/lcov.info
-          --compare-branch HEAD^1 --fail-under 80 --show-uncovered
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --require-hashes -r ../.github/workflows/diff-cover.txt
+          "$RUNNER_TEMP/venv/bin/diff-cover" coverage/butaca-web/lcov.info \
+            --compare-branch HEAD^1 --fail-under 80 --show-uncovered
 
   dependencies:
     name: Dependencies
