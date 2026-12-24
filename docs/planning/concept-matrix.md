@@ -22,7 +22,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | API Gateway | Single entry, authentication and limits | 2 | Planned | — | — |
 | Backend for Frontend | Buyer in stage 2, organizer in stage 3 | 2 and 3 | Planned | — | — |
-| Reverse Proxy | Nginx in front of the website and the API | 1 | Planned | — | — |
+| Reverse Proxy | Nginx in front of the website and the API | 1 | In progress | [`nginx`](../../infra/nginx) | — |
 | Forward Proxy | Allow list for outgoing Payments calls | 4 | Planned | — | — |
 | Round Robin | Default balancing between two Ticketing replicas | 2 | Planned | — | — |
 | Weighted Round Robin | Canary traffic split | 4 | Planned | — | — |
@@ -76,16 +76,16 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | In progress | [`keycloak`](../../infra/keycloak) | [0008](../adr/0008-browser-authentication.md) |
 | Zero Trust | Every service validates the token; deny by default in Kubernetes | 2 and 4 | Planned | — | — |
 | mTLS | Between services, through Istio | 4 | Planned | — | — |
-| Secret management | Outside the repo | 1 and 4 | Planned | — | [0010](../adr/0010-secrets-and-public-repository.md) |
+| Secret management | Outside the repo | 1 and 4 | In progress | [`secrets`](../../infra/secrets) | [0010](../adr/0010-secrets-and-public-repository.md) |
 
 ## Docker
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Containers, volumes, Docker Network and Docker Compose | Local environment with separate networks | 1 | Planned | — | — |
+| Containers, volumes, Docker Network and Docker Compose | Local environment with separate networks | 1 | Done | [`compose.yaml`](../../infra/compose.yaml) | — |
 | Layer cache, multi-stage build and distroless | Java images | 1 | Planned | — | — |
 | Dynamic configuration with `envsubst` | Nginx image that serves Angular | 1 | Planned | — | — |
 

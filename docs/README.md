@@ -34,6 +34,7 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 - [`data-messaging.md`](engineering/data-messaging.md): SQL, migrations, Kafka and Protobuf.
 - [`performance.md`](engineering/performance.md): method, targets and hot paths.
 - [`testing.md`](engineering/testing.md): levels, concurrency and failures.
+- [`infra/README.md`](../infra/README.md): local environment, its accounts and its design.
 
 ## Planning
 

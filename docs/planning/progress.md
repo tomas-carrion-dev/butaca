@@ -9,24 +9,41 @@ The current state of the project and how it got here. Read it first when resumin
 
 | | |
 |---|---|
-| **Stage** | 1, wave A (base) |
-| **Finished** | S1-01, S1-02, S1-03, S1-05 |
-| **Next** | S1-04 (local environment). It has not started |
-| **What works** | Both bases build and check themselves, locally and in CI. No feature works yet |
+| **Stage** | 1. Wave A (base) is complete; wave B (contracts) is next |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05 |
+| **Next** | S1-06 (contracts), critical. It has not started |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. No feature works yet |
 
 ## Open items
 
 | # | Item | Closes with |
 |---|---|---|
-| 1 | Nothing updates the pinned versions of actions and CI tools | A decision by the maintainer |
+| 1 | Nothing updates the pinned versions of actions, CI tools and container images | A decision by the maintainer |
 | 2 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
 | 3 | No test covers `shared` importing from `core`, because `core` has no files | S1-09 |
 | 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
-| 5 | The maintainer has not yet confirmed being able to explain S1-02 and S1-03 without notes. Neither is critical, so no guided review was required | A walkthrough, when wanted |
+| 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
+| 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
 
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-04, local environment
+
+[PR #6](https://github.com/tomas-carrion-dev/butaca/pull/6)
+
+- **Done:** PostgreSQL 18, Keycloak with an imported realm, and Nginx, with one command. Two networks, health checks, memory limits, volumes and passwords generated on the first start.
+- **Evidence:** the 17 checks of `infra/verify.sh` pass on a disposable copy, with Docker Desktop on Windows. Broken copies failed as expected: PostgreSQL in the edge network or with a published port, a database role that is a superuser, has another password or does not own the database, an extra account, a role without an account, a written password, regenerated passwords, a missing volume and a redirect to the wrong port.
+- **Learned:**
+  - With Docker Desktop, a port published only for this computer can also be reached from a container of another network, through the host. PostgreSQL is therefore not published by default, and a second file does it on purpose.
+  - The first version of the network check passed with PostgreSQL inside the edge network, because it only tried the address of the other network. It now tries its name and all its addresses.
+  - Compose looks for `.env` next to `compose.yaml`, not in the folder where the command runs.
+  - A temporary folder of a container keeps the permissions of the image, so Nginx could not write as a normal user until they were set.
+  - The PostgreSQL image accepts any password over the loopback address. A check of the password has to use the network address.
+- **Review:** each finding was reproduced before changing anything. Fixed: Nginx redirected to the port of the container, an interrupted start could leave a wrong password forever, and three checks passed without proving anything. Not applied: larger buffers for the headers of Keycloak. The largest response of a browser login measured 2.3 kB, and the limit is 4 kB.
+- **Decided by the maintainer:** CI does not run `infra/verify.sh`. Whoever changes `infra/` runs it by hand. Until S1-24 runs in CI, nothing starts this environment on Linux.
+- **Not included:** Nginx only serves the login. The website and the API join in S1-22. The client that the website uses to log in belongs to S1-09.
 
 ### 2026-12-24. S1-05, continuous integration
 

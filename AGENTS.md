@@ -62,4 +62,10 @@ Local hooks, from the root. They need [Gitleaks](https://github.com/gitleaks/git
 
 [CI](.github/workflows/ci.yml) runs both `verify` checks for the areas that changed. It also checks the coverage of changed lines, known vulnerabilities, SAST, secrets and commit messages.
 
-Task S1-04 adds the local environment.
+Local environment, from the root. Requires Docker. Accounts, passwords and design are in [`infra/README.md`](infra/README.md).
+
+| Command | What it does |
+|---|---|
+| `docker compose -f infra/compose.yaml up -d --wait` | Starts PostgreSQL, Keycloak and Nginx, and waits until they are ready |
+| `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
+| `bash infra/verify.sh` | Checks the environment on a disposable copy. Run it after any change in `infra/` |
