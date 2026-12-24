@@ -1,0 +1,586 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Butaca API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "paths" : {
+    "/api/v1/shows" : {
+      "get" : {
+        "operationId" : "listShows",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShowPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Some values are not valid"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "show-controller" ]
+      },
+      "post" : {
+        "operationId" : "createShow",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateShowRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShowDetails"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Some values are not valid"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "show-controller" ]
+      }
+    },
+    "/api/v1/shows/{showId}" : {
+      "get" : {
+        "operationId" : "getShow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "showId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShowDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "show-controller" ]
+      }
+    },
+    "/api/v1/shows/{showId}/publication" : {
+      "post" : {
+        "operationId" : "publishShow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "showId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "show-controller" ]
+      }
+    },
+    "/api/v1/shows/{showId}/sales-policy" : {
+      "put" : {
+        "operationId" : "changeSalesPolicy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "showId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesPolicyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Some values are not valid"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Any other error, without a type of its own"
+          }
+        },
+        "tags" : [ "show-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "CreateShowRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "generalAdmissionSections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GeneralAdmissionSectionRequest"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          },
+          "numberedSections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NumberedSectionRequest"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          },
+          "salesPolicy" : {
+            "$ref" : "#/components/schemas/SalesPolicyRequest"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "venue" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "currency", "generalAdmissionSections", "numberedSections", "salesPolicy", "startsAt", "title", "venue" ]
+      },
+      "GeneralAdmissionSectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "capacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "priceMinorUnits" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000
+          }
+        },
+        "required" : [ "capacity", "name", "priceMinorUnits" ]
+      },
+      "InvalidField" : {
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "field", "message" ]
+      },
+      "Money" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "minorUnits" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "currency", "minorUnits" ]
+      },
+      "NumberedSectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "priceMinorUnits" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeatRowRequest"
+            },
+            "maxItems" : 50,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "name", "priceMinorUnits", "rows" ]
+      },
+      "ProblemDetail" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "status", "title" ]
+      },
+      "SalesPolicyDetails" : {
+        "type" : "object",
+        "properties" : {
+          "maxTicketsPerBuyer" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "salesOpenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "maxTicketsPerBuyer", "salesOpenAt" ]
+      },
+      "SalesPolicyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "maxTicketsPerBuyer" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100
+          },
+          "salesOpenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "maxTicketsPerBuyer", "salesOpenAt" ]
+      },
+      "SeatRow" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "seats" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShowSeat"
+            }
+          }
+        },
+        "required" : [ "label", "seats" ]
+      },
+      "SeatRowRequest" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "seatCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100
+          }
+        },
+        "required" : [ "label", "seatCount" ]
+      },
+      "SectionDetails" : {
+        "type" : "object",
+        "properties" : {
+          "capacity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "NUMBERED", "GENERAL_ADMISSION" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeatRow"
+            }
+          },
+          "sectionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "capacity", "kind", "name", "price", "rows", "sectionId" ]
+      },
+      "ShowDetails" : {
+        "type" : "object",
+        "properties" : {
+          "salesPolicy" : {
+            "$ref" : "#/components/schemas/SalesPolicyDetails"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SectionDetails"
+            }
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "venue" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "salesPolicy", "sections", "showId", "startsAt", "title", "venue" ]
+      },
+      "ShowPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShowSummary"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "ShowSeat" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seatId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "number", "seatId" ]
+      },
+      "ShowSummary" : {
+        "type" : "object",
+        "properties" : {
+          "lowestPrice" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "salesOpenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "showId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "venue" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "lowestPrice", "salesOpenAt", "showId", "startsAt", "title", "venue" ]
+      },
+      "ValidationProblem" : {
+        "type" : "object",
+        "properties" : {
+          "errors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvalidField"
+            }
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "/problems/validation-failed" ]
+          }
+        },
+        "required" : [ "errors", "status", "title", "type" ]
+      }
+    }
+  }
+}
