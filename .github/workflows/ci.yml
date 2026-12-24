@@ -126,8 +126,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run lint
-      # The include also reports files that no test loads. Without it they would not count
-      - run: npm test -- --coverage --coverage-reporters=lcovonly --coverage-include='src/**/*.ts'
+      # The include also reports files that no test loads. Without it they would not count.
+      # Only the entry point is left out, because no unit test can load it
+      - run: >-
+          npm test -- --coverage --coverage-reporters=lcovonly
+          --coverage-include='src/**/*.ts' --coverage-exclude=src/main.ts
       - run: npm run build
       - name: Coverage of changed lines
         if: github.event_name == 'pull_request'
