@@ -161,15 +161,17 @@ jobs:
           java-version: 25
       # Maven Central sometimes answers 429 to the shared runners, so this job downloads as little as it can.
       # The cache of setup-java is not enough: the backend job saves it without the CycloneDX plugin,
-      # and any change in a pom.xml discards all of it
+      # and any change in a pom.xml discards all of it.
+      # Only this job writes this cache, and GitHub deletes it after 7 days without use. Old versions pile up
+      # in it: raise v1 to start again from an empty one
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: needs.changes.outputs.backend == 'true'
         with:
           path: |
             ~/.m2/repository
             ~/.m2/wrapper
-          key: maven-dependencies-${{ env.CYCLONEDX_VERSION }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-dependencies-
+          key: maven-dependencies-v1-${{ env.CYCLONEDX_VERSION }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-dependencies-v1-
       - name: Install OSV-Scanner
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
