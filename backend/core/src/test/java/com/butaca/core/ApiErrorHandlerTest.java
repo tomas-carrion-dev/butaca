@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,6 +45,18 @@ class ApiErrorHandlerTest {
                         "title",
                         "venue");
         assertThat(problem.at("/errors").findValuesAsString("message")).contains("must not be blank");
+    }
+
+    /** Validation reports the errors in a random order, so a single attempt could pass by luck. */
+    @RepeatedTest(20)
+    void keepsTheOrderOfTheErrorsOfAField() throws Exception {
+        JsonNode problem = problem(422, createShow("{\"title\": \"" + " ".repeat(201) + "\"}"));
+
+        assertThat(problem.at("/errors")
+                        .valueStream()
+                        .filter(error -> error.path("field").asString().equals("title"))
+                        .map(error -> error.path("message").asString()))
+                .containsExactly("must not be blank", "size must be between 0 and 200");
     }
 
     @Test

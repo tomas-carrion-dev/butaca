@@ -71,8 +71,9 @@ class ApiErrorHandler extends ResponseEntityExceptionHandler {
     }
 
     private static ResponseEntity<Object> invalid(Stream<InvalidField> fields) {
-        List<InvalidField> sorted =
-                fields.sorted(Comparator.comparing(InvalidField::field)).toList();
+        List<InvalidField> sorted = fields.sorted(
+                        Comparator.comparing(InvalidField::field).thenComparing(InvalidField::message))
+                .toList();
         return ResponseEntity.unprocessableContent()
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(new ValidationProblem(sorted));
