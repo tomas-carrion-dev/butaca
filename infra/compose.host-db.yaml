@@ -1,0 +1,9 @@
+# Optional: publishes PostgreSQL on this computer, for a backend that runs outside Docker.
+# With Docker Desktop, containers of the edge network can then reach it through the host.
+services:
+  postgres:
+    networks: [data, host-access]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
+
+networks:
+  host-access:
