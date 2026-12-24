@@ -83,6 +83,10 @@ class ShowControllerTest {
                 "numberedSections[0].rows[0].label    | 'l\": \"A\"' | 'l\": \" \"'",
                 "numberedSections[0].rows[0].seatCount| : 12}           | : 101}",
                 "numberedSections[0].rows             | '[{\"label\": \"A\", \"seatCount\": 12}]' | []",
+                "currency                             | '\"EUR\"'       | null",
+                "numberedSections[0].rows             | '[{\"label\": \"A\", \"seatCount\": 12}]' | null",
+                "numberedSections[0].rows[0]          | '{\"label\": \"A\", \"seatCount\": 12}' | null",
+                "numberedSections[0].rows[0].seatCount| : 12}           | : null}",
                 "generalAdmissionSections[0].capacity | : 500}          | : 0}",
             })
     void rejectsAShowWithAnInvalidField(String field, String valid, String invalid) throws Exception {
@@ -98,10 +102,15 @@ class ShowControllerTest {
 
     @Test
     void rejectsAShowWithoutSections() throws Exception {
-        String empty = NEW_SHOW.replaceAll("(?s)\"numberedSections.*", "")
-                + "\"numberedSections\": [], \"generalAdmissionSections\": []}";
+        assertRejected(withoutSections(), "numberedSections");
+    }
 
-        assertRejected(empty, "numberedSections");
+    @Test
+    void listsEveryProblemOfTheWholeShowAtOnce() throws Exception {
+        String show = withoutSections().replace("EUR", "XXX");
+
+        assertRejected(show, "currency");
+        assertRejected(show, "numberedSections");
     }
 
     @Test
@@ -126,6 +135,11 @@ class ShowControllerTest {
 
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(response.getContentAsString()).contains("\"field\":\"" + field + "\"");
+    }
+
+    private static String withoutSections() {
+        return NEW_SHOW.replaceAll("(?s)\"numberedSections.*", "")
+                + "\"numberedSections\": [], \"generalAdmissionSections\": []}";
     }
 
     private static MockHttpServletRequestBuilder createShow(String body) {

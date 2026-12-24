@@ -1,6 +1,5 @@
 package com.butaca.core.catalog.infrastructure.http;
 
-import jakarta.validation.GroupSequence;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
@@ -16,8 +15,7 @@ import java.util.List;
  *
  * <p>The seats of each row are numbered from 1.
  */
-@GroupSequence({CreateShowRequest.class, CreateShowRequest.WholeShow.class})
-@SellableShow(groups = CreateShowRequest.WholeShow.class)
+@SellableShow
 record CreateShowRequest(
         @NotBlank @Size(max = 200) String title,
         @NotBlank @Size(max = 200) String venue,
@@ -26,9 +24,6 @@ record CreateShowRequest(
         @NotNull @Valid SalesPolicyRequest salesPolicy,
         @NotNull @Size(max = 20) List<@NotNull @Valid NumberedSectionRequest> numberedSections,
         @NotNull @Size(max = 20) List<@NotNull @Valid GeneralAdmissionSectionRequest> generalAdmissionSections) {
-
-    /** Checked only when every field is valid on its own. */
-    interface WholeShow {}
 
     record NumberedSectionRequest(
             @NotBlank @Size(max = 100) String name,

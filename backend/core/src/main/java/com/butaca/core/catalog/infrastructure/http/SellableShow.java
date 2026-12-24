@@ -1,6 +1,5 @@
 package com.butaca.core.catalog.infrastructure.http;
 
-import com.butaca.core.catalog.infrastructure.http.CreateShowRequest.NumberedSectionRequest;
 import com.butaca.core.catalog.infrastructure.http.CreateShowRequest.SeatRowRequest;
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
@@ -10,10 +9,15 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The show can be sold: its currency exists as money, it has sections and its seats fit in one
- * message. These rules look at more than one field, so they need every field to be valid first.
+ * message. Any value can still be missing here, because fields are checked in no fixed order. Their
+ * own constraints report that.
  */
 @Constraint(validatedBy = SellableShow.Validator.class)
 @Target(ElementType.TYPE)
@@ -33,26 +37,35 @@ import java.lang.annotation.Target;
         @Override
         public boolean isValid(CreateShowRequest show, ConstraintValidatorContext context) {
             context.disableDefaultConstraintViolation();
-            if (show.currency().getDefaultFractionDigits() < 0) {
-                return reject(context, "currency", "must be a currency to pay with");
+            boolean valid = true;
+            if (show.currency() != null && show.currency().getDefaultFractionDigits() < 0) {
+                valid = reject(context, "currency", "must be a currency to pay with");
             }
-            if (show.numberedSections().isEmpty()
-                    && show.generalAdmissionSections().isEmpty()) {
-                return reject(context, "numberedSections", "a show needs at least one section");
+            if (isEmpty(show.numberedSections()) && isEmpty(show.generalAdmissionSections())) {
+                valid = reject(context, "numberedSections", "a show needs at least one section");
             }
             if (numberedSeats(show) > MAX_NUMBERED_SEATS) {
-                return reject(
+                valid = reject(
                         context, "numberedSections", "must not add up to more than " + MAX_NUMBERED_SEATS + " seats");
             }
-            return true;
+            return valid;
         }
 
-        private static int numberedSeats(CreateShowRequest show) {
-            return show.numberedSections().stream()
-                    .map(NumberedSectionRequest::rows)
-                    .flatMap(rows -> rows.stream().map(SeatRowRequest::seatCount))
-                    .mapToInt(Integer::intValue)
+        private static long numberedSeats(CreateShowRequest show) {
+            return present(show.numberedSections())
+                    .flatMap(section -> present(section.rows()))
+                    .map(SeatRowRequest::seatCount)
+                    .filter(Objects::nonNull)
+                    .mapToLong(Integer::longValue)
                     .sum();
+        }
+
+        private static <T> Stream<T> present(@Nullable List<T> values) {
+            return values == null ? Stream.empty() : values.stream().filter(Objects::nonNull);
+        }
+
+        private static boolean isEmpty(@Nullable List<?> values) {
+            return values != null && values.isEmpty();
         }
 
         private static boolean reject(ConstraintValidatorContext context, String field, String message) {
