@@ -44,6 +44,7 @@ class OrderController {
                     @Header(
                             name = HttpHeaders.LOCATION,
                             description = "Where to ask for the status of the order",
+                            required = true,
                             schema = @Schema(type = "string", format = "uri-reference")))
     @ApiResponse(
             responseCode = "409",

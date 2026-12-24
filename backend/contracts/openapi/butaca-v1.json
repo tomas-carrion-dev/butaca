@@ -329,6 +329,7 @@
             "headers" : {
               "Location" : {
                 "description" : "Where to ask for the status of the order",
+                "required" : true,
                 "schema" : {
                   "type" : "string",
                   "format" : "uri-reference"
