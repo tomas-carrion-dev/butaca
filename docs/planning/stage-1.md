@@ -73,7 +73,7 @@ flowchart LR
 ## Wave A: base
 
 ### S1-01. Public repo base
-- **Status:** 🟡 Almost done. `develop` still accepts direct pushes from administrators
+- **Status:** ✅ Done, with one exception that the maintainer accepted: as the only administrator, they can bypass the rule of `develop`
 - **Depends on:** nothing
 - **Files:** root, `.github/`
 - **Do:** `.gitignore` before the first commit, including private notes; MIT licence, `.editorconfig`, README, PR and issue templates; `main` and `develop` protected; secret scanning with push protection.
