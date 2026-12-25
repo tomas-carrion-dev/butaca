@@ -67,7 +67,13 @@ record CreateShowRequest(
 
     record SeatRowRequest(
             @NotBlank @StorableText @Size(max = 10) String label,
-            @NotNull @Positive @Max(100) Integer seatCount) {}
+            @NotNull @Positive @Max(100) Integer seatCount) {
+
+        /** Two labels that look the same are the same. */
+        SeatRowRequest {
+            label = label == null ? null : label.strip();
+        }
+    }
 
     record GeneralAdmissionSectionRequest(
             @NotBlank @StorableText @Size(max = 100) String name,

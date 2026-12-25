@@ -1,11 +1,11 @@
 package com.butaca.core.catalog.infrastructure;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -20,9 +20,8 @@ interface ShowRepository extends Repository<ShowEntity, UUID> {
     @Query("SELECT s FROM SectionEntity s LEFT JOIN FETCH s.rows WHERE s.show.id = :show ORDER BY s.position")
     List<SectionEntity> findSections(UUID show);
 
-    @Modifying
-    @Query(value = "UPDATE catalog.show SET published_at = now() WHERE id = :id", nativeQuery = true)
-    void publish(UUID id);
+    @Query(value = "SELECT now()", nativeQuery = true)
+    Instant now();
 
     @Query(value = "SELECT NOT EXISTS (SELECT FROM catalog.show)", nativeQuery = true)
     boolean isEmpty();

@@ -259,6 +259,8 @@ class ShowApiTest {
 
         assertThat(scenario.create(show).getStatus()).isEqualTo(201);
         assertInvalid(scenario.create(show.replace("R2", "R1")), "numberedSections[1].rows");
+        // A person cannot see the difference
+        assertInvalid(scenario.create(show.replace("R2", "R1 ")), "numberedSections[1].rows");
     }
 
     @Test

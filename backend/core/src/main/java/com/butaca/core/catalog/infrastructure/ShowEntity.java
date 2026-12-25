@@ -53,6 +53,10 @@ class ShowEntity {
         changePolicy(show.salesPolicy());
     }
 
+    void publish(Instant now) {
+        publishedAt = now;
+    }
+
     final void changePolicy(SalesPolicy policy) {
         salesOpenAt = policy.salesOpenAt();
         maxTicketsPerBuyer = policy.maxTicketsPerBuyer();

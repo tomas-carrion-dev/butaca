@@ -19,7 +19,7 @@ class SearchTextTest {
                 "100%        | %100\\%%",
                 "a_b         | %a\\_b%",
                 "a\\b        | %a\\\\b%",
-                "\" \"       | %%",
+                "\" \"       |",
             })
     void writesThePatternOfASearch(String search, String pattern) {
         assertThat(SearchText.patternOf(search)).isEqualTo(pattern);

@@ -61,8 +61,9 @@ class JpaShows implements Shows {
 
     @Override
     public Show publish(ShowId id) {
-        repository.publish(id.value());
-        return withSections(locked(id), repository.findSections(id.value()));
+        var show = locked(id);
+        show.publish(repository.now());
+        return withSections(show, repository.findSections(id.value()));
     }
 
     @Override
@@ -88,7 +89,7 @@ class JpaShows implements Shows {
 
     @Override
     public List<ShowSummary> findUpcoming(Search search) {
-        var text = search.text();
+        var pattern = search.text() == null ? null : SearchText.patternOf(search.text());
         var after = search.after();
         var query = entities.createNativeQuery(
                         """
@@ -98,12 +99,12 @@ class JpaShows implements Shows {
                         ORDER BY starts_at, id
                         LIMIT :limit
                         """.formatted(
-                                        text == null ? "" : "AND search_text LIKE :pattern",
+                                        pattern == null ? "" : "AND search_text LIKE :pattern",
                                         after == null ? "" : "AND (starts_at, id) > (:startsAt, :id)"),
                         Tuple.class)
                 .setParameter("limit", search.limit());
-        if (text != null) {
-            query.setParameter("pattern", SearchText.patternOf(text));
+        if (pattern != null) {
+            query.setParameter("pattern", pattern);
         }
         if (after != null) {
             query.setParameter("startsAt", after.startsAt())

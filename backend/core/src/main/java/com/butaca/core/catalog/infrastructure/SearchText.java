@@ -3,6 +3,7 @@ package com.butaca.core.catalog.infrastructure;
 import com.butaca.core.catalog.application.NewShow;
 import java.text.Normalizer;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 
 /** How the title and the venue are compared with what a person looks for. */
 final class SearchText {
@@ -16,9 +17,10 @@ final class SearchText {
         return normalized(show.title()) + SEPARATOR + normalized(show.venue());
     }
 
-    /** For LIKE, with its default escape character. */
-    static String patternOf(String search) {
-        return "%" + normalized(search).replaceAll("[\\\\%_]", "\\\\$0") + "%";
+    /** For LIKE, with its default escape character. Null if there is nothing to look for. */
+    static @Nullable String patternOf(String search) {
+        String text = normalized(search);
+        return text.isEmpty() ? null : "%" + text.replaceAll("[\\\\%_]", "\\\\$0") + "%";
     }
 
     /** In lower case, without accents and with one space between words. */
