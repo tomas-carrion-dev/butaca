@@ -1,6 +1,9 @@
-import { ApplicationInitStatus, signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationInitStatus, ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { App } from './app';
 import { appConfig } from './app.config';
@@ -22,7 +25,11 @@ describe('App', () => {
     await render(App, {
       routes,
       initialRoute,
-      providers: [{ provide: Session, useValue: session }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: Session, useValue: session },
+      ],
     });
   }
 
@@ -32,6 +39,38 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Shows' })).toBeTruthy();
     expect(TestBed.inject(Title).getTitle()).toBe('Shows | Butaca');
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('leads to the list of shows from any page', async () => {
+    await open('forbidden', 'resolving');
+
+    screen.getByRole('link', { name: 'Butaca' }).click();
+
+    expect(await screen.findByRole('heading', { name: 'Shows' })).toBeTruthy();
+  });
+
+  it('opens a show with the id of its address, from the top of the page', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue();
+    const root = document.body.appendChild(document.createElement('butaca-root'));
+    onTestFinished(() => {
+      root.remove();
+      scrollTo.mockRestore();
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: Session, useValue: { ...session, accessToken: () => undefined } },
+      ],
+    });
+    // Only a real start turns on the scrolling of the router
+    TestBed.inject(ApplicationRef).bootstrap(App, root);
+
+    await TestBed.inject(Router).navigateByUrl('/shows/show-1');
+
+    await vi.waitFor(() => TestBed.inject(HttpTestingController).expectOne('/api/v1/shows/show-1'));
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 0 }));
+    expect(TestBed.inject(Title).getTitle()).toBe('Show | Butaca');
   });
 
   it('lets a visitor log in and return to the same page', async () => {

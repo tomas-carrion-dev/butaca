@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-10, S1-11, S1-16, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-12 (booking, after S1-11), S1-08 → S1-13 (payments), and S1-07 and S1-15. S1-16 (visual direction) is done, so S1-17 can start with sample data |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds in general admission sections, with the purchase limit of each buyer, and availability work; the other endpoints answer `501`. Nothing publishes shows yet, so only the tests create inventory. The website logs in and out with Keycloak, and has its design tokens and base components |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-10, S1-11, S1-16, S1-17, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-12 (booking, after S1-11), S1-08 → S1-13 (payments), and S1-07 and S1-15. S1-17 (show pages) is done with sample data, and S1-07 gives it the real one |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds in general admission sections, with the purchase limit of each buyer, and availability work; the other endpoints answer `501`. Nothing publishes shows yet, so only the tests create inventory. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. Until S1-07 they work with `frontend/tools/sample-api.mjs` |
 
 ## Open items
 
@@ -24,11 +24,24 @@ The current state of the project and how it got here. Read it first when resumin
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
-| 8 | `ShowSummary` does not say if a show is sold out, and the list of shows must show it | A decision before S1-17 |
+| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser | A decision with S1-07 |
 
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-17, show pages
+
+[PR #17](https://github.com/tomas-carrion-dev/butaca/pull/17)
+
+- **Done:** the list of shows, with search and pages, the page of one show, with its sections, prices, places left and limit, and the header of the website. Each one has its loading, empty, error and success states. A small server with fictional shows answers instead of `core` until S1-07, which deletes it.
+- **Evidence:** `npm run verify` passes. The initial bundle grew to 381 kB, 19 kB under the warning; the list adds 63 kB and the page of a show 6 kB. In Chrome, 18 states at 360 and 1280 px, with normal text and at 200%, had no horizontal scroll and no axe violations. In disposable copies, each protection was removed and its test failed: cancelling the previous search, emptying the list when the search changes, keeping what is typed while the address changes, not cancelling the visit to a chosen show, and the tokens test with a raw colour in `features/`.
+- **Learned:**
+  - The address is the only source of the search, but it arrives late. If the field simply copied it, it would delete the letters typed in the meantime.
+  - A search that waits for a pause can start after the buyer chose a show, and cancel that visit while the page is still loading.
+- **Decided by the maintainer:** the list does not say that a show is sold out, because `ShowSummary` does not include it. The page of the show does. The list adds it in stage 2, with `AvailabilityChanged`.
+- **Not included:** holds, quantity and seats belong to S1-18 and S1-20. It was not tried with a real screen reader, Firefox or Safari.
+- **Next:** S1-07 replaces the sample data, and S1-18 adds the purchase.
 
 ### 2026-12-24. S1-11, purchase limit
 

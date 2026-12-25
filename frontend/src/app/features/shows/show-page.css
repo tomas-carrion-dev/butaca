@@ -1,0 +1,30 @@
+:host,
+header {
+  display: grid;
+  gap: var(--space-4);
+}
+
+header {
+  margin-block-end: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+.notice {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
+ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
