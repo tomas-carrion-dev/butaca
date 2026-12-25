@@ -16,16 +16,18 @@ class BookingPropertiesTest {
             .withPropertyValues(
                     "butaca.booking.hold-duration=10m",
                     "butaca.booking.sweep-interval=5s",
-                    "butaca.booking.sweep-batch-size=100");
+                    "butaca.booking.sweep-batch-size=100",
+                    "butaca.booking.order-deadline=2m");
 
     @Test
     void readsTheConfiguration() {
         application.run(context -> assertThat(context.getBean(BookingProperties.class))
-                .isEqualTo(new BookingProperties(Duration.ofMinutes(10), Duration.ofSeconds(5), 100)));
+                .isEqualTo(new BookingProperties(
+                        Duration.ofMinutes(10), Duration.ofSeconds(5), 100, Duration.ofMinutes(2))));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"hold-duration=0s", "sweep-interval=0s", "sweep-batch-size=0"})
+    @ValueSource(strings = {"hold-duration=0s", "sweep-interval=0s", "sweep-batch-size=0", "order-deadline=0s"})
     void doesNotStartWithAnImpossibleValue(String property) {
         application
                 .withPropertyValues("butaca.booking." + property)

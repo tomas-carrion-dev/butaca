@@ -11,6 +11,7 @@ import com.butaca.shared.ShowId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,6 +42,15 @@ class ReturnPlaces {
     private record BuyerAtShow(BuyerId buyer, ShowId show) {}
 
     void giveBack(List<HeldPlaces> ended) {
+        giveBack(ended, inventory::giveBack);
+    }
+
+    /** The places of a refunded order, which count as sold and not as held. */
+    void giveBackSold(HeldPlaces refunded) {
+        giveBack(List.of(refunded), inventory::giveBackSold);
+    }
+
+    private void giveBack(List<HeldPlaces> ended, BiConsumer<SectionId, Integer> toSection) {
         var ticketsByBuyer = ended.stream()
                 .collect(groupingBy(
                         places -> new BuyerAtShow(places.buyer(), places.show()),
@@ -53,7 +63,7 @@ class ReturnPlaces {
                         () -> new TreeMap<>(comparing(SectionId::value)),
                         summingInt(HeldPlaces::quantity)));
         ticketsByBuyer.forEach((key, tickets) -> allowances.giveBack(key.buyer(), key.show(), tickets));
-        placesBySection.forEach(inventory::giveBack);
+        placesBySection.forEach(toSection);
         var holdsWithSeats = ended.stream()
                 .filter(HeldPlaces::numbered)
                 .map(HeldPlaces::hold)

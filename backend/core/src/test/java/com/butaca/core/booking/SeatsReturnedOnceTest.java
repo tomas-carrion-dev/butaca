@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.butaca.core.booking.application.ExpireHolds;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.application.ReleaseHold;
+import com.butaca.core.booking.application.ReleaseHold.Outcome;
 import com.butaca.core.booking.domain.HoldId;
 import com.butaca.shared.BuyerId;
 import java.util.ArrayList;
@@ -54,7 +55,7 @@ class SeatsReturnedOnceTest {
             var buyer = buyers.get(index);
             var ended = endedHolds(shows, buyer, index, random);
             int stillFree = index * SEATS_PER_BUYER + HOLDS_PER_BUYER * SEATS_PER_HOLD;
-            rivals.add(() -> ended.stream().allMatch(hold -> releaseHold.release(hold, buyer)));
+            rivals.add(() -> ended.stream().allMatch(hold -> releaseHold.release(hold, buyer) == Outcome.RELEASED));
             rivals.add(() -> holdInEachShow(shows, buyer, stillFree));
         }
         for (int job = 0; job < JOBS; job++) {

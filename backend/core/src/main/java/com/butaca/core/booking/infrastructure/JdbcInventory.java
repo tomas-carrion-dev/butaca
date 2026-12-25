@@ -181,6 +181,22 @@ class JdbcInventory implements Inventory {
     }
 
     @Override
+    public void sell(SectionId section, int quantity) {
+        jdbc.sql("UPDATE booking.section SET held = held - :quantity, sold = sold + :quantity WHERE id = :section")
+                .param("section", section.value())
+                .param("quantity", quantity)
+                .update();
+    }
+
+    @Override
+    public void giveBackSold(SectionId section, int quantity) {
+        jdbc.sql("UPDATE booking.section SET sold = sold - :quantity WHERE id = :section")
+                .param("section", section.value())
+                .param("quantity", quantity)
+                .update();
+    }
+
+    @Override
     public void giveBackSeats(List<HoldId> holds) {
         jdbc.sql("UPDATE booking.seat SET hold_id = NULL WHERE hold_id = ANY(:holds)")
                 .param(

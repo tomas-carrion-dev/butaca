@@ -31,7 +31,13 @@ public interface Inventory {
     /** Only for general admission. */
     void giveBack(SectionId section, int quantity);
 
-    /** Frees the seats of all these holds. */
+    /** Only for general admission. The places go from held to sold. */
+    void sell(SectionId section, int quantity);
+
+    /** Only for general admission. */
+    void giveBackSold(SectionId section, int quantity);
+
+    /** Frees the seats of all these holds, also the sold ones. */
     void giveBackSeats(List<HoldId> holds);
 
     /** Empty if the show is unknown. */
