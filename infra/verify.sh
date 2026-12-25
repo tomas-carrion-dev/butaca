@@ -28,9 +28,9 @@ check() {
   if "$@"; then echo "ok    $name"; else echo "FAIL  $name" && failed=1; fi
 }
 
-log_in() { # realm, username, password
+log_in() { # realm, username, password, client (optional)
   http "$auth/realms/$1/protocol/openid-connect/token" -d grant_type=password \
-    -d client_id=admin-cli -d "username=$2" -d "password=$3"
+    -d "client_id=${4:-admin-cli}" -d "username=$2" -d "password=$3"
 }
 token() { log_in "$@" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'; }
 admin_api() { http -H "Authorization: Bearer $admin_token" "$auth/admin/realms/butaca/$1"; }
@@ -66,6 +66,28 @@ can_log_in() { [ -n "$(token butaca "$1" "$(password keycloak demo)")" ]; }
 wrong_password_fails() {
   # The exact error, because an empty or unrelated answer proves nothing
   [[ $(log_in butaca buyer wrong) == *'"error":"invalid_grant"'* ]]
+}
+# The parameters of a login from the website. Any other goes after them
+login_page() {
+  http --get "$auth/realms/butaca/protocol/openid-connect/auth" -d client_id=butaca-web \
+    -d response_type=code -d scope=openid -d redirect_uri=http://localhost:4200/signed-in "$@" \
+    --output /dev/null --write-out '%{http_code} %{redirect_url}'
+}
+website_logs_in_with_pkce() {
+  local challenge=0123456789012345678901234567890123456789012
+  [ "$(login_page -d "code_challenge=$challenge" -d code_challenge_method=S256)" = '200 ' ]
+}
+website_needs_pkce() {
+  [[ $(login_page) == *'error=invalid_request'*'code_challenge_method'* ]]
+}
+website_rejects_direct_passwords() {
+  [[ $(log_in butaca buyer "$(password keycloak demo)" butaca-web) == *'"error":"unauthorized_client"'* ]]
+}
+website_returns_to_exact_addresses() {
+  local client
+  client=$(admin_api 'clients?clientId=butaca-web')
+  # The first part proves that there was an answer
+  [[ $client == *'"http://localhost:4200/signed-in"'* && $client != *'*'* ]]
 }
 redirect_keeps_port() {
   [ "$(http "$auth" --output /dev/null --write-out '%{redirect_url}')" = "$auth/" ]
@@ -105,6 +127,10 @@ admin_token=$(token master admin "$(password keycloak admin)")
 check 'one account per role, and no other account' one_account_per_role
 for role in "${roles[@]}"; do check "$role can log in" can_log_in "$role"; done
 check 'a wrong password is rejected' wrong_password_fails
+check 'the website can start a login' website_logs_in_with_pkce
+check 'the website cannot log in without PKCE' website_needs_pkce
+check 'the website cannot send a password directly' website_rejects_direct_passwords
+check 'the website returns only to exact addresses' website_returns_to_exact_addresses
 check 'the realm file has no secret' no_secret_in_realm
 
 passwords=$(all_passwords)

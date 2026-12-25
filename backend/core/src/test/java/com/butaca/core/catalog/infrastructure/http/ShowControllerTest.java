@@ -1,5 +1,6 @@
 package com.butaca.core.catalog.infrastructure.http;
 
+import static com.butaca.core.Accounts.organizer;
 import static java.util.Collections.nCopies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,7 +64,7 @@ class ShowControllerTest {
     @MethodSource("organizerRequests")
     void organizersNeedAnAccount(MockHttpServletRequestBuilder request) throws Exception {
         assertThat(send(request).getStatus()).isEqualTo(401);
-        assertThat(send(request.principal(() -> ORGANIZER)).getStatus()).isEqualTo(501);
+        assertThat(send(request.with(organizer(ORGANIZER))).getStatus()).isEqualTo(501);
     }
 
     /** Spring would fill the identifier from this parameter, and anyone could act as another person. */
@@ -146,7 +147,7 @@ class ShowControllerTest {
     }
 
     private static MockHttpServletRequestBuilder createShow(String body) {
-        return withBody(post("/api/v1/shows"), body).principal(() -> ORGANIZER);
+        return withBody(post("/api/v1/shows"), body).with(organizer(ORGANIZER));
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
