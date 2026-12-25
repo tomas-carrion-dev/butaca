@@ -87,3 +87,5 @@ BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
 `BUTACA_TICKET_SIGNING_KEY` signs the QR codes. This command creates another key on each start, so the codes from before stop being valid.
 
 To log in on the website, leave that running and start `npm start` from `frontend/` in another terminal. Open `http://localhost:4200`: it sends `/api` to `core`. The accounts are in [`infra/README.md`](infra/README.md).
+
+To run the payment provider simulator, follow [its README](backend/provider-simulator/README.md#run-it): it uses a disposable PostgreSQL and listens on `http://localhost:8092`.

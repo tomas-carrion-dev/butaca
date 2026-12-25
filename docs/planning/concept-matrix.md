@@ -60,7 +60,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Startup, liveness and readiness health checks | All services; liveness does not depend on the database | 2 and 4 | Planned | — | — |
 | Dead-Letter Queue | All consumers | 2 | Planned | — | — |
 | Redundancy and replication | 3 brokers and a PostgreSQL replica | 4 | Planned | — | — |
-| Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java), [`ProcessOperation`](../../backend/provider-simulator/src/main/java/com/butaca/provider/application/ProcessOperation.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
 | Graceful shutdown | Finishes or returns work in progress | 2 | Planned | — | — |
 | Chaos testing | Toxiproxy in Compose, then pod failures | 3 and 4 | Planned | — | — |
 

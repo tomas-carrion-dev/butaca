@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-10, S1-11, S1-12, S1-15, S1-16, S1-17, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-08 → S1-13 (payments), and S1-07. S1-12 (seat holds) is done, so S1-14 only waits for S1-13. S1-17 (show pages) is done with sample data, and S1-07 gives it the real one |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, the ticket list, the QR content and check-in work; the other endpoints answer `501`. Nothing publishes shows or confirms orders yet, so only the tests create inventory and tickets. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. Until S1-07 they work with `frontend/tools/sample-api.mjs` |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-08, S1-09, S1-10, S1-11, S1-12, S1-15, S1-16, S1-17, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-13 (payments), which can use the provider simulator of S1-08, and S1-07. S1-12 (seat holds) is done, so S1-14 only waits for S1-13. S1-17 (show pages) is done with sample data, and S1-07 gives it the real one |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, the ticket list, the QR content and check-in work; the other endpoints answer `501`. The payment provider simulator runs on its own, and nothing calls it yet. Nothing publishes shows or confirms orders yet, so only the tests create inventory and tickets. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. Until S1-07 they work with `frontend/tools/sample-api.mjs` |
 
 ## Open items
 
@@ -29,6 +29,20 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-25. S1-08, payment provider simulator
+
+[PR #22](https://github.com/tomas-carrion-dev/butaca/pull/22)
+
+- **Done:** a separate application that authorizes, captures, voids, refunds and answers what happened with a key, with a ledger of its own. The payment token chooses how each purchase fails: declined, slow, late, answer lost or request lost. Its [README](../../backend/provider-simulator/README.md) has the API, the tokens and the maximum processing time.
+- **Evidence:** `./mvnw verify` passes. The packaged application answered each behaviour to `curl`, against a disposable PostgreSQL. In disposable copies, each protection was removed and its test failed: the primary key of the operation, the lock of the authorization, the unique movement of each type, and saving which keys lost their first request.
+- **Learned:**
+  - Started inside the tests of `core`, the simulator finds Spring Security in the classpath and answers `401`. Its configuration excludes that part. It was checked in a disposable copy, and S1-13 will test it for good.
+  - The statement that waits for a lock still sees the ledger from before the wait, so the movements are read in another one.
+  - Spring cuts long values in its `DEBUG` logs. A test that looked for the token there passed without the protection until the request was made shorter.
+- **Known limit:** it has no authentication, because it moves no real money. It must never be published.
+- **Pending:** the guided code review by the maintainer. Its image and its database in Compose come with S1-22.
+- **Next:** S1-13.
 
 ### 2026-12-24. S1-12, numbered seat holds
 
