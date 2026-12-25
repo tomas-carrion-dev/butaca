@@ -2,7 +2,7 @@ package com.butaca.core.booking;
 
 import com.butaca.core.booking.application.Inventory.NewSection;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
-import com.butaca.core.booking.domain.SalesWindow;
+import com.butaca.core.booking.domain.SalesPolicy;
 import com.butaca.shared.Money;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
@@ -19,6 +19,7 @@ public final class ShowBuilder {
     public static final Money PRICE = new Money(4500, Currency.getInstance("EUR"));
 
     private final List<NewSection> sections = new ArrayList<>();
+    private int maxTicketsPerBuyer = 100;
     private Instant salesOpenAt = Instant.now().minus(Duration.ofDays(1));
     private Instant startsAt = Instant.now().plus(Duration.ofDays(1));
 
@@ -36,6 +37,11 @@ public final class ShowBuilder {
         return this;
     }
 
+    public ShowBuilder maxTicketsPerBuyer(int limit) {
+        maxTicketsPerBuyer = limit;
+        return this;
+    }
+
     public ShowBuilder generalAdmission(int capacity) {
         return section(false, capacity);
     }
@@ -50,6 +56,7 @@ public final class ShowBuilder {
     }
 
     ShowInventory build() {
-        return new ShowInventory(new ShowId(UUID.randomUUID()), new SalesWindow(salesOpenAt, startsAt), sections);
+        return new ShowInventory(
+                new ShowId(UUID.randomUUID()), startsAt, new SalesPolicy(1, salesOpenAt, maxTicketsPerBuyer), sections);
     }
 }

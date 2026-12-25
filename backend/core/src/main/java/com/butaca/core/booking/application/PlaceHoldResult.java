@@ -1,5 +1,6 @@
 package com.butaca.core.booking.application;
 
+import com.butaca.core.booking.application.BuyerAllowances.Allowance;
 import java.time.Instant;
 
 /** Every answer to a request to hold places. */
@@ -21,6 +22,9 @@ public sealed interface PlaceHoldResult {
     record NotOnSaleYet(Instant salesOpenAt) implements PlaceHoldResult {}
 
     record SalesClosed() implements PlaceHoldResult {}
+
+    /** @param allowance what made the request impossible */
+    record PurchaseLimitExceeded(Allowance allowance) implements PlaceHoldResult {}
 
     record NotEnoughStock() implements PlaceHoldResult {}
 
