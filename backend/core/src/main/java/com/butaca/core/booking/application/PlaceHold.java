@@ -2,23 +2,16 @@ package com.butaca.core.booking.application;
 
 import com.butaca.core.booking.application.Inventory.SectionReading;
 import com.butaca.core.booking.application.PlaceHoldResult.KeyReused;
-import com.butaca.core.booking.application.PlaceHoldResult.NotEnoughStock;
 import com.butaca.core.booking.application.PlaceHoldResult.NotOnSaleYet;
 import com.butaca.core.booking.application.PlaceHoldResult.Placed;
 import com.butaca.core.booking.application.PlaceHoldResult.QuantityInNumberedSection;
-import com.butaca.core.booking.application.PlaceHoldResult.RequestInProgress;
 import com.butaca.core.booking.application.PlaceHoldResult.SalesClosed;
 import com.butaca.core.booking.application.PlaceHoldResult.SeatsInGeneralAdmission;
 import com.butaca.core.booking.application.PlaceHoldResult.SeatsNotSupported;
 import com.butaca.core.booking.application.PlaceHoldResult.UnknownSection;
-import com.butaca.core.booking.application.SeatHolds.Insertion.Inserted;
-import com.butaca.core.booking.application.SeatHolds.Insertion.KeyInProgress;
-import com.butaca.core.booking.application.SeatHolds.Insertion.KeyTaken;
-import com.butaca.core.booking.application.SeatHolds.NewHold;
 import com.butaca.core.booking.domain.RequestedPlaces;
 import com.butaca.core.booking.domain.RequestedPlaces.Quantity;
 import com.butaca.core.booking.domain.RequestedPlaces.Seats;
-import com.butaca.core.booking.domain.SellableSection;
 import com.butaca.shared.BuyerId;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
@@ -34,16 +27,22 @@ public class PlaceHold {
     private final SeatHolds holds;
     private final Inventory inventory;
     private final TransactionOperations transaction;
-    private final BookingProperties properties;
+    private final ReservePlaces reservePlaces;
 
-    PlaceHold(SeatHolds holds, Inventory inventory, TransactionOperations transaction, BookingProperties properties) {
+    PlaceHold(SeatHolds holds, Inventory inventory, TransactionOperations transaction, ReservePlaces reservePlaces) {
         this.holds = holds;
         this.inventory = inventory;
         this.transaction = transaction;
-        this.properties = properties;
+        this.reservePlaces = reservePlaces;
     }
 
-    public record Request(BuyerId buyer, UUID idempotencyKey, ShowId show, SectionId section, RequestedPlaces places) {}
+    public record Request(BuyerId buyer, UUID idempotencyKey, ShowId show, SectionId section, RequestedPlaces places) {
+
+        /** The answer when this key already has a hold. */
+        PlaceHoldResult answerFrom(HoldReading earlier) {
+            return earlier.hold().isFor(show, section, places) ? new Placed(earlier) : new KeyReused();
+        }
+    }
 
     /** A rejection leaves nothing behind, so the same request can be sent again with its key. */
     public PlaceHoldResult place(Request request) {
@@ -57,10 +56,7 @@ public class PlaceHold {
     }
 
     private Optional<PlaceHoldResult> earlierHold(Request request) {
-        return holds.findByKey(request.buyer(), request.idempotencyKey())
-                .map(reading -> reading.hold().isFor(request.show(), request.section(), request.places())
-                        ? new Placed(reading)
-                        : new KeyReused());
+        return holds.findByKey(request.buyer(), request.idempotencyKey()).map(request::answerFrom);
     }
 
     private PlaceHoldResult newHold(Request request) {
@@ -84,24 +80,7 @@ public class PlaceHold {
         return switch (window.stateAt(reading.readAt())) {
             case NOT_OPEN_YET -> new NotOnSaleYet(window.salesOpenAt());
             case CLOSED -> new SalesClosed();
-            case OPEN -> insert(reading.section(), request, quantity);
-        };
-    }
-
-    private PlaceHoldResult insert(SellableSection section, Request request, int quantity) {
-        var hold = new NewHold(
-                request.buyer(),
-                request.idempotencyKey(),
-                request.show(),
-                section,
-                quantity,
-                properties.holdDuration());
-        return switch (holds.insert(hold)) {
-            // Last, because every buyer of the section waits for this row until the transaction ends
-            case Inserted(HoldReading reading) ->
-                inventory.hold(section.id(), quantity) ? new Placed(reading) : new NotEnoughStock();
-            case KeyTaken() -> earlierHold(request).orElseThrow();
-            case KeyInProgress() -> new RequestInProgress();
+            case OPEN -> reservePlaces.reserve(reading.section(), request, quantity);
         };
     }
 }

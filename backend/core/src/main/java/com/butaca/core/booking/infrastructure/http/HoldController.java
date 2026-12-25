@@ -1,5 +1,6 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import com.butaca.core.booking.application.BuyerAllowances.Allowance;
 import com.butaca.core.booking.application.FindHold;
 import com.butaca.core.booking.application.HoldReading;
 import com.butaca.core.booking.application.PlaceHold;
@@ -7,6 +8,7 @@ import com.butaca.core.booking.application.PlaceHoldResult.KeyReused;
 import com.butaca.core.booking.application.PlaceHoldResult.NotEnoughStock;
 import com.butaca.core.booking.application.PlaceHoldResult.NotOnSaleYet;
 import com.butaca.core.booking.application.PlaceHoldResult.Placed;
+import com.butaca.core.booking.application.PlaceHoldResult.PurchaseLimitExceeded;
 import com.butaca.core.booking.application.PlaceHoldResult.QuantityInNumberedSection;
 import com.butaca.core.booking.application.PlaceHoldResult.RequestInProgress;
 import com.butaca.core.booking.application.PlaceHoldResult.SalesClosed;
@@ -118,6 +120,8 @@ class HoldController {
                 throw problem(new InvalidPlacesProblem("seatIds", "the section has no numbered seats"));
             case NotOnSaleYet(Instant salesOpenAt) -> throw problem(new ShowNotOnSaleProblem(salesOpenAt));
             case SalesClosed() -> throw problem(new SalesClosedProblem());
+            case PurchaseLimitExceeded(Allowance(int maxTicketsPerBuyer, int remaining)) ->
+                throw problem(new PurchaseLimitExceededProblem(maxTicketsPerBuyer, remaining));
             case NotEnoughStock() -> throw problem(new NotEnoughStockProblem());
             case KeyReused() -> throw problem(new IdempotencyKeyReusedProblem());
             case RequestInProgress() -> throw problem(new RequestInProgressProblem());

@@ -50,7 +50,7 @@ class BookingApiTest {
 
     static Stream<Arguments> buyerRequests() {
         return Stream.of(
-                arguments(501, get(SHOW + "/allowance")),
+                arguments(404, get(SHOW + "/allowance")),
                 arguments(404, placeHold(SECTION, "\"quantity\": 100")),
                 arguments(404, placeHold(SECTION, "\"seatIds\": " + seats(100))),
                 arguments(404, get(HOLD)),

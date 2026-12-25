@@ -197,6 +197,7 @@ flowchart LR
   - Repeating `POST /holds` with the same `Idempotency-Key`, also in parallel, creates one hold.
 
 ### S1-11. Purchase limit — critical
+- **Status:** ✅ Done in [PR #19](https://github.com/tomas-carrion-dev/butaca/pull/19), except the guided code review, which the maintainer does
 - **Depends on:** S1-10
 - **Files:** `core/**/booking/`, `db/migration/booking/`
 - **Do:** allowance per buyer and show, checked in the same transaction as the hold; `SalesPolicyChanged`; allowance endpoint.
