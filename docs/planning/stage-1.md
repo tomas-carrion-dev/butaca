@@ -168,6 +168,7 @@ flowchart LR
   - Two seats of a section never have the same row and number. The buyer sees those, not the identifiers.
 
 ### S1-08. Provider simulator — critical
+- **Status:** ✅ Done in [PR #22](https://github.com/tomas-carrion-dev/butaca/pull/22), except the guided code review, which the maintainer does
 - **Depends on:** S1-06
 - **Files:** `backend/provider-simulator/`
 - **Do:** separate application with authorize, capture, void, refund and lookup by key; its own persistent ledger; configurable behaviour: approve, decline, delay, lose the answer, lose the request.
