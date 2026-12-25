@@ -8,6 +8,7 @@ import com.butaca.core.payments.domain.Operation;
 import com.butaca.shared.OrderId;
 import java.time.Duration;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +37,11 @@ class StoppedProcessTest {
             stopped.put(operation, stopAfter(operation));
         }
 
-        try (var restarted = RestartedCore.start(postgres, simulator)) {
+        try (var restarted = RestartedCore.start(
+                postgres,
+                simulator,
+                List.of(ReceivedResults.class),
+                "--butaca.payments.reconciliation-interval=200ms")) {
             var received = restarted.getBean(ReceivedResults.class);
             stopped.values().forEach(scenario::makeDue);
             stopped.forEach((operation, order) -> {

@@ -44,22 +44,22 @@ public final class ProviderSimulator implements AutoCloseable {
                 "--provider-simulator.late-processing=2s");
     }
 
-    String url() {
+    public String url() {
         return "http://localhost:" + port;
     }
 
     /** From now on it refuses every connection. */
-    void stop() {
+    public void stop() {
         application.close();
     }
 
     /** In the same address and with the same data. */
-    void startAgain() {
+    public void startAgain() {
         application = start(port);
     }
 
     /** The movements of the order, oldest first. */
-    List<String> ledger(OrderId order) {
+    public List<String> ledger(OrderId order) {
         var page = RestClient.create(url())
                 .get()
                 .uri("/v1/ledger?reference={order}", order.value())
