@@ -60,6 +60,7 @@ class HttpPaymentProviderTest {
 
     @AfterEach
     void stop() {
+        provider.close();
         server.stop(0);
     }
 
@@ -160,6 +161,13 @@ class HttpPaymentProviderTest {
         status = other;
 
         assertThat(provider.send(CAPTURE)).isEqualTo(new Unexpected("the provider answered with the status " + other));
+    }
+
+    @Test
+    void anAnswerThatIsTooLongIsNotRead() {
+        body = "{\"status\": \"DECLINED\"}" + " ".repeat(16 * 1024);
+
+        assertThat(provider.send(CAPTURE)).isEqualTo(new Unexpected("the provider sent an answer that is too long"));
     }
 
     @ParameterizedTest

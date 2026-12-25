@@ -33,16 +33,20 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** The API of the provider, described in the README of the simulator. */
 @Component
-class HttpPaymentProvider implements PaymentProvider {
+class HttpPaymentProvider implements PaymentProvider, AutoCloseable {
 
     private static final String KEY = "Idempotency-Key";
 
+    /** Far more than an answer needs. */
+    private static final int LONGEST_ANSWER_IN_BYTES = 16 * 1024;
+
+    private final HttpClient http;
     private final RestClient client;
     private final JsonMapper json;
 
     HttpPaymentProvider(PaymentsProperties properties, JsonMapper json) {
         // This client never sends a POST again by itself. The one of HttpURLConnection does
-        var http = HttpClient.newBuilder()
+        this.http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(properties.connectTimeout())
                 .build();
@@ -101,6 +105,12 @@ class HttpPaymentProvider implements PaymentProvider {
         }
     }
 
+    /** Spring calls it when the application stops. The calls in progress end first. */
+    @Override
+    public void close() {
+        http.close();
+    }
+
     private RestClient.RequestHeadersSpec<?> prepare(ProviderRequest request) {
         return switch (request) {
             case Authorize(var key, var purchase) ->
@@ -137,7 +147,10 @@ class HttpPaymentProvider implements PaymentProvider {
         if (!status.is2xxSuccessful()) {
             return new Unexpected("the provider answered with the status " + status.value());
         }
-        return parse(response.getBody().readAllBytes());
+        byte[] body = response.getBody().readNBytes(LONGEST_ANSWER_IN_BYTES + 1);
+        return body.length > LONGEST_ANSWER_IN_BYTES
+                ? new Unexpected("the provider sent an answer that is too long")
+                : parse(body);
     }
 
     private ProviderAnswer parse(byte[] body) {
