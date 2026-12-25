@@ -50,9 +50,13 @@ describe('createUserManager', () => {
     meta.content = 'https://login.example.com';
     document.head.append(meta);
 
-    const { settings } = createUserManager();
-    meta.remove();
+    try {
+      const { settings } = createUserManager();
 
-    expect(settings.authority).toBe('https://login.example.com/auth/realms/butaca');
+      expect(settings.authority).toBe('https://login.example.com/auth/realms/butaca');
+    } finally {
+      // The other tests share the page
+      meta.remove();
+    }
   });
 });
