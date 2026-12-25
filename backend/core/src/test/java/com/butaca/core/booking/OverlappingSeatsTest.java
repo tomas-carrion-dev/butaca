@@ -53,8 +53,9 @@ class OverlappingSeatsTest {
                 .flatMap(List::stream)
                 .toList();
 
-        assertThat(answers).allSatisfy(answer -> assertAnswer(answer, scenario.takenSeats(section.id())));
-        assertThat(scenario.takenSeats(section.id()))
+        var taken = scenario.takenSeats(section.id());
+        assertThat(answers).allSatisfy(answer -> assertAnswer(answer, taken));
+        assertThat(taken)
                 .containsExactlyInAnyOrderElementsOf(scenario.seatsOfActiveHolds(section.id()))
                 .hasSize(seatsGiven(answers));
         assertTheRestIsFree(show, section);

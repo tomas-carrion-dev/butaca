@@ -30,12 +30,15 @@ class JdbcSeatHolds implements SeatHolds {
 
     private static final String SELECT_HOLD = """
             SELECT h.id, s.show_id, h.section_id, h.quantity, h.unit_price_minor_units, h.currency,
-                   h.status, h.expires_at, now() AS read_at
+                   h.status, h.expires_at, s.numbered, now() AS read_at
             FROM booking.seat_hold h
             JOIN booking.section s ON s.id = h.section_id
             """;
 
     private final JdbcClient jdbc;
+
+    /** @param reading still without its seats */
+    private record SavedHold(HoldReading reading, boolean numbered) {}
 
     JdbcSeatHolds(JdbcClient jdbc) {
         this.jdbc = jdbc;
@@ -46,7 +49,7 @@ class JdbcSeatHolds implements SeatHolds {
         return jdbc.sql(SELECT_HOLD + "WHERE h.buyer_id = :buyer AND h.idempotency_key = :key")
                 .param("buyer", buyer.value())
                 .param("key", idempotencyKey)
-                .query(JdbcSeatHolds::holdReading)
+                .query(JdbcSeatHolds::savedHold)
                 .optional()
                 .map(this::withSeats);
     }
@@ -56,13 +59,17 @@ class JdbcSeatHolds implements SeatHolds {
         return jdbc.sql(SELECT_HOLD + "WHERE h.id = :id AND h.buyer_id = :buyer")
                 .param("id", id.value())
                 .param("buyer", buyer.value())
-                .query(JdbcSeatHolds::holdReading)
+                .query(JdbcSeatHolds::savedHold)
                 .optional()
                 .map(this::withSeats);
     }
 
     /** They stay after the hold ends, so this also works for an expired or released one. */
-    private HoldReading withSeats(HoldReading reading) {
+    private HoldReading withSeats(SavedHold saved) {
+        var reading = saved.reading();
+        if (!saved.numbered()) {
+            return reading;
+        }
         return reading.withSeats(jdbc.sql("""
                         SELECT s.id, s.row_label, s.number
                         FROM booking.held_seat h
@@ -156,6 +163,10 @@ class JdbcSeatHolds implements SeatHolds {
                 new SectionId(row.getObject("section_id", UUID.class)),
                 row.getBoolean("numbered"),
                 row.getInt("quantity"));
+    }
+
+    private static SavedHold savedHold(ResultSet row, int rowNumber) throws SQLException {
+        return new SavedHold(holdReading(row, rowNumber), row.getBoolean("numbered"));
     }
 
     private static HoldReading holdReading(ResultSet row, int rowNumber) throws SQLException {

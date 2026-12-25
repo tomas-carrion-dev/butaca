@@ -13,6 +13,8 @@ import com.butaca.core.booking.application.PlaceHoldResult.Placed;
 import com.butaca.core.booking.application.PlaceHoldResult.RequestInProgress;
 import com.butaca.core.booking.application.ReleaseHold;
 import com.butaca.core.booking.domain.RequestedPlaces.Seats;
+import com.butaca.core.booking.domain.Seat;
+import com.butaca.core.booking.domain.SeatHold;
 import com.butaca.shared.BuyerId;
 import com.butaca.shared.SeatId;
 import java.util.List;
@@ -115,6 +117,15 @@ class RepeatedHoldTest {
         assertThat(results)
                 .hasAtLeastOneElementOfType(Placed.class)
                 .allSatisfy(result -> assertThat(result).isInstanceOfAny(Placed.class, RequestInProgress.class));
+        var holds = results.stream()
+                .filter(Placed.class::isInstance)
+                .map(placed -> ((Placed) placed).reading().hold())
+                .toList();
+        assertThat(holds.stream().map(SeatHold::id).distinct()).hasSize(1);
+        assertThat(holds)
+                .allSatisfy(hold -> assertThat(hold.seats())
+                        .extracting(Seat::id)
+                        .containsExactlyElementsOf(seatsOf(section).subList(0, 3)));
         assertThat(scenario.holdsWithStatus(section.id(), "ACTIVE")).isOne();
         assertThat(scenario.takenSeats(section.id())).hasSize(3);
         assertThat(scenario.tickets(request.buyer(), show.id())).isEqualTo(3);

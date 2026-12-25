@@ -14,6 +14,7 @@ import com.butaca.shared.BuyerId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
@@ -41,6 +42,9 @@ class SeatsReturnedOnceTest {
 
     @RepeatedTest(10)
     void jobsAndBuyersReturnThePlacesOnce() throws Exception {
+        long seed = new Random().nextLong();
+        System.out.println("SeatsReturnedOnceTest seed: " + seed);
+        var random = new Random(seed);
         var shows = List.of(newShow(), newShow());
         var buyers = Stream.generate(() -> new BuyerId(UUID.randomUUID()))
                 .limit(BUYERS)
@@ -48,7 +52,7 @@ class SeatsReturnedOnceTest {
         List<Callable<Boolean>> rivals = new ArrayList<>();
         for (int index = 0; index < BUYERS; index++) {
             var buyer = buyers.get(index);
-            var ended = endedHolds(shows, buyer, index);
+            var ended = endedHolds(shows, buyer, index, random);
             int stillFree = index * SEATS_PER_BUYER + HOLDS_PER_BUYER * SEATS_PER_HOLD;
             rivals.add(() -> ended.stream().allMatch(hold -> releaseHold.release(hold, buyer)));
             rivals.add(() -> holdInEachShow(shows, buyer, stillFree));
@@ -80,7 +84,7 @@ class SeatsReturnedOnceTest {
     }
 
     /** Holds of both kinds in every show, whose time is over, in random order. */
-    private List<HoldId> endedHolds(List<ShowInventory> shows, BuyerId buyer, int index) {
+    private List<HoldId> endedHolds(List<ShowInventory> shows, BuyerId buyer, int index, Random random) {
         List<HoldId> holds = new ArrayList<>();
         for (ShowInventory show : shows) {
             for (int hold = 0; hold < HOLDS_PER_BUYER; hold++) {
@@ -88,7 +92,7 @@ class SeatsReturnedOnceTest {
                 holds.add(holdSeats(show, buyer, index * SEATS_PER_BUYER + hold * SEATS_PER_HOLD));
             }
         }
-        Collections.shuffle(holds);
+        Collections.shuffle(holds, random);
         holds.forEach(scenario::endTimeOf);
         return holds;
     }

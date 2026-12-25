@@ -18,10 +18,12 @@ CREATE TABLE booking.seat
   CONSTRAINT seat_pkey PRIMARY KEY (id),
   CONSTRAINT seat_section_row_number_key UNIQUE (section_id, row_label, number),
   CONSTRAINT seat_section_fkey FOREIGN KEY (section_id) REFERENCES booking.section (id),
-  CONSTRAINT seat_hold_fkey FOREIGN KEY (hold_id) REFERENCES booking.seat_hold (id)
+  CONSTRAINT seat_hold_fkey FOREIGN KEY (hold_id) REFERENCES booking.seat_hold (id),
+  CONSTRAINT seat_number_positive CHECK (number > 0)
 );
--- For the availability, which looks for the taken seats of a section
-CREATE INDEX seat_taken_section_id_idx ON booking.seat (section_id) WHERE hold_id IS NOT NULL;
+-- For the availability, which lists the taken seats of a section in order. With the id, it can be read
+-- from the index alone
+CREATE INDEX seat_taken_section_id_idx ON booking.seat (section_id, id) WHERE hold_id IS NOT NULL;
 -- For the end of a hold, which returns its seats
 CREATE INDEX seat_taken_hold_id_idx ON booking.seat (hold_id) WHERE hold_id IS NOT NULL;
 

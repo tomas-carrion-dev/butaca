@@ -32,6 +32,9 @@ public record SeatHold(
             Comparator.comparing(Seat::row).thenComparing(Seat::number);
 
     public SeatHold {
+        if (!seats.isEmpty() && seats.size() != quantity) {
+            throw new IllegalArgumentException("A hold of " + quantity + " places with seats: " + seats.size());
+        }
         seats = seats.stream().sorted(BY_ROW_AND_NUMBER).toList();
     }
 

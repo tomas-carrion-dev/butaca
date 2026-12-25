@@ -226,6 +226,17 @@ class HoldApiTest {
     }
 
     @Test
+    void onlyAHoldWithSeatsNeedsASecondQuery() throws Exception {
+        var generalAdmission = holdOf(BUYER, scenario.create(aShow().generalAdmission(10)));
+        var numbered = scenario.create(aShow().numbered(10));
+        var seats = seatsOf(numbered.sections().getFirst());
+        var withSeats = scenario.hold(requestSeats(BUYER, numbered, seats));
+
+        assertThat(SentQueries.count(() -> send(get(path(generalAdmission))))).isEqualTo(1);
+        assertThat(SentQueries.count(() -> send(get(path(withSeats))))).isEqualTo(2);
+    }
+
+    @Test
     void rejectsTakenSeatsAndSaysWhichOnes() throws Exception {
         var show = scenario.create(aShow().numbered(5));
         var seats = seatsOf(show.sections().getFirst());

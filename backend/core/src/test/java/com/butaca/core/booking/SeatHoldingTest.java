@@ -180,6 +180,15 @@ class SeatHoldingTest {
     }
 
     @Test
+    void theDatabaseRejectsASeatWithoutAPositiveNumber() {
+        assertThatThrownBy(() -> jdbc.sql(
+                                "INSERT INTO booking.seat (id, section_id, row_label, number) VALUES (?, ?, 'Z', 0)")
+                        .params(UUID.randomUUID(), section.value())
+                        .update())
+                .hasMessageContaining("seat_number_positive");
+    }
+
+    @Test
     void theDatabaseRejectsARepeatedSeatInAHold() {
         var hold = scenario.hold(requestSeats(buyer, show, seats.subList(0, 1)));
 
