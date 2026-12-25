@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-const SHARED = 'src/app/shared';
+const APP = 'src/app';
 const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const tokens = new Map(
   [
@@ -55,7 +55,7 @@ for (const [front, backgrounds, minimum] of allowed) {
   }
 }
 
-// --- No raw values in the shared components ---
+// --- No raw values in the application ---
 
 const RAW_COLOR = /#[\da-f]{3,8}\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|color-mix)a?\(/i;
 const RAW_SIZE =
@@ -98,7 +98,7 @@ function rawValues(css) {
     .map(([, property, value]) => `${property}: ${value.trim()}`);
 }
 
-const files = readdirSync(SHARED, { recursive: true }).map((file) => join(SHARED, file));
+const files = readdirSync(APP, { recursive: true }).map((file) => join(APP, file));
 
 for (const file of files.filter((name) => name.endsWith('.css'))) {
   test(`${file} uses only tokens`, () => {
@@ -106,7 +106,7 @@ for (const file of files.filter((name) => name.endsWith('.css'))) {
   });
 }
 
-test('the shared components keep their styles in the .css files, where they are checked', () => {
+test('the components keep their styles in the .css files, where they are checked', () => {
   const inline = files
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts'))
     .filter((name) => /\bstyles\s*:|\[?\bstyle(?:\.[\w-]+)?\]?=/.test(readFileSync(name, 'utf8')));

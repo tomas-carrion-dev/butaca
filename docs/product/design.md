@@ -19,7 +19,7 @@ The rejected direction, "House plan", started from the map of the house. It need
 
 ## Tokens
 
-[`tokens.css`](../../frontend/src/styles/tokens.css) is the only place for raw colours and sizes. [`design-tokens.test.mjs`](../../frontend/tools/design-tokens.test.mjs) checks the contrast of the pairs below, and that the shared components use only tokens.
+[`tokens.css`](../../frontend/src/styles/tokens.css) is the only place for raw colours and sizes. [`design-tokens.test.mjs`](../../frontend/tools/design-tokens.test.mjs) checks the contrast of the pairs below, and that every style of the application uses only tokens.
 
 | Background | Use | Text allowed on it |
 |---|---|---|
@@ -32,6 +32,7 @@ The rejected direction, "House plan", started from the map of the house. It need
 - `--font-display` is for titles, places, prices and the clock. `--font-text` is for everything else. Both are Sofia Sans, served by us under the [Open Font License](../../frontend/src/styles/fonts).
 - Figures that change in place, such as the clock, use `font-variant-numeric: tabular-nums`.
 - Space and type use `rem`, so they follow the text size of the browser. Controls use `--size-target`, which is over 44 px.
+- `--size-page` is the widest a page gets. In a list, a ticket sets `--size-stub` to `--size-stub-list`, because its stub only has a price.
 - The layout changes once, at `48rem`. A media query cannot read a token, so write it as it is.
 - Corners are square. Only the holes of a ticket and the seats are round.
 - Motion uses `--duration-short`, which is zero when the system asks for reduced motion.

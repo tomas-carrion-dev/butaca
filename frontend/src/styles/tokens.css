@@ -23,7 +23,9 @@
   --font-display: 'Sofia Sans Extra Condensed', 'Sofia Sans Extra Condensed Fallback', sans-serif;
   --text-small: 0.9375rem;
   --text-body: 1.0625rem;
+  --text-brand: 1.75rem;
   --text-title: 2.25rem;
+  --text-date: 3.5rem;
   --text-page-title: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
   --text-figure: min(clamp(5rem, 4rem + 3vw, 6.25rem), 30vw); /* Fits with enlarged text */
   --weight-body: 400;
@@ -54,7 +56,13 @@
   --size-hole: 1rem;
   --size-tooth: 0.5rem;
   --size-stub: 20rem;
+  --size-stub-list: 13rem;
+  --size-date: 5rem;
+  --size-entry-text: 10rem; /* Narrower than this, the text goes below the date */
+  --size-ticket: 8rem;
+  --size-field: 30rem;
   --size-dialog: 30rem;
+  --size-page: 66rem; /* 64rem of content and its margins */
 
   /* The seat, relative to the size of its number */
   --seat-width: 1.3em;
