@@ -43,6 +43,10 @@ Newest first.
   - When the keys of Keycloak cannot be read, Spring answers `500` and not `401`, but without Problem Details. Our own error page adds them.
   - The logout of the library puts the ID token in the address. We send a form instead.
   - Keycloak does not put the roles in the ID token unless the client asks for it.
+  - Spring Security waits up to 30 seconds for the keys of Keycloak, and the requests wait in line. With an address that never answered, the second one took 60 seconds. The limit is now 2 seconds.
+  - After the computer sleeps, the warning before the expiry of a token and the expiry arrive together. Ending the session at the expiry deleted the refresh token that the renewal needed.
+- **Review:** each finding was reproduced before changing anything. Fixed: the two points above, a logout without an address, which sent the ID token to our own website, a failed logout without a message, and wildcards in the return addresses of Keycloak.
+- **Decided by the maintainer:** CI accepts one finding of CodeQL, "CSRF protection disabled", only in `SecurityConfiguration`. The API uses no cookies and no session. The exception goes away if the API ever accepts cookies.
 - **Not included:** registration, pages for each role, the Content Security Policy and the configuration per environment. The last two belong to S1-22.
 
 ### 2026-12-24. S1-26, persistence base
