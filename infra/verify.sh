@@ -116,7 +116,10 @@ provider_cannot_open_the_database_of_core() {
 }
 
 everything_answers() {
-  [[ $(http --head "$site/api/v1/shows?limit=1") == *' 200 '* && $(http --head "$auth/realms/butaca") == *' 200 '* ]]
+  local path
+  for path in 'api/v1/shows?limit=1' auth/realms/butaca; do
+    [ "$(http --output /dev/null --write-out '%{http_code}' "$site/$path")" = 200 ] || return 1
+  done
 }
 page_accepts_only_its_own_nonce() {
   local first second nonce
