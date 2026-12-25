@@ -18,6 +18,16 @@ spring:
       connection-timeout: 3000
       data-source-properties:
         options: -c statement_timeout=5s -c lock_timeout=2s
+  jpa:
+    # Only Catalog uses it. Flyway changes the schema, and this checks that the entities match it
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # One round trip for many rows or sections, instead of one for each
+        jdbc.batch_size: 50
+        order_inserts: true
   modulith:
     runtime:
       # One migration folder and one history table per module
@@ -55,6 +65,9 @@ butaca:
     # How late an expired hold can return its places
     sweep-interval: 5s
     sweep-batch-size: 100
+  catalog:
+    # Creates and publishes fictional shows when the application starts and there are none
+    sample-data: ${BUTACA_SAMPLE_DATA:false}
   ticketing:
     # At least 32 bytes in Base64. Empty by default, and then the application does not start
     signing-key: ${BUTACA_TICKET_SIGNING_KEY:}

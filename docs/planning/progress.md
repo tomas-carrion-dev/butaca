@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-08, S1-09, S1-10, S1-11, S1-12, S1-15, S1-16, S1-17, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-13 (payments), which can use the provider simulator of S1-08, and S1-07. S1-12 (seat holds) is done. S1-14 (order process) is in progress: its states are done (PR 1 of 3), and persistence and messages come next. S1-17 (show pages) is done with sample data, and S1-07 gives it the real one |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, the ticket list, the QR content and check-in work; the other endpoints answer `501`. The payment provider simulator runs on its own, and nothing calls it yet. Nothing publishes shows or confirms orders yet, so only the tests create inventory and tickets. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. Until S1-07 they work with `frontend/tools/sample-api.mjs` |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-15, S1-16, S1-17, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-13 (payments), which can use the provider simulator of S1-08. S1-12 (seat holds) is done. S1-14 (order process) is in progress: its states are done (PR 1 of 3), and persistence and messages come next. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, the ticket list, the QR content and check-in work; the endpoints of orders answer `501`. The payment provider simulator runs on its own, and nothing calls it yet. Nothing confirms orders yet, so only the tests create tickets. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -24,11 +24,25 @@ The current state of the project and how it got here. Read it first when resumin
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
-| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser | A decision with S1-07 |
+| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Stage 2 adds the time of the venue |
 
 ## Log
 
 Newest first.
+
+### 2026-12-25. S1-07, catalog
+
+[PR #23](https://github.com/tomas-carrion-dev/butaca/pull/23)
+
+- **Done:** an organizer creates a draft, publishes it and changes its sales policy. Anyone lists the shows that have not started, searches them by title or venue, and opens them. Booking receives the inventory and each change of the policy. With `BUTACA_SAMPLE_DATA=true`, `core` publishes 24 fictional shows in an empty catalog. The website reads them, so its sample server is gone, and it says the time zone next to each time.
+- **Evidence:** `./mvnw verify` and `npm run verify` pass, and the OpenAPI snapshot did not change. In disposable copies, each protection was removed and its test failed: the lock of the show, the organizer in the query, the escape of the search and the id in the order of the list. The packaged `core` started twice with the sample data and kept 24 shows. The website was checked against it at 360 and 1280 px.
+- **Learned:**
+  - Spring names a bean after its class without the package. Booking already had a `ChangeSalesPolicy`, so the use case of Catalog is `SetSalesPolicy`.
+  - PostgreSQL keeps microseconds and Java nanoseconds. Dates are cut when they arrive. Otherwise the same policy sent twice looked like a change.
+  - An SQL update of a row that Hibernate has in memory leaves the old values there, and the next change writes them back. The review found it: a show published and changed in one transaction became a draft again.
+  - The date pipe of Angular leaves out the minutes of a zone, and India is at GMT+5:30. The website asks the browser instead.
+- **Known limit:** a search of one or two letters cannot use the index of the text. With 200,000 shows, one without results read the whole table in 26 ms.
+- **Next:** S1-18 adds the purchase.
 
 ### 2026-12-25. S1-08, payment provider simulator
 

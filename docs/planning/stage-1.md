@@ -157,6 +157,7 @@ flowchart LR
   - The packaged application starts against the local database, and a second start runs no migration.
 
 ### S1-07. Catalog
+- **Status:** ✅ Done in [PR #23](https://github.com/tomas-carrion-dev/butaca/pull/23)
 - **Depends on:** S1-06, S1-26
 - **Files:** `core/**/catalog/`, `db/migration/catalog/`
 - **Do:** create a show with numbered and general admission sections; required `maxTicketsPerBuyer`; publish; change the sales policy; paginated search; fictional sample data.

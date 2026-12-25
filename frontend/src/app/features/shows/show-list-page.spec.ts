@@ -107,7 +107,7 @@ describe('ShowListPage', () => {
       expect(link.getAttribute('href')).toBe('/shows/id-of-Eleven%20Doors');
       const entry = screen.getByRole('listitem').textContent.replace(/\s+/g, ' ');
       expect(entry).toContain('14 January');
-      expect(entry).toContain('Thu 20:00');
+      expect(entry).toMatch(/Thu 20:00 GMT/);
       expect(entry).toContain('Teatro Almirante');
       expect(entry).toContain('From €24.00');
       expect(entry).not.toContain('Sales open');
@@ -120,7 +120,7 @@ describe('ShowListPage', () => {
       await answer(nextRequest(), [aShow('Later', { salesOpenAt: '2027-01-04T10:00:00' })]);
 
       const entry = screen.getByRole('listitem').textContent;
-      expect(entry).toContain('Sales open Mon 4 Jan, 10:00');
+      expect(entry).toMatch(/Sales open Mon 4 Jan, 10:00 GMT/);
       expect(entry).toContain('€24.00');
     });
 
