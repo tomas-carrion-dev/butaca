@@ -1,0 +1,199 @@
+package com.butaca.core.payments;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.butaca.contracts.MessageHeaders;
+import com.butaca.contracts.booking.AuthorizePayment;
+import com.butaca.contracts.booking.CapturePayment;
+import com.butaca.contracts.booking.RefundPayment;
+import com.butaca.contracts.booking.VoidPayment;
+import com.butaca.core.payments.application.ReconcileAttempts;
+import com.butaca.core.payments.domain.Operation;
+import com.butaca.core.payments.domain.PaymentResult;
+import com.butaca.shared.Money;
+import com.butaca.shared.OrderId;
+import com.butaca.shared.ShowId;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Currency;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Sends commands as Booking does, moves the time of the attempts and reads how everything ended. */
+@TestComponent
+class PaymentsScenario {
+
+    static final String APPROVED = "tok_ok";
+
+    private static final Duration LIMIT = Duration.ofSeconds(20);
+    private static final Money AMOUNT = new Money(4500, Currency.getInstance("EUR"));
+
+    private final ApplicationEventPublisher events;
+    private final TransactionTemplate transaction;
+    private final JdbcClient jdbc;
+    private final ReconcileAttempts reconcileAttempts;
+    private final ReceivedResults results;
+
+    PaymentsScenario(
+            ApplicationEventPublisher events,
+            TransactionTemplate transaction,
+            JdbcClient jdbc,
+            ReconcileAttempts reconcileAttempts,
+            ReceivedResults results) {
+        this.events = events;
+        this.transaction = transaction;
+        this.jdbc = jdbc;
+        this.reconcileAttempts = reconcileAttempts;
+        this.results = results;
+    }
+
+    static OrderId newOrder() {
+        return new OrderId(UUID.randomUUID());
+    }
+
+    /** Every message of an order has the same correlation id, and this is it. */
+    static UUID correlationOf(OrderId order) {
+        return new UUID(order.value().getLeastSignificantBits(), order.value().getMostSignificantBits());
+    }
+
+    static AuthorizePayment authorization(OrderId order, String token) {
+        return new AuthorizePayment(headers(order), order, showOf(order), AMOUNT, token);
+    }
+
+    private static MessageHeaders headers(OrderId order) {
+        return new MessageHeaders(UUID.randomUUID(), Instant.parse("2026-12-25T18:30:00Z"), correlationOf(order));
+    }
+
+    private static ShowId showOf(OrderId order) {
+        return new ShowId(order.value());
+    }
+
+    void authorize(OrderId order, String token) {
+        send(authorization(order, token));
+    }
+
+    void send(OrderId order, Operation operation) {
+        send(
+                switch (operation) {
+                    case AUTHORIZE -> authorization(order, APPROVED);
+                    case CAPTURE -> new CapturePayment(headers(order), order, showOf(order));
+                    case VOID -> new VoidPayment(headers(order), order, showOf(order));
+                    case REFUND -> new RefundPayment(headers(order), order, showOf(order));
+                });
+    }
+
+    void send(Object command) {
+        transaction.executeWithoutResult(_ -> events.publishEvent(command));
+    }
+
+    /** A new order with this token, after everything that comes before the operation went well. */
+    OrderId readyFor(Operation operation, String token) {
+        var order = newOrder();
+        if (operation != Operation.AUTHORIZE) {
+            authorize(order, token);
+            awaitResults(order, PaymentResult.AUTHORIZED);
+        }
+        if (operation == Operation.REFUND) {
+            send(order, Operation.CAPTURE);
+            awaitResults(order, PaymentResult.AUTHORIZED, PaymentResult.CAPTURED);
+        }
+        return order;
+    }
+
+    /** Sends the operation that {@link #readyFor} left ready. */
+    void start(OrderId order, Operation operation, String token) {
+        if (operation == Operation.AUTHORIZE) {
+            authorize(order, token);
+        } else {
+            send(order, operation);
+        }
+    }
+
+    /** These and no more: it also waits until no message is on its way. */
+    void awaitResults(OrderId order, PaymentResult... expected) {
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(results(order)).containsExactly(expected));
+        awaitNoMessageOf(order);
+        assertThat(results(order)).containsExactly(expected);
+    }
+
+    void awaitNoMessageOf(OrderId order) {
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(messagesOnTheirWay(order)).isZero());
+    }
+
+    private int messagesOnTheirWay(OrderId order) {
+        return jdbc.sql("SELECT count(*) FROM events.event_publication WHERE serialized_event LIKE ?")
+                .param("%" + order.value() + "%")
+                .query(Integer.class)
+                .single();
+    }
+
+    List<PaymentResult> results(OrderId order) {
+        return results.of(order).stream().map(ReceivedResults.Received::result).toList();
+    }
+
+    void awaitAttempt(OrderId order, Operation operation, String status) {
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(attempt(order, operation)).containsExactly(status));
+    }
+
+    /** Its status, or empty if there is no attempt. */
+    List<String> attempt(OrderId order, Operation operation) {
+        return jdbc.sql("""
+                        SELECT a.status
+                        FROM payments.attempt a
+                        JOIN payments.payment p ON p.id = a.payment_id
+                        WHERE p.order_id = ? AND a.operation = ?
+                        """)
+                .params(order.value(), operation.name())
+                .query(String.class)
+                .list();
+    }
+
+    UUID keyOf(OrderId order, Operation operation) {
+        return jdbc.sql("""
+                        SELECT a.id
+                        FROM payments.attempt a
+                        JOIN payments.payment p ON p.id = a.payment_id
+                        WHERE p.order_id = ? AND a.operation = ?
+                        """)
+                .params(order.value(), operation.name())
+                .query(UUID.class)
+                .single();
+    }
+
+    List<String> status(OrderId order) {
+        return jdbc.sql("SELECT status FROM payments.payment WHERE order_id = ?")
+                .param(order.value())
+                .query(String.class)
+                .list();
+    }
+
+    /** As if its attempts had been saved this long before. */
+    void age(OrderId order, Duration time) {
+        jdbc.sql("""
+                        UPDATE payments.attempt
+                        SET requested_at = requested_at - ? * INTERVAL '1 millisecond'
+                        WHERE payment_id = (SELECT id FROM payments.payment WHERE order_id = ?)
+                        """).params(time.toMillis(), order.value()).update();
+    }
+
+    void makeDue(OrderId order) {
+        jdbc.sql("""
+                        UPDATE payments.attempt
+                        SET next_check_at = now()
+                        WHERE payment_id = (SELECT id FROM payments.payment WHERE order_id = ?)
+                        """).param(order.value()).update();
+    }
+
+    /** Without waiting for the pause between checks. */
+    void reconcile(OrderId order) {
+        makeDue(order);
+        reconcileAttempts.reconcile();
+    }
+}

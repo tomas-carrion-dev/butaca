@@ -24,8 +24,8 @@ class ProviderSimulatorApplicationTest {
             assertThat(TimeZone.getDefault().getID()).isEqualTo("UTC");
         } finally {
             TimeZone.setDefault(before);
-            // While an application starts, Spring silences the logs of the whole JVM. This one never
-            // finishes, so without this the next tests would have no logs
+            // Spring silences the logs until a start ends, and this one never does. Without this, a later
+            // test that reads the logs finds nothing
             LoggingSystem.get(getClass().getClassLoader()).cleanUp();
         }
     }

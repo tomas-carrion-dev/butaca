@@ -85,6 +85,13 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- The provider of the tests of Payments, with its own ledger -->
+        <dependency>
+            <groupId>com.butaca</groupId>
+            <artifactId>provider-simulator</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <!-- Only for tests: the application never publishes its documentation -->
         <dependency>
             <groupId>org.springdoc</groupId>

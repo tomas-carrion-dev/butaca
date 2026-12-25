@@ -51,8 +51,8 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Circuit Breaker, bulkhead and fallback | One circuit and one concurrency limit per provider | 2 | Planned | — | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
-| Retry with exponential backoff and jitter | Idempotent operations only | 2 | Planned | — | — |
+| Circuit Breaker, bulkhead and fallback | The concurrency limit in stage 1; one circuit and one limit per provider in stage 2 | 1 and 2 | In progress | [`ProviderTurns`](../../backend/core/src/main/java/com/butaca/core/payments/application/ProviderTurns.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Retry with exponential backoff and jitter | Idempotent operations only | 1 and 2 | In progress | [`ReconcileAttempts`](../../backend/core/src/main/java/com/butaca/core/payments/application/ReconcileAttempts.java), [`JdbcPayments`](../../backend/core/src/main/java/com/butaca/core/payments/infrastructure/JdbcPayments.java) | — |
 | Timeouts and deadlines | Time budget for the purchase | 2 | Planned | — | — |
 | Rate limit, Fixed Window | Public queries | 3 | Planned | — | — |
 | Rate limit, Sliding Window | Purchase attempts per user | 3 | Planned | — | — |
@@ -60,7 +60,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Startup, liveness and readiness health checks | All services; liveness does not depend on the database | 2 and 4 | Planned | — | — |
 | Dead-Letter Queue | All consumers | 2 | Planned | — | — |
 | Redundancy and replication | 3 brokers and a PostgreSQL replica | 4 | Planned | — | — |
-| Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`StartOrder`](../../backend/core/src/main/java/com/butaca/core/booking/application/StartOrder.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java), [`ProcessOperation`](../../backend/provider-simulator/src/main/java/com/butaca/provider/application/ProcessOperation.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`StartOrder`](../../backend/core/src/main/java/com/butaca/core/booking/application/StartOrder.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java), [`ProcessOperation`](../../backend/provider-simulator/src/main/java/com/butaca/provider/application/ProcessOperation.java), [`FulfilCommand`](../../backend/core/src/main/java/com/butaca/core/payments/application/FulfilCommand.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
 | Graceful shutdown | Finishes or returns work in progress | 2 | Planned | — | — |
 | Chaos testing | Toxiproxy in Compose, then pod failures | 3 and 4 | Planned | — | — |
 

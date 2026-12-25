@@ -76,7 +76,7 @@ flowchart LR
     end
     nginx -->|/api| core[core, in both networks]
     core --> postgres
-    core -->|from S1-13| simulator
+    core -->|payments| simulator
     core -->|keys of the tokens| keycloak
 ```
 
