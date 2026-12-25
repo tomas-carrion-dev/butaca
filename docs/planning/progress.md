@@ -35,7 +35,7 @@ Newest first.
 [PR #22](https://github.com/tomas-carrion-dev/butaca/pull/22)
 
 - **Done:** a separate application that authorizes, captures, voids, refunds and answers what happened with a key, with a ledger of its own. The payment token chooses how each purchase fails: declined, slow, late, answer lost or request lost. Its [README](../../backend/provider-simulator/README.md) has the API, the tokens and the maximum processing time.
-- **Evidence:** `./mvnw verify` passes. The packaged application answered each behaviour to `curl`, against a disposable PostgreSQL. In disposable copies, each protection was removed and its test failed: the primary key of the operation, the lock of the authorization, the unique movement of each type, and saving which keys lost their first request.
+- **Evidence:** `./mvnw verify` passes. The packaged application answered each behaviour to `curl`, against a disposable PostgreSQL. In disposable copies, each protection was removed and its test failed: the primary key of the operation, the lock of the authorization, the unique movement of each type, the single end of a hold, and saving which keys lost their first request.
 - **Learned:**
   - Started inside the tests of `core`, the simulator finds Spring Security in the classpath and answers `401`. Its configuration excludes that part. It was checked in a disposable copy, and S1-13 will test it for good.
   - The statement that waits for a lock still sees the ledger from before the wait, so the movements are read in another one.

@@ -14,12 +14,15 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("provider-simulator")
 public record SimulatorProperties(
-        @NotNull @DurationMin(millis = 1) @DurationMax(seconds = MAXIMUM_PROCESSING_SECONDS)
+        @NotNull @DurationMin(millis = 1) @DurationMax(seconds = 10)
         Duration slowAnswer,
 
-        @NotNull @DurationMin(millis = 1) @DurationMax(seconds = MAXIMUM_PROCESSING_SECONDS)
+        @NotNull @DurationMin(millis = 1) @DurationMax(seconds = LONGEST_WAIT_SECONDS)
         Duration lateProcessing) {
 
-    /** Promised in the README: after this time, a key that is not found was never processed. */
-    static final long MAXIMUM_PROCESSING_SECONDS = 10;
+    /**
+     * The README promises that everything is processed within 10 seconds. The other 5 are for the
+     * database: 2 to get a connection and 3 for the transaction.
+     */
+    static final long LONGEST_WAIT_SECONDS = 5;
 }

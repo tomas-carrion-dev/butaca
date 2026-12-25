@@ -46,6 +46,8 @@ CREATE TABLE ledger_entry
   CONSTRAINT ledger_entry_type_known CHECK (type IN ('HOLD', 'CHARGE', 'RELEASE', 'REFUND')),
   CONSTRAINT ledger_entry_amount_positive CHECK (amount_minor_units > 0)
 );
+-- A hold ends once: with a charge or with a release
+CREATE UNIQUE INDEX ledger_entry_hold_ends_once ON ledger_entry (authorization_id) WHERE type IN ('CHARGE', 'RELEASE');
 
 -- Keys whose first request got no answer. The next one with the same key does
 CREATE TABLE unanswered_key

@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,24 +27,26 @@ class LedgerTest {
     private final JdbcClient jdbc = Simulator.shared().getBean(JdbcClient.class);
 
     /** Even if the code were wrong. */
-    @Test
-    void theDatabaseRejectsASecondCharge() throws Exception {
+    @ParameterizedTest
+    @CsvSource({"CHARGE, ledger_entry_type_once", "RELEASE, ledger_entry_hold_ends_once"})
+    void theDatabaseRejectsASecondEndOfTheHold(String type, String constraint) throws Exception {
         var payment = readyTo("refund", "tok_ok", client);
         var declined = client.followUp("capture", UUID.randomUUID(), payment.authorization());
         assertThat(declined.result()).isEqualTo("ALREADY_CAPTURED");
 
         assertThatThrownBy(() -> jdbc.sql("""
                         INSERT INTO ledger_entry (operation_id, authorization_id, type, amount_minor_units)
-                        VALUES (:operation, :authorization, 'CHARGE', 150000)
+                        VALUES (:operation, :authorization, :type, 150000)
                         """)
                         .param(
                                 "operation",
                                 UUID.fromString(
                                         declined.body().get("operationId").asString()))
                         .param("authorization", payment.authorization())
+                        .param("type", type)
                         .update())
                 .isInstanceOf(DuplicateKeyException.class)
-                .hasMessageContaining("ledger_entry_type_once");
+                .hasMessageContaining(constraint);
     }
 
     @Test

@@ -79,7 +79,7 @@ public class HandleRequest {
         return transaction.execute(_ -> {
             boolean first = operations.rememberUnanswered(request.key());
             Reply reply = processOperation.process(request);
-            return first ? new NeverAnswered() : reply;
+            return first && reply instanceof Answered ? new NeverAnswered() : reply;
         });
     }
 }

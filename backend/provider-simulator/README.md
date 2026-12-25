@@ -67,7 +67,7 @@ The same key with the same content gets the original answer. A rejection is as d
 
 **10 seconds.** After that time, a `404` from `GET /v1/operations/{key}` is definite: the request was not processed and never will be, unless it is sent again. Before, it may still be on its way.
 
-The configured times cannot be longer. The promise needs a database that answers: an operation has 2 seconds to get a connection and 3 to finish.
+The promise needs a database that answers: an operation has 2 seconds to get a connection and 3 to finish. That is why `late-processing` cannot be longer than 5 seconds: with more, the simulator does not start.
 
 ## Tokens
 
@@ -91,5 +91,5 @@ The operation is `authorize`, `capture`, `void` or `refund`.
 
 - The idempotency key is the primary key of the operation. A repeated one waits for the first and reads its result.
 - Capture, void and refund lock the authorization first, so only one of them ends a hold.
-- An authorization has at most one movement of each type, by a unique key. Even wrong code could not charge twice.
+- In the database, an authorization has at most one movement of each type, and never both a charge and a release. Even wrong code could not charge twice.
 - The operation and its movement are saved in one transaction.

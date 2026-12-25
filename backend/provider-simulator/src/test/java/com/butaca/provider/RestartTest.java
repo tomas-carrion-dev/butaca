@@ -22,7 +22,7 @@ class RestartTest {
         try (var database = Simulator.startDatabase()) {
             ProviderClient.Answer authorized;
             ProviderClient.Answer captured;
-            try (var application = Simulator.start(database, "--provider-simulator.late-processing=10s")) {
+            try (var application = Simulator.start(database, "--provider-simulator.late-processing=5s")) {
                 var client = Simulator.client(application);
                 authorized = client.authorize(authorizeKey, reference, "tok_capture_lose_answer");
                 assertGetsNoAnswer(client, sender -> captureWith(sender, authorized));

@@ -3,7 +3,6 @@ package com.butaca.provider;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -36,17 +35,17 @@ class ApiErrorsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "?reference=r&limit=0", "?reference=r&limit=101", "?reference=r&cursor=x"})
+    @ValueSource(
+            strings = {
+                "",
+                "?reference=",
+                "?reference=%00",
+                "?reference=r&cursor=-1",
+                "?reference=r&limit=0",
+                "?reference=r&limit=101",
+                "?reference=r&cursor=x"
+            })
     void anInvalidLedgerPageIsRejected(String query) throws Exception {
         assertThat(client.get("/v1/ledger" + query).status()).isEqualTo(400);
-    }
-
-    /** PostgreSQL rejects the zero character, which no validation expects here. */
-    @Test
-    void anUnexpectedErrorSaysNothingAboutItsCause() throws Exception {
-        var answer = client.get("/v1/ledger?reference=%00");
-
-        assertThat(answer.status()).isEqualTo(500);
-        assertThat(answer.body().toString()).doesNotContain("SQL", "0x00", "Exception");
     }
 }

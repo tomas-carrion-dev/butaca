@@ -13,17 +13,17 @@ class SimulatorPropertiesTest {
 
     private final ApplicationContextRunner application = new ApplicationContextRunner()
             .withUserConfiguration(Configuration.class)
-            .withPropertyValues("provider-simulator.slow-answer=1s", "provider-simulator.late-processing=10s");
+            .withPropertyValues("provider-simulator.slow-answer=1s", "provider-simulator.late-processing=5s");
 
     @Test
     void readsTheConfiguration() {
         application.run(context -> assertThat(context.getBean(SimulatorProperties.class))
-                .isEqualTo(new SimulatorProperties(Duration.ofSeconds(1), Duration.ofSeconds(10))));
+                .isEqualTo(new SimulatorProperties(Duration.ofSeconds(1), Duration.ofSeconds(5))));
     }
 
-    /** Later than the maximum processing time, a key that is not found could still appear. */
+    /** With a longer wait, a key that was not found could appear after the maximum processing time. */
     @ParameterizedTest
-    @ValueSource(strings = {"slow-answer=0s", "slow-answer=11s", "late-processing=0s", "late-processing=10001ms"})
+    @ValueSource(strings = {"slow-answer=0s", "slow-answer=11s", "late-processing=0s", "late-processing=5001ms"})
     void doesNotStartWithAnImpossibleValue(String property) {
         application
                 .withPropertyValues("provider-simulator." + property)

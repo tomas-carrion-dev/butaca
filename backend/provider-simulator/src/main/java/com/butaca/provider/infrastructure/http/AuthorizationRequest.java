@@ -14,7 +14,7 @@ record AuthorizationRequest(
         @NotNull @Pattern(regexp = "[A-Z]{3}") String currency,
         @NotNull String paymentToken) {
 
-    private static final String PRINTABLE = "[!-~]{1,100}";
+    static final String PRINTABLE = "[!-~]{1,100}";
 
     /** A rule of its own, because an error of the field would carry the token to the log. */
     @AssertTrue boolean isPaymentTokenReadable() {
