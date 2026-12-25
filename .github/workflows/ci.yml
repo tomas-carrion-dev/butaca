@@ -233,7 +233,13 @@ jobs:
         env:
           RESULTS: ${{ steps.analyze.outputs.sarif-output }}
         run: |
-          findings=$(jq -r '.runs[].results[] | "\(.ruleId): \(.message.text) (\(
+          # One exception, for this rule in this file. The API uses no cookies and no session, only a
+          # token that the page adds to each request. Remove it if the API ever accepts cookies
+          findings=$(jq -r '.runs[].results[] | select((
+              .ruleId == "java/spring-disabled-csrf-protection" and
+              .locations[0].physicalLocation.artifactLocation.uri ==
+                "backend/core/src/main/java/com/butaca/core/SecurityConfiguration.java"
+            ) | not) | "\(.ruleId): \(.message.text) (\(
             .locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"))"' \
             "$RESULTS"/*.sarif)
           if [ -n "$findings" ]; then
