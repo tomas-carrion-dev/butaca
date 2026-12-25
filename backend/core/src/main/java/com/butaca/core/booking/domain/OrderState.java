@@ -17,7 +17,8 @@ import java.util.List;
  * Where an order is in its process. The diagram is in {@code docs/architecture/flows.md}.
  *
  * <p>Each state names the messages it ignores instead of using a {@code default} branch, so a new
- * message does not compile until every state that waits for something decides what to do with it.
+ * message does not compile until they all decide what to do with it. Only a cancelled or a refunded
+ * order ignores everything, because nothing can happen to it any more.
  */
 public sealed interface OrderState {
 
@@ -85,11 +86,23 @@ public sealed interface OrderState {
         }
     }
 
+    /** The buyer has the tickets. Nothing changes it yet, but cancelling the show will. */
     record Completed() implements OrderState {
 
         @Override
         public OrderTransition on(OrderMessage message) {
-            return new Ignored();
+            return switch (message) {
+                case PAYMENT_AUTHORIZED,
+                        PAYMENT_DECLINED,
+                        PAYMENT_UNAVAILABLE,
+                        PAYMENT_CAPTURED,
+                        PAYMENT_CAPTURE_FAILED,
+                        PAYMENT_VOIDED,
+                        PAYMENT_REFUNDED,
+                        TICKETS_ISSUED,
+                        TICKET_ISSUE_FAILED,
+                        DEADLINE_PASSED -> new Ignored();
+            };
         }
     }
 
