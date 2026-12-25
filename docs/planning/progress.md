@@ -39,6 +39,7 @@ Newest first.
 - **Learned:**
   - Spring names a bean after its class without the package. Booking already had a `ChangeSalesPolicy`, so the use case of Catalog is `SetSalesPolicy`.
   - PostgreSQL keeps microseconds and Java nanoseconds. Dates are cut when they arrive. Otherwise the same policy sent twice looked like a change.
+  - An SQL update of a row that Hibernate has in memory leaves the old values there, and the next change writes them back. The review found it: a show published and changed in one transaction became a draft again.
   - The date pipe of Angular leaves out the minutes of a zone, and India is at GMT+5:30. The website asks the browser instead.
 - **Known limit:** a search of one or two letters cannot use the index of the text. With 200,000 shows, one without results read the whole table in 26 ms.
 - **Next:** S1-18 adds the purchase.
