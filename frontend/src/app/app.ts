@@ -1,21 +1,31 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Session } from './core/auth/session';
+import { Button } from './shared/button/button';
+import { Message } from './shared/message/message';
 
 @Component({
   selector: 'butaca-root',
-  imports: [RouterOutlet],
+  imports: [Button, Message, RouterLink, RouterOutlet],
+  styleUrl: './app.css',
   template: `
     <header>
+      <a class="home" routerLink="/">Butaca</a>
       @switch (session.status()) {
         @case ('anonymous') {
-          <button type="button" (click)="logIn()">Log in</button>
+          <button type="button" butacaButton variant="quiet" (click)="logIn()">Log in</button>
         }
         @case ('signed-in') {
-          <span>{{ session.name() }}</span>
-          <button type="button" (click)="session.logOut()">Log out</button>
+          <div class="account">
+            <span>{{ session.name() }}</span>
+            <button type="button" butacaButton variant="quiet" (click)="session.logOut()">
+              Log out
+            </button>
+          </div>
           @if (session.logoutFailed()) {
-            <p role="alert">We could not log you out. Try again in a moment.</p>
+            <butaca-message kind="error">
+              We could not log you out. Try again in a moment.
+            </butaca-message>
           }
         }
       }
