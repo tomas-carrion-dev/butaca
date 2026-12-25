@@ -19,6 +19,9 @@ import org.springframework.stereotype.Component;
  * <p>All the allowances go first and then all the sections, each group in the order of its ids. Two
  * transactions that lock the same rows in a different order wait for each other, and PostgreSQL ends
  * one of them with a deadlock error.
+ *
+ * <p>The seats go last and need no order. Only the transaction that ended their hold returns them, and
+ * a buyer who is locking free seats waits for nobody after that.
  */
 @Component
 class ReturnPlaces {
@@ -44,11 +47,19 @@ class ReturnPlaces {
                         () -> new TreeMap<>(BY_BUYER_AND_SHOW),
                         summingInt(HeldPlaces::quantity)));
         var placesBySection = ended.stream()
+                .filter(places -> !places.numbered())
                 .collect(groupingBy(
                         HeldPlaces::section,
                         () -> new TreeMap<>(comparing(SectionId::value)),
                         summingInt(HeldPlaces::quantity)));
         ticketsByBuyer.forEach((key, tickets) -> allowances.giveBack(key.buyer(), key.show(), tickets));
         placesBySection.forEach(inventory::giveBack);
+        var holdsWithSeats = ended.stream()
+                .filter(HeldPlaces::numbered)
+                .map(HeldPlaces::hold)
+                .toList();
+        if (!holdsWithSeats.isEmpty()) {
+            inventory.giveBackSeats(holdsWithSeats);
+        }
     }
 }

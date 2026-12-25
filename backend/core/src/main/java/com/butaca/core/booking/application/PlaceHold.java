@@ -7,7 +7,6 @@ import com.butaca.core.booking.application.PlaceHoldResult.Placed;
 import com.butaca.core.booking.application.PlaceHoldResult.QuantityInNumberedSection;
 import com.butaca.core.booking.application.PlaceHoldResult.SalesClosed;
 import com.butaca.core.booking.application.PlaceHoldResult.SeatsInGeneralAdmission;
-import com.butaca.core.booking.application.PlaceHoldResult.SeatsNotSupported;
 import com.butaca.core.booking.application.PlaceHoldResult.UnknownSection;
 import com.butaca.core.booking.domain.RequestedPlaces;
 import com.butaca.core.booking.domain.RequestedPlaces.Quantity;
@@ -69,18 +68,18 @@ public class PlaceHold {
     private PlaceHoldResult holdIn(SectionReading reading, Request request) {
         boolean numbered = reading.section().numbered();
         return switch (request.places()) {
-            case Seats _ -> numbered ? new SeatsNotSupported() : new SeatsInGeneralAdmission();
-            case Quantity(int quantity) ->
-                numbered ? new QuantityInNumberedSection() : holdIfOnSale(reading, request, quantity);
+            case Seats _ when !numbered -> new SeatsInGeneralAdmission();
+            case Quantity _ when numbered -> new QuantityInNumberedSection();
+            case Seats _, Quantity _ -> holdIfOnSale(reading, request);
         };
     }
 
-    private PlaceHoldResult holdIfOnSale(SectionReading reading, Request request, int quantity) {
+    private PlaceHoldResult holdIfOnSale(SectionReading reading, Request request) {
         var window = reading.section().salesWindow();
         return switch (window.stateAt(reading.readAt())) {
             case NOT_OPEN_YET -> new NotOnSaleYet(window.salesOpenAt());
             case CLOSED -> new SalesClosed();
-            case OPEN -> reservePlaces.reserve(reading.section(), request, quantity);
+            case OPEN -> reservePlaces.reserve(reading.section(), request);
         };
     }
 }

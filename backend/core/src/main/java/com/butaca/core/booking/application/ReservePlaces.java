@@ -1,14 +1,23 @@
 package com.butaca.core.booking.application;
 
+import com.butaca.core.booking.application.Inventory.SeatSelection.Held;
+import com.butaca.core.booking.application.Inventory.SeatSelection.NotInSection;
+import com.butaca.core.booking.application.Inventory.SeatSelection.Taken;
 import com.butaca.core.booking.application.PlaceHoldResult.NotEnoughStock;
 import com.butaca.core.booking.application.PlaceHoldResult.Placed;
 import com.butaca.core.booking.application.PlaceHoldResult.PurchaseLimitExceeded;
 import com.butaca.core.booking.application.PlaceHoldResult.RequestInProgress;
+import com.butaca.core.booking.application.PlaceHoldResult.SeatsUnavailable;
+import com.butaca.core.booking.application.PlaceHoldResult.UnknownSeats;
 import com.butaca.core.booking.application.SeatHolds.Insertion.Inserted;
 import com.butaca.core.booking.application.SeatHolds.Insertion.KeyInProgress;
 import com.butaca.core.booking.application.SeatHolds.Insertion.KeyTaken;
 import com.butaca.core.booking.application.SeatHolds.NewHold;
+import com.butaca.core.booking.domain.RequestedPlaces.Quantity;
+import com.butaca.core.booking.domain.RequestedPlaces.Seats;
 import com.butaca.core.booking.domain.SellableSection;
+import com.butaca.shared.SeatId;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,13 +39,13 @@ class ReservePlaces {
         this.properties = properties;
     }
 
-    PlaceHoldResult reserve(SellableSection section, PlaceHold.Request request, int quantity) {
+    PlaceHoldResult reserve(SellableSection section, PlaceHold.Request request) {
         var hold = new NewHold(
                 request.buyer(),
                 request.idempotencyKey(),
                 request.show(),
                 section,
-                quantity,
+                request.places().quantity(),
                 properties.holdDuration());
         return switch (holds.insert(hold)) {
             case Inserted(HoldReading reading) -> take(reading, request);
@@ -54,7 +63,20 @@ class ReservePlaces {
             return new PurchaseLimitExceeded(
                     allowances.find(request.buyer(), hold.showId()).orElseThrow());
         }
-        // Last, because every buyer of the section waits for this row until the transaction ends
-        return inventory.hold(hold.sectionId(), hold.quantity()) ? new Placed(reading) : new NotEnoughStock();
+        // Last, because every buyer of a general admission section waits for its row until the transaction ends
+        return switch (request.places()) {
+            case Quantity(int quantity) ->
+                inventory.hold(hold.sectionId(), quantity) ? new Placed(reading) : new NotEnoughStock();
+            case Seats(Set<SeatId> seats) -> takeSeats(reading, seats);
+        };
+    }
+
+    private PlaceHoldResult takeSeats(HoldReading reading, Set<SeatId> requested) {
+        var hold = reading.hold();
+        return switch (inventory.holdSeats(hold.id(), hold.sectionId(), requested)) {
+            case Held(var seats) -> new Placed(reading.withSeats(seats));
+            case NotInSection() -> new UnknownSeats();
+            case Taken(var seats) -> new SeatsUnavailable(seats);
+        };
     }
 }

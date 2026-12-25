@@ -47,7 +47,8 @@ class JdbcSeatHolds implements SeatHolds {
                 .param("buyer", buyer.value())
                 .param("key", idempotencyKey)
                 .query(JdbcSeatHolds::holdReading)
-                .optional();
+                .optional()
+                .map(this::withSeats);
     }
 
     @Override
@@ -56,7 +57,21 @@ class JdbcSeatHolds implements SeatHolds {
                 .param("id", id.value())
                 .param("buyer", buyer.value())
                 .query(JdbcSeatHolds::holdReading)
-                .optional();
+                .optional()
+                .map(this::withSeats);
+    }
+
+    /** They stay after the hold ends, so this also works for an expired or released one. */
+    private HoldReading withSeats(HoldReading reading) {
+        return reading.withSeats(jdbc.sql("""
+                        SELECT s.id, s.row_label, s.number
+                        FROM booking.held_seat h
+                        JOIN booking.seat s ON s.id = h.seat_id
+                        WHERE h.hold_id = :hold
+                        """)
+                .param("hold", reading.hold().id().value())
+                .query(SeatRows::seat)
+                .list());
     }
 
     /** With the same key in another open transaction, PostgreSQL waits here until that one ends. */
@@ -103,7 +118,7 @@ class JdbcSeatHolds implements SeatHolds {
                         SET status = CASE WHEN h.expires_at <= now() THEN 'EXPIRED' ELSE 'RELEASED' END
                         FROM booking.section s
                         WHERE h.id = :id AND h.buyer_id = :buyer AND h.status = 'ACTIVE' AND s.id = h.section_id
-                        RETURNING h.buyer_id, s.show_id, h.section_id, h.quantity
+                        RETURNING h.id, h.buyer_id, s.show_id, h.section_id, s.numbered, h.quantity
                         """)
                 .param("id", id.value())
                 .param("buyer", buyer.value())
@@ -126,7 +141,7 @@ class JdbcSeatHolds implements SeatHolds {
                         UPDATE booking.seat_hold h SET status = 'EXPIRED'
                         FROM expired, booking.section s
                         WHERE h.id = expired.id AND s.id = h.section_id
-                        RETURNING h.buyer_id, s.show_id, h.section_id, h.quantity
+                        RETURNING h.id, h.buyer_id, s.show_id, h.section_id, s.numbered, h.quantity
                         """)
                 .param("limit", limit)
                 .query(JdbcSeatHolds::heldPlaces)
@@ -135,9 +150,11 @@ class JdbcSeatHolds implements SeatHolds {
 
     private static HeldPlaces heldPlaces(ResultSet row, int rowNumber) throws SQLException {
         return new HeldPlaces(
+                new HoldId(row.getObject("id", UUID.class)),
                 new BuyerId(row.getObject("buyer_id", UUID.class)),
                 new ShowId(row.getObject("show_id", UUID.class)),
                 new SectionId(row.getObject("section_id", UUID.class)),
+                row.getBoolean("numbered"),
                 row.getInt("quantity"));
     }
 
@@ -146,6 +163,7 @@ class JdbcSeatHolds implements SeatHolds {
                 new HoldId(row.getObject("id", UUID.class)),
                 new ShowId(row.getObject("show_id", UUID.class)),
                 new SectionId(row.getObject("section_id", UUID.class)),
+                List.of(),
                 row.getInt("quantity"),
                 new Money(row.getLong("unit_price_minor_units"), Currency.getInstance(row.getString("currency"))),
                 HoldStatus.valueOf(row.getString("status")),

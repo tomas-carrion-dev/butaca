@@ -1,6 +1,8 @@
 package com.butaca.core.booking.infrastructure.http;
 
 import static com.butaca.core.booking.BookingScenario.request;
+import static com.butaca.core.booking.BookingScenario.requestSeats;
+import static com.butaca.core.booking.BookingScenario.seatsOf;
 import static com.butaca.core.booking.ShowBuilder.aShow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,7 +14,9 @@ import ch.qos.logback.core.read.ListAppender;
 import com.butaca.core.OpenApiSnapshot;
 import com.butaca.core.booking.BookingScenario;
 import com.butaca.core.booking.BookingTest;
+import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -75,6 +79,40 @@ class AvailabilityApiTest {
         var show = scenario.create(builder);
 
         assertThat(queriesOf(() -> availability(show.id()))).isEqualTo(1);
+    }
+
+    @Test
+    void needsOneQueryForThousandsOfSeats() throws Exception {
+        var show = scenario.create(aShow().numbered(5_000).generalAdmission(100));
+        var numbered = show.sections().getFirst();
+        var taken = seatsOf(numbered).subList(0, 60);
+        scenario.hold(requestSeats(show, taken));
+        scenario.sell(show.sections().getLast().id(), 40);
+
+        assertThat(queriesOf(() -> availability(show.id()))).isEqualTo(1);
+
+        var body = JsonMapper.shared().readTree(availability(show.id()).getContentAsString());
+        snapshot.assertDescribes("ShowAvailability", body);
+        assertThat(availableBySection(body))
+                .isEqualTo(Map.of(
+                        numbered.id().value().toString(), 4_940,
+                        show.sections().getLast().id().value().toString(), 60));
+        assertThat(unavailableSeats(body, numbered.id()))
+                .containsExactlyInAnyOrderElementsOf(
+                        taken.stream().map(seat -> seat.value().toString()).toList());
+        assertThat(unavailableSeats(body, show.sections().getLast().id())).isEmpty();
+    }
+
+    private static List<String> unavailableSeats(JsonNode body, SectionId section) {
+        return body.at("/sections")
+                .valueStream()
+                .filter(candidate -> candidate
+                        .path("sectionId")
+                        .asString()
+                        .equals(section.value().toString()))
+                .flatMap(candidate -> candidate.path("unavailableSeatIds").valueStream())
+                .map(JsonNode::asString)
+                .toList();
     }
 
     private interface Request {

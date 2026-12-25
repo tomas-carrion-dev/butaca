@@ -5,7 +5,7 @@ import com.butaca.shared.ShowId;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** Says how many places each section of a show has left. */
+/** Says how many places each section of a show has left, and which seats are taken. */
 @Service
 public class FindAvailability {
 
