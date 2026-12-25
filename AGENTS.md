@@ -56,6 +56,7 @@ Frontend, from `frontend/`. Requires Node.js 24.15 or later in the 24 line.
 | `npm run api:types` | Generates the API types again after a change of the OpenAPI snapshot |
 | `npm run api:check` | Fails if the API types do not match the snapshot. `npm run lint` runs it first |
 | `npm start` | Development server at `http://localhost:4200` |
+| `node tools/sample-api.mjs` | Fictional shows for the website, instead of `core` and on its port, until S1-07. The searches `slow` and `error` show those states |
 
 Local hooks, from the root. They need [Gitleaks](https://github.com/gitleaks/gitleaks#installing) and are enabled once per clone.
 
