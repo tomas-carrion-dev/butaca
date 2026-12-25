@@ -87,7 +87,8 @@ flowchart LR
 - **Keycloak keeps nothing.** The realm file is the only source. The identifiers of the accounts are fixed there, so the data of a buyer still belongs to them after a restart.
 - **Changes to the realm** apply when the container is created again: `docker compose -f infra/compose.yaml up -d --wait --force-recreate keycloak`. Changes made in the console are lost.
 - **Development mode.** Keycloak runs with `start-dev` and without TLS. This environment is not meant to be published: every port listens only on this computer.
-- **Images.** [`backend/Dockerfile`](../backend/Dockerfile) makes the two of Java and [`nginx/Dockerfile`](nginx/Dockerfile) the one of the website. They do not run as root and their file system is read-only, except the folders in memory. The ones of Java have no shell. A change in a class only changes the last layer.
+- **Images.** [`backend/Dockerfile`](../backend/Dockerfile) makes the two of Java and [`nginx/Dockerfile`](nginx/Dockerfile) the one of the website. They do not run as root and their file system is read-only, except the folders in memory. A change in a class only changes the last layer.
+- **BusyBox in the Java images.** It is there only for the health check, as `wget`. Whoever already runs code inside the container can also use it as a shell. The scan does not see it, so its version is checked by hand when its digest changes.
 - **One image for any address.** Nginx receives the ones of the API and of Keycloak when it starts, and writes the public one of Keycloak in the page. It also adds the [content policy](../docs/adr/0008-browser-authentication.md).
 - **Logs.** The Java containers write one JSON object per line. Each request has a `correlationId`, which is also in its answer, as `X-Correlation-Id`, in its messages and in the logs of whoever receives them.
 - **Vulnerabilities.** CI scans the images with [`scan-image.sh`](scan-image.sh) and fails with a critical one that has a fix.

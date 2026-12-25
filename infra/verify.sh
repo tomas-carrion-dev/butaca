@@ -212,7 +212,7 @@ own_containers_are_not_root() {
     case $user in '' | root* | 0*) return 1 ;; esac
   done
 }
-can_write() { # service, file, address. The images of Java have no shell, so wget is what writes
+can_write() { # service, file, address. The three images have wget, so it is what writes
   compose exec -T "$1" /usr/bin/wget -q -O "$2" "$3" 2> /dev/null
 }
 own_containers_write_only_in_memory() {

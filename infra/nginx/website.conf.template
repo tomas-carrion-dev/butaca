@@ -1,7 +1,8 @@
 # When the container starts, each BUTACA_ variable is replaced with its value. See ADR 0008 for the policy.
 
-# Docker's DNS. A recreated container changes its address
-resolver 127.0.0.11 valid=5s;
+# The DNS of the container, which the image reads from /etc/resolv.conf. A recreated container changes
+# its address
+resolver ${NGINX_LOCAL_RESOLVERS} valid=5s;
 
 upstream api {
     zone api 64k;

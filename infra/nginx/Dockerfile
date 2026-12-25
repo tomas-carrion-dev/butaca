@@ -17,6 +17,8 @@ COPY infra/nginx/website.conf.template /etc/nginx/templates/website.conf.templat
 RUN rm -r /etc/nginx/conf.d/* /usr/share/nginx/html/*
 COPY --from=website /sources/dist/butaca-web/browser/ /usr/share/nginx/html/
 # Any other variable stays as it is, because Nginx has its own with the same syntax
-ENV NGINX_ENVSUBST_FILTER=^BUTACA_
+ENV NGINX_ENVSUBST_FILTER="^(BUTACA_|NGINX_LOCAL_RESOLVERS$)"
+# The image gives the DNS of the container in NGINX_LOCAL_RESOLVERS
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 USER nginx
 EXPOSE 8080
