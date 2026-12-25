@@ -32,6 +32,8 @@ Newest first.
 
 ### 2026-12-24. S1-16, visual direction
 
+[PR #16](https://github.com/tomas-carrion-dev/butaca/pull/16)
+
 - **Done:** the maintainer chose the "Ticket" direction, with another page background and the seat shape of the other proposal. It is in [`design.md`](../product/design.md), as tokens, two self-hosted fonts and six components: button, field, message, dialog, ticket card and seat.
 - **Evidence:** `npm run verify` passes. A test calculates the contrast of every allowed pair, and another one rejects raw values in the shared components; both failed with a wrong value. The components were checked in Chrome at 360 and 1280 px, with the keyboard and with axe.
 - **Known limit:** jsdom has no modal dialogs, so the focus and the Escape key were checked in Chrome with a script that is not in the repository. S1-24 can automate it.
