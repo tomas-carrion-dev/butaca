@@ -8,7 +8,8 @@ class BookingProblemException extends RuntimeException {
     private final BookingProblem problem;
 
     BookingProblemException(BookingProblem problem) {
-        super(problem.toString());
+        // Without a stack trace: it is an expected answer, and nobody reads where it comes from
+        super(problem.toString(), null, false, false);
         this.problem = problem;
     }
 
