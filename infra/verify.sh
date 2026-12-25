@@ -83,6 +83,12 @@ website_needs_pkce() {
 website_rejects_direct_passwords() {
   [[ $(log_in butaca buyer "$(password keycloak demo)" butaca-web) == *'"error":"unauthorized_client"'* ]]
 }
+website_returns_to_exact_addresses() {
+  local client
+  client=$(admin_api 'clients?clientId=butaca-web')
+  # The first part proves that there was an answer
+  [[ $client == *'"http://localhost:4200/signed-in"'* && $client != *'*'* ]]
+}
 redirect_keeps_port() {
   [ "$(http "$auth" --output /dev/null --write-out '%{redirect_url}')" = "$auth/" ]
 }
@@ -124,6 +130,7 @@ check 'a wrong password is rejected' wrong_password_fails
 check 'the website can start a login' website_logs_in_with_pkce
 check 'the website cannot log in without PKCE' website_needs_pkce
 check 'the website cannot send a password directly' website_rejects_direct_passwords
+check 'the website returns only to exact addresses' website_returns_to_exact_addresses
 check 'the realm file has no secret' no_secret_in_realm
 
 passwords=$(all_passwords)
