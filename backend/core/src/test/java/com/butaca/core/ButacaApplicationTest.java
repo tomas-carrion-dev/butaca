@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringApplicationRunListener;
 import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
@@ -30,6 +31,9 @@ class ButacaApplicationTest {
             assertThat(TimeZone.getDefault().getID()).isEqualTo("UTC");
         } finally {
             TimeZone.setDefault(before);
+            // Spring silences the logs until a start ends, and this one never does. Without this, a later
+            // test that reads the logs finds nothing
+            LoggingSystem.get(getClass().getClassLoader()).cleanUp();
         }
     }
 
