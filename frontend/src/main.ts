@@ -9,4 +9,5 @@ const start =
     ? createUserManager().signinSilentCallback()
     : bootstrapApplication(App, appConfig);
 
-start.catch((err) => console.error(err));
+// Only the message: the error of a login can carry its code
+start.catch((err: unknown) => console.error(err instanceof Error ? err.message : 'Unknown error'));

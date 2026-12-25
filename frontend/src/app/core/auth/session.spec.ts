@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorResponse, User, UserManager } from 'oidc-client-ts';
+import type { MockInstance } from 'vitest';
 import { Session } from './session';
 import { USER_MANAGER } from './user-manager';
 
@@ -26,7 +27,7 @@ function userWith(changes: Partial<User> = {}): User {
 describe('Session', () => {
   let session: Session;
   let users: UserManager;
-  const errors = vi.spyOn(console, 'error');
+  let errors: MockInstance<typeof console.error>;
 
   /** As the library does when it receives a token. */
   async function load(user: User): Promise<User> {
@@ -36,12 +37,15 @@ describe('Session', () => {
   }
 
   beforeEach(() => {
-    errors.mockReset();
+    errors = vi.spyOn(console, 'error').mockReturnValue();
     session = TestBed.inject(Session);
     users = TestBed.inject(USER_MANAGER);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    // Without a user, the library stops its timers
+    await users.removeUser();
     vi.useRealTimers();
     window.history.replaceState(null, '', '/');
     document.querySelectorAll('form').forEach((form) => form.remove());
@@ -108,14 +112,24 @@ describe('Session', () => {
     expect(await users.getUser()).toBeNull();
   });
 
-  it('becomes anonymous when the token expires', async () => {
+  /** The computer slept, so the warning before the expiry and the expiry arrive together. */
+  it('renews an expired token without passing through anonymous', async () => {
     vi.useFakeTimers();
     await load(userWith());
-    users.stopSilentRenew();
+    vi.spyOn(users, 'signinSilent').mockImplementation(async () => {
+      await new Promise((done) => setTimeout(done, 100));
+      expect((await users.getUser())?.id_token).toBe('id-secret');
+      return load(userWith());
+    });
 
-    await vi.advanceTimersByTimeAsync(310_000);
+    vi.setSystemTime(Date.now() + 600_000);
+    await vi.advanceTimersByTimeAsync(5_050);
+    expect(session.status()).toBe('signed-in');
+    expect(session.accessToken()).toBeUndefined();
 
-    expect(session.status()).toBe('anonymous');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(session.status()).toBe('signed-in');
+    expect(session.accessToken()).toBe('access-secret');
   });
 
   it('never gives an expired token', async () => {
@@ -196,13 +210,27 @@ describe('Session', () => {
     expect(session.status()).toBe('anonymous');
   });
 
-  it('stays logged in when Keycloak cannot be reached to log out', async () => {
-    vi.spyOn(users.metadataService, 'getEndSessionEndpoint').mockRejectedValue(new Error('down'));
+  it('stays logged in, without sending the token, when Keycloak gives no address', async () => {
+    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockReturnValue();
+    vi.spyOn(users.metadataService, 'getEndSessionEndpoint').mockResolvedValue(undefined);
     await load(userWith());
 
     await session.logOut();
 
+    expect(submit).not.toHaveBeenCalled();
     expect(session.status()).toBe('signed-in');
+    expect(session.logoutFailed()).toBe(true);
+  });
+
+  it('stays logged in when Keycloak cannot be reached to log out', async () => {
+    vi.spyOn(users.metadataService, 'getEndSessionEndpoint').mockRejectedValue(new Error('down'));
+    await load(userWith());
+    expect(session.logoutFailed()).toBe(false);
+
+    await session.logOut();
+
+    expect(session.status()).toBe('signed-in');
+    expect(session.logoutFailed()).toBe(true);
     expect(errors).toHaveBeenCalledWith('The logout could not finish', 'down');
   });
 });

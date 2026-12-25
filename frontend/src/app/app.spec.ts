@@ -12,6 +12,7 @@ describe('App', () => {
     status: signal<SessionStatus>('resolving'),
     name: signal('Bruna Buyer'),
     recover: vi.fn(() => new Promise<void>(() => undefined)),
+    logoutFailed: signal(false),
     logIn: vi.fn(),
     logOut: vi.fn(),
   };
@@ -57,6 +58,11 @@ describe('App', () => {
     screen.getByRole('button', { name: 'Log out' }).click();
 
     expect(session.logOut).toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    session.logoutFailed.set(true);
+
+    expect((await screen.findByRole('alert')).textContent).toContain('could not log you out');
   });
 
   it('looks for the session at the start, and nobody waits for it', async () => {

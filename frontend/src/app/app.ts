@@ -14,6 +14,9 @@ import { Session } from './core/auth/session';
         @case ('signed-in') {
           <span>{{ session.name() }}</span>
           <button type="button" (click)="session.logOut()">Log out</button>
+          @if (session.logoutFailed()) {
+            <p role="alert">We could not log you out. Try again in a moment.</p>
+          }
         }
       }
     </header>

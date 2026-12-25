@@ -14,6 +14,7 @@ export class Session {
 
   /** Undefined until we know whether there is a session. */
   private readonly user = signal<User | null | undefined>(undefined);
+  private readonly logoutError = signal(false);
   private markResolved!: () => void;
 
   /** Ends when the status stops being `resolving`. */
@@ -28,16 +29,19 @@ export class Session {
   });
   readonly name = computed(() => this.user()?.profile.name ?? '');
   readonly roles = computed(() => rolesOf(this.user()));
+  readonly logoutFailed = this.logoutError.asReadonly();
 
   constructor() {
     const { events } = this.users;
     events.addUserLoaded((user) => this.resolveAs(user));
     events.addUserUnloaded(() => this.resolveAs(null));
     events.addSilentRenewError(() => this.users.removeUser());
-    events.addAccessTokenExpired(() => this.users.removeUser());
   }
 
-  /** An expired token is left out: the API rejects it even in a public request. */
+  /**
+   * An expired token is left out: the API rejects it even in a public request. The session goes on,
+   * because the renewal may be on its way. If it fails, the person becomes anonymous.
+   */
   accessToken(): string | undefined {
     const user = this.user();
     return user && !user.expired ? user.access_token : undefined;
@@ -85,15 +89,20 @@ export class Session {
 
   async logOut(): Promise<void> {
     const idToken = this.user()?.id_token;
+    this.logoutError.set(false);
     try {
       const address = await this.users.metadataService.getEndSessionEndpoint();
+      if (!address || !idToken) {
+        throw new Error('Keycloak gave no address or no ID token');
+      }
       await this.users.removeUser();
-      leaveWith(address ?? '', {
-        id_token_hint: idToken ?? '',
+      leaveWith(address, {
+        id_token_hint: idToken,
         post_logout_redirect_uri: this.users.settings.post_logout_redirect_uri ?? '',
       });
     } catch (error) {
       report('The logout could not finish', error);
+      this.logoutError.set(true);
     }
   }
 
