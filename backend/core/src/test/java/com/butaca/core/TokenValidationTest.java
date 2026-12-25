@@ -23,10 +23,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -129,6 +131,30 @@ class TokenValidationTest {
         }
     }
 
+    /** The requests that need the keys wait in line, so a long limit would add up. */
+    @Test
+    void doesNotWaitLongForTheKeys() throws Exception {
+        var answered = new CountDownLatch(1);
+        ISSUER.removeContext(KEYS_PATH);
+        ISSUER.createContext(KEYS_PATH, exchange -> {
+            try (exchange) {
+                answered.await();
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            var withAnUnknownKey = signed(
+                    claims -> claims, new RSAKeyGenerator(2048).keyID("slow").generate());
+
+            assertProblem(500, ordersWith(withAnUnknownKey));
+        } finally {
+            answered.countDown();
+            ISSUER.removeContext(KEYS_PATH);
+            publishTheKeys(ISSUER);
+        }
+    }
+
     private void assertRejected(String token) throws Exception {
         var response = ordersWith(token);
 
@@ -151,7 +177,8 @@ class TokenValidationTest {
     }
 
     private HttpResponse<String> send(String path, String authorization) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .timeout(Duration.ofSeconds(10));
         if (!authorization.isEmpty()) {
             request.header("Authorization", authorization);
         }
