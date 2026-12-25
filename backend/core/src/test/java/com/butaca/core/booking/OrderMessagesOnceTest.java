@@ -229,7 +229,8 @@ class OrderMessagesOnceTest {
                 .update();
 
         assertThatThrownBy(() -> applyOrderMessage.apply(received(OrderMessage.PAYMENT_DECLINED, order)))
-                .isInstanceOf(IllegalStateException.class)
+                // Spring wraps it, because it comes from a repository
+                .hasRootCauseInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("is not LOCKED");
 
         assertThat(orders.statusOf(order)).isEqualTo("AUTHORIZING");
