@@ -47,9 +47,6 @@ class PaymentsPropertiesTest {
     @ValueSource(
             strings = {
                 "provider-url=",
-                "provider-url=localhost:8092",
-                "provider-url=/provider",
-                "provider-url=ftp://localhost",
                 "connect-timeout=0s",
                 "read-timeout=0s",
                 "max-concurrent-calls=0",
@@ -63,6 +60,25 @@ class PaymentsPropertiesTest {
         application
                 .withPropertyValues("butaca.payments." + property)
                 .run(context -> assertThat(context).hasFailed());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"localhost:8092", "//localhost:8092", "/provider", "http:/provider", "ftp://localhost"})
+    void saysThatTheAddressOfTheProviderIsNotComplete(String address) {
+        application
+                .withPropertyValues("butaca.payments.provider-url=" + address)
+                .run(context -> assertThat(context)
+                        .getFailure()
+                        .rootCause()
+                        .hasMessageContaining("the address of the provider must be complete"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://provider.example", "HTTP://localhost:8092"})
+    void acceptsACompleteAddress(String address) {
+        application
+                .withPropertyValues("butaca.payments.provider-url=" + address)
+                .run(context -> assertThat(context).hasNotFailed());
     }
 
     @EnableConfigurationProperties(PaymentsProperties.class)

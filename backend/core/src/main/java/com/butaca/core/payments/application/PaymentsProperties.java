@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;
 import java.time.Duration;
-import java.util.Set;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -34,8 +33,11 @@ public record PaymentsProperties(
 
     /** Without a host or a scheme, such as "localhost:8092", every call would fail. */
     @AssertTrue(message = "the address of the provider must be complete, such as http://localhost:8092") boolean isProviderUrlComplete() {
-        return providerUrl == null
-                || (providerUrl.getHost() != null && Set.of("http", "https").contains(providerUrl.getScheme()));
+        if (providerUrl == null) {
+            return true;
+        }
+        var scheme = providerUrl.getScheme();
+        return providerUrl.getHost() != null && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
     }
 
     /** Since an attempt is saved, the time after which its call has ended or never started. */
