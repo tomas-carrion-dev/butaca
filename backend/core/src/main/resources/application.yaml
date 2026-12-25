@@ -49,12 +49,20 @@ spring:
     locale: en
     locale-resolver: fixed
 
+logging:
+  level:
+    # At DEBUG it writes the rejected values of a request, such as a payment token or a name. With a
+    # level of its own, turning on DEBUG for the rest of Spring does not change it
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO
+
 butaca:
   booking:
     hold-duration: 10m
     # How late an expired hold can return its places
     sweep-interval: 5s
     sweep-batch-size: 100
+    # How long an order waits for the authorization of its payment
+    order-deadline: 2m
   ticketing:
     # At least 32 bytes in Base64. Empty by default, and then the application does not start
     signing-key: ${BUTACA_TICKET_SIGNING_KEY:}
