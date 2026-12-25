@@ -20,6 +20,7 @@ import com.butaca.core.payments.domain.NextStep.Impossible;
 import com.butaca.core.payments.domain.NextStep.Repeated;
 import com.butaca.core.payments.domain.NextStep.Request;
 import com.butaca.core.payments.domain.NextStep.Wait;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -75,6 +76,15 @@ class PaymentStatusTest {
                 .isEqualTo(new Finish(CAPTURE_FAILED, PaymentResult.CAPTURE_FAILED));
         assertThat(VOIDING.after(Outcome.APPROVED)).isEqualTo(new Finish(VOIDED, PaymentResult.VOIDED));
         assertThat(REFUNDING.after(Outcome.APPROVED)).isEqualTo(new Finish(REFUNDED, PaymentResult.REFUNDED));
+    }
+
+    @Test
+    void nobodySaysThatTheMoneyWentBackWithoutAnApproval() {
+        for (Outcome outcome : List.of(Outcome.DECLINED, Outcome.NOT_PROCESSED)) {
+            assertThatIllegalStateException().isThrownBy(() -> VOIDING.after(outcome));
+            assertThatIllegalStateException().isThrownBy(() -> REFUNDING.after(outcome));
+        }
+        assertThatIllegalStateException().isThrownBy(() -> CAPTURING.after(Outcome.NOT_PROCESSED));
     }
 
     @ParameterizedTest

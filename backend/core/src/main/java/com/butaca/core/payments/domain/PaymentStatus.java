@@ -58,13 +58,27 @@ public enum PaymentStatus {
                         ? new Request(VOIDING, Operation.VOID)
                         : new Finish(VOIDED, PaymentResult.VOIDED);
             case CAPTURING ->
-                outcome == Outcome.APPROVED
-                        ? new Finish(CAPTURED, PaymentResult.CAPTURED)
-                        : new Finish(CAPTURE_FAILED, PaymentResult.CAPTURE_FAILED);
-            case VOIDING -> new Finish(VOIDED, PaymentResult.VOIDED);
-            case REFUNDING -> new Finish(REFUNDED, PaymentResult.REFUNDED);
+                switch (outcome) {
+                    case APPROVED -> new Finish(CAPTURED, PaymentResult.CAPTURED);
+                    case DECLINED -> new Finish(CAPTURE_FAILED, PaymentResult.CAPTURE_FAILED);
+                    case NOT_PROCESSED -> throw impossible(outcome);
+                };
+            case VOIDING -> onlyIfApproved(outcome, new Finish(VOIDED, PaymentResult.VOIDED));
+            case REFUNDING -> onlyIfApproved(outcome, new Finish(REFUNDED, PaymentResult.REFUNDED));
             case AUTHORIZED, DECLINED, UNAVAILABLE, CAPTURED, CAPTURE_FAILED, VOIDED, REFUNDED ->
-                throw new IllegalStateException("A payment in " + this + " waits for no answer");
+                throw impossible(outcome);
         };
+    }
+
+    /** Otherwise the attempt stays unresolved, and nobody says that the money went back. */
+    private NextStep onlyIfApproved(Outcome outcome, Finish finish) {
+        if (outcome != Outcome.APPROVED) {
+            throw impossible(outcome);
+        }
+        return finish;
+    }
+
+    private IllegalStateException impossible(Outcome outcome) {
+        return new IllegalStateException("A payment in " + this + " cannot end an attempt as " + outcome);
     }
 }
