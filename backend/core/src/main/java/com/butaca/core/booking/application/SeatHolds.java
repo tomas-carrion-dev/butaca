@@ -35,7 +35,7 @@ public interface SeatHolds {
             Duration duration) {}
 
     /** Places that a hold no longer needs. */
-    record HeldPlaces(SectionId section, int quantity) {}
+    record HeldPlaces(BuyerId buyer, ShowId show, SectionId section, int quantity) {}
 
     sealed interface Insertion {
 

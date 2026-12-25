@@ -38,10 +38,12 @@ class ExpiryJobTest {
 
         // Twice, because the job must keep running
         for (int quantity = 1; quantity <= 2; quantity++) {
-            scenario.endTimeOf(scenario.hold(request(show, quantity)));
+            var request = request(show, quantity);
+            scenario.endTimeOf(scenario.hold(request));
 
             await().atMost(Duration.ofSeconds(10))
                     .untilAsserted(() -> assertThat(scenario.held(section)).isZero());
+            assertThat(scenario.tickets(request.buyer(), show.id())).isZero();
         }
     }
 }

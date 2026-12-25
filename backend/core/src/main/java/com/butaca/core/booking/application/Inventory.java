@@ -1,6 +1,6 @@
 package com.butaca.core.booking.application;
 
-import com.butaca.core.booking.domain.SalesWindow;
+import com.butaca.core.booking.domain.SalesPolicy;
 import com.butaca.core.booking.domain.SellableSection;
 import com.butaca.shared.Money;
 import com.butaca.shared.SectionId;
@@ -26,7 +26,7 @@ public interface Inventory {
     /** Empty if the show is unknown. */
     List<AvailablePlaces> availability(ShowId show);
 
-    record ShowInventory(ShowId id, SalesWindow salesWindow, List<NewSection> sections) {
+    record ShowInventory(ShowId id, Instant startsAt, SalesPolicy salesPolicy, List<NewSection> sections) {
 
         public ShowInventory {
             sections = List.copyOf(sections);
