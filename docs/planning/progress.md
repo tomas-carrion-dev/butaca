@@ -39,7 +39,7 @@ Newest first.
 - **Learned:**
   - The time of a "not found" starts at the last moment when the request could leave, not when it was saved. So a call takes its turn before saving the attempt, and a saved request that is late is never sent.
   - An answer can arrive when the payment is already in its next operation. Without the condition of the state, a late answer to the capture ended the refund.
-  - Spring runs every fixed-delay job in one thread. A slow provider would have stopped the expiry of the holds, so the reconciliation runs at a fixed rate.
+  - Spring runs every fixed-delay job in one thread. A slow provider would have stopped the expiry of the holds, so the reconciliation runs at a fixed rate. Then Spring no longer waits for the run before, and the runs could pile up without limit: the review found it.
   - Inside the tests of `core`, the simulator finds JPA, which keeps a connection for each request without an answer. After eight of them it had none left. The tests turn that option off.
 - **Known limits:** the process can still stop between the last look at the clock and the call, for longer than the whole deadline. The funds would stay reserved, and it is logged as an error for a person. The local environment does not include the simulator until S1-22, so without it running every authorization ends as unavailable.
 - **Pending:** the guided code review by the maintainer.
