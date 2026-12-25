@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.assertj.core.api.ThrowingConsumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -115,10 +116,8 @@ class ForgedCredentialTest {
                     .collect(Collectors.joining()));
         }
 
-        for (String text : texts) {
-            assertThat(scan(text)).as("Seed " + seed).isInstanceOf(InvalidCredential.class);
-            assertInvalid(text);
-        }
+        ThrowingConsumer<String> isInvalid = this::assertInvalid;
+        assertThat(texts).as("Seed " + seed).allSatisfy(isInvalid);
     }
 
     private Object scan(String content) {
