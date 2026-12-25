@@ -11,6 +11,7 @@ import com.butaca.contracts.booking.CapturePayment;
 import com.butaca.contracts.booking.OrderConfirmed;
 import com.butaca.contracts.booking.RefundPayment;
 import com.butaca.contracts.booking.VoidPayment;
+import com.butaca.contracts.ticketing.TicketsIssued;
 import com.butaca.core.booking.application.ApplyOrderMessage;
 import com.butaca.core.booking.application.Orders.ReceivedMessage;
 import com.butaca.core.booking.domain.OrderMessage;
@@ -199,7 +200,7 @@ class OrderMessagesOnceTest {
     }
 
     private static ReceivedMessage received(OrderMessage type, OrderId order) {
-        return new ReceivedMessage(UUID.randomUUID(), order, type);
+        return new ReceivedMessage(UUID.randomUUID(), order, type, UUID.randomUUID());
     }
 
     /** With an exception, the message would be delivered again for ever. */
@@ -207,14 +208,19 @@ class OrderMessagesOnceTest {
     void aMessageOfAnUnknownOrderIsReportedAndForgotten(CapturedOutput output) {
         var order = new OrderId(UUID.randomUUID());
 
-        orders.answer(order, OrderMessage.TICKETS_ISSUED);
+        var message = (TicketsIssued) message(OrderMessage.TICKETS_ISSUED, order);
+        orders.publish(message);
+        orders.awaitDelivery(order);
 
         assertThat(output.getAll()
                         .lines()
                         .filter(line -> line.contains(order.value().toString())))
                 .singleElement()
                 .asString()
-                .contains("ERROR", "TICKETS_ISSUED");
+                .contains(
+                        "ERROR",
+                        "TICKETS_ISSUED",
+                        message.headers().correlationId().toString());
         assertThat(orders.historyOf(order)).isEmpty();
     }
 

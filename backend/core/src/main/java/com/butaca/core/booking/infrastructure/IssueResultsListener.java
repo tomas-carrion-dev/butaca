@@ -31,6 +31,6 @@ class IssueResultsListener {
     }
 
     private void apply(MessageHeaders headers, OrderId order, OrderMessage type) {
-        applyOrderMessage.apply(new ReceivedMessage(headers.messageId(), order, type));
+        applyOrderMessage.apply(new ReceivedMessage(headers.messageId(), order, type, headers.correlationId()));
     }
 }

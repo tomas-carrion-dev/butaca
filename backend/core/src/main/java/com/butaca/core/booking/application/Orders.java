@@ -66,8 +66,11 @@ public interface Orders {
         }
     }
 
-    /** @param id the same when the message is delivered again */
-    record ReceivedMessage(UUID id, OrderId order, OrderMessage type) {}
+    /**
+     * @param id the same when the message is delivered again
+     * @param correlationId only for the log. The order has its own
+     */
+    record ReceivedMessage(UUID id, OrderId order, OrderMessage type, UUID correlationId) {}
 
     sealed interface Insertion {
 

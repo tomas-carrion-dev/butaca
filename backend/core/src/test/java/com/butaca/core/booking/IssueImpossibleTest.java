@@ -54,7 +54,14 @@ class IssueImpossibleTest {
         assertThat(alertsOf(output, order.value().toString()))
                 .singleElement()
                 .asString()
-                .contains("ERROR", show.id().value().toString())
+                .contains(
+                        "ERROR",
+                        show.id().value().toString(),
+                        sent.of(order, AuthorizePayment.class)
+                                .getFirst()
+                                .headers()
+                                .correlationId()
+                                .toString())
                 .doesNotContain("Attendee");
 
         orders.answer(order, OrderMessage.PAYMENT_REFUNDED, OrderMessage.PAYMENT_REFUNDED);

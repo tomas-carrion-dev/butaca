@@ -35,9 +35,11 @@ class PerformOrderAction {
             case RETURN_SOLD_PLACES -> places.giveBackSold(order.hold());
             case RAISE_ALERT ->
                 LOG.error(
-                        "The tickets of order {} of show {} cannot be issued, so it is being refunded",
+                        "The tickets of order {} of show {} cannot be issued, so it is being refunded."
+                                + " Correlation id {}",
                         order.id().value(),
-                        order.show().value());
+                        order.show().value(),
+                        order.correlationId());
         }
     }
 

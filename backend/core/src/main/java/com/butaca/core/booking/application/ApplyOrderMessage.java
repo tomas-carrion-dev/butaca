@@ -31,14 +31,15 @@ public class ApplyOrderMessage {
         if (order.isEmpty()) {
             // Not an exception: the message would be delivered again and again, and never have an order
             LOG.error(
-                    "Message {} of type {} is for order {}, which does not exist",
+                    "Message {} of type {} is for order {}, which does not exist. Correlation id {}",
                     message.id(),
                     message.type(),
-                    message.order().value());
+                    message.order().value(),
+                    message.correlationId());
             return;
         }
         if (orders.saveMessage(message)) {
-            move(message);
+            move(order.get(), message);
         }
     }
 
@@ -46,15 +47,19 @@ public class ApplyOrderMessage {
      * Another message can move the order between the read and the change. Then this one is judged
      * again, with the new state. It ends, because an order never goes back to an earlier state.
      */
-    private void move(ReceivedMessage message) {
-        boolean decided = false;
-        while (!decided) {
-            var order = orders.findInProcess(message.order()).orElseThrow();
-            decided = switch (order.state().on(message.type())) {
-                case Ignored() -> true;
-                case Moved moved -> moveTo(moved, order, message);
-            };
+    private void move(OrderInProcess read, ReceivedMessage message) {
+        var order = read;
+        while (!decide(order, message)) {
+            order = orders.findInProcess(message.order()).orElseThrow();
         }
+    }
+
+    /** False if the order was no longer in the state that was read. */
+    private boolean decide(OrderInProcess order, ReceivedMessage message) {
+        return switch (order.state().on(message.type())) {
+            case Ignored() -> true;
+            case Moved moved -> moveTo(moved, order, message);
+        };
     }
 
     private boolean moveTo(Moved moved, OrderInProcess order, ReceivedMessage message) {
