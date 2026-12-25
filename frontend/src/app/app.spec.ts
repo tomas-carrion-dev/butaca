@@ -1,14 +1,71 @@
+import { ApplicationInitStatus, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { render, screen } from '@testing-library/angular';
 import { App } from './app';
+import { appConfig } from './app.config';
 import { routes } from './app.routes';
+import { Session, SessionStatus } from './core/auth/session';
 
 describe('App', () => {
-  it('loads the list of shows on the home route', async () => {
-    await render(App, { routes, initialRoute: '' });
+  const session = {
+    status: signal<SessionStatus>('resolving'),
+    name: signal('Bruna Buyer'),
+    recover: vi.fn(() => new Promise<void>(() => undefined)),
+    logIn: vi.fn(),
+    logOut: vi.fn(),
+  };
+
+  async function open(initialRoute: string, status: SessionStatus): Promise<void> {
+    session.status.set(status);
+    await render(App, {
+      routes,
+      initialRoute,
+      providers: [{ provide: Session, useValue: session }],
+    });
+  }
+
+  it('loads the list of shows without waiting for the session', async () => {
+    await open('', 'resolving');
 
     expect(await screen.findByRole('heading', { name: 'Shows' })).toBeTruthy();
     expect(TestBed.inject(Title).getTitle()).toBe('Shows | Butaca');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('lets a visitor log in and return to the same page', async () => {
+    await open('forbidden', 'anonymous');
+
+    screen.getByRole('button', { name: 'Log in' }).click();
+
+    expect(session.logIn).toHaveBeenLastCalledWith('/forbidden');
+  });
+
+  it('does not return to the page of a failed login', async () => {
+    await open('login-failed', 'anonymous');
+    expect(screen.getByRole('heading', { name: 'We could not log you in' })).toBeTruthy();
+
+    screen.getByRole('button', { name: 'Log in' }).click();
+
+    expect(session.logIn).toHaveBeenLastCalledWith('/');
+  });
+
+  it('shows who is logged in and lets them log out', async () => {
+    await open('', 'signed-in');
+    expect(screen.getByText('Bruna Buyer')).toBeTruthy();
+
+    screen.getByRole('button', { name: 'Log out' }).click();
+
+    expect(session.logOut).toHaveBeenCalled();
+  });
+
+  it('looks for the session at the start, and nobody waits for it', async () => {
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, { provide: Session, useValue: session }],
+    });
+
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+
+    expect(session.recover).toHaveBeenCalledOnce();
   });
 });
