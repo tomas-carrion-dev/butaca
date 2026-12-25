@@ -28,9 +28,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcOrders implements Orders {
 
-    private static final String SELECT_ORDER = """
+    private static final String ORDER_COLUMNS = """
             SELECT o.id, s.show_id, w.title, w.starts_at, s.name AS section_name, h.quantity,
-                   h.unit_price_minor_units, h.currency, o.status, o.failure_reason, o.created_at, o.request_hash
+                   h.unit_price_minor_units, h.currency, o.status, o.failure_reason, o.created_at
+            """;
+
+    private static final String FROM_ORDER = """
             FROM booking.order_process o
             JOIN booking.seat_hold h ON h.id = o.hold_id
             JOIN booking.section s ON s.id = h.section_id
@@ -47,7 +50,8 @@ class JdbcOrders implements Orders {
 
     @Override
     public Optional<EarlierOrder> findByKey(BuyerId buyer, UUID idempotencyKey) {
-        return jdbc.sql(SELECT_ORDER + "WHERE o.buyer_id = :buyer AND o.idempotency_key = :key")
+        return jdbc.sql(ORDER_COLUMNS + ", o.request_hash\n" + FROM_ORDER
+                        + "WHERE o.buyer_id = :buyer AND o.idempotency_key = :key")
                 .param("buyer", buyer.value())
                 .param("key", idempotencyKey)
                 .query((row, number) -> new EarlierOrder(orderReading(row, number), row.getString("request_hash")))
@@ -56,7 +60,7 @@ class JdbcOrders implements Orders {
 
     @Override
     public Optional<OrderReading> find(OrderId id, BuyerId buyer) {
-        return jdbc.sql(SELECT_ORDER + "WHERE o.id = :id AND o.buyer_id = :buyer")
+        return jdbc.sql(ORDER_COLUMNS + FROM_ORDER + "WHERE o.id = :id AND o.buyer_id = :buyer")
                 .param("id", id.value())
                 .param("buyer", buyer.value())
                 .query(JdbcOrders::orderReading)
@@ -65,7 +69,7 @@ class JdbcOrders implements Orders {
 
     @Override
     public List<OrderReading> findOf(BuyerId buyer, @Nullable OrderId after, int limit) {
-        var query = jdbc.sql(SELECT_ORDER + """
+        var query = jdbc.sql(ORDER_COLUMNS + FROM_ORDER + """
                         WHERE o.buyer_id = :buyer %s
                         ORDER BY o.id DESC
                         LIMIT :limit
