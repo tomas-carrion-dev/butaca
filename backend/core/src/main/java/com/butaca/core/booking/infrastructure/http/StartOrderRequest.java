@@ -18,6 +18,10 @@ record StartOrderRequest(
         @NotNull @Size(min = 1, max = 100) List<@NotNull @Valid AttendeeRequest> attendees,
         @NotBlank @Size(max = 200) String paymentToken) {
 
+    List<String> names() {
+        return attendees.stream().map(AttendeeRequest::name).toList();
+    }
+
     /** Leaves out the names and the token, because they are never logged. */
     @Override
     public String toString() {
@@ -25,7 +29,8 @@ record StartOrderRequest(
     }
 
     /** @param name personal data */
-    record AttendeeRequest(@NotBlank @Size(max = 200) String name) {
+    record AttendeeRequest(
+            @NotBlank @StorableText @Size(max = 200) String name) {
 
         /** Leaves the name out, because personal data is never logged. */
         @Override

@@ -55,10 +55,10 @@ class BookingApiTest {
                 arguments(404, placeHold(SECTION, "\"seatIds\": " + seats(100))),
                 arguments(404, get(HOLD)),
                 arguments(404, delete(HOLD)),
-                arguments(501, startOrder(ORDER)),
-                arguments(501, get("/api/v1/orders/" + ID)),
-                arguments(501, get("/api/v1/orders")),
-                arguments(501, get("/api/v1/orders?cursor=next&limit=100")));
+                arguments(404, startOrder(ORDER)),
+                arguments(404, get("/api/v1/orders/" + ID)),
+                arguments(200, get("/api/v1/orders")),
+                arguments(200, get("/api/v1/orders?cursor=" + ID + "&limit=100")));
     }
 
     @ParameterizedTest

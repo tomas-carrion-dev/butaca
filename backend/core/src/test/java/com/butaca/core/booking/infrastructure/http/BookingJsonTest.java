@@ -1,13 +1,28 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import static com.butaca.core.booking.domain.OrderFailureReason.CAPTURE_FAILED;
+import static com.butaca.core.booking.domain.OrderFailureReason.DEADLINE_PASSED;
+import static com.butaca.core.booking.domain.OrderFailureReason.PAYMENT_DECLINED;
+import static com.butaca.core.booking.domain.OrderFailureReason.PAYMENT_UNAVAILABLE;
+import static com.butaca.core.booking.domain.OrderFailureReason.TICKETS_NOT_ISSUED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.butaca.core.OpenApiSnapshot;
+import com.butaca.core.booking.application.OrderReading;
+import com.butaca.core.booking.domain.OrderState;
+import com.butaca.core.booking.domain.OrderState.Authorizing;
+import com.butaca.core.booking.domain.OrderState.Cancelled;
+import com.butaca.core.booking.domain.OrderState.Capturing;
+import com.butaca.core.booking.domain.OrderState.Completed;
+import com.butaca.core.booking.domain.OrderState.Issuing;
+import com.butaca.core.booking.domain.OrderState.Refunded;
+import com.butaca.core.booking.domain.OrderState.Refunding;
+import com.butaca.core.booking.domain.OrderState.Voiding;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.HoldExpiredProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.HoldNotActiveProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.IdempotencyKeyReusedProblem;
-import com.butaca.core.booking.infrastructure.http.BookingProblems.InvalidPlacesProblem;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.InvalidFieldProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.NotEnoughStockProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.PurchaseLimitExceededProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.RequestInProgressProblem;
@@ -21,6 +36,8 @@ import com.butaca.core.booking.infrastructure.http.OrderDetails.OrderStatus;
 import com.butaca.core.booking.infrastructure.http.ShowAvailability.SectionAvailability;
 import com.butaca.core.booking.infrastructure.http.StartOrderRequest.AttendeeRequest;
 import com.butaca.shared.Money;
+import com.butaca.shared.OrderId;
+import com.butaca.shared.ShowId;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
@@ -83,10 +100,37 @@ class BookingJsonTest {
         assertThat(last.has("nextCursor")).isFalse();
     }
 
+    static Stream<Arguments> states() {
+        return Stream.of(
+                arguments("AUTHORIZING", new Authorizing()),
+                arguments("CAPTURING", new Capturing()),
+                arguments("ISSUING", new Issuing()),
+                arguments("COMPLETED", new Completed()),
+                arguments("VOIDING DEADLINE_PASSED", new Voiding(DEADLINE_PASSED)),
+                arguments("CANCELLED PAYMENT_DECLINED", new Cancelled(PAYMENT_DECLINED)),
+                arguments("CANCELLED PAYMENT_UNAVAILABLE", new Cancelled(PAYMENT_UNAVAILABLE)),
+                arguments("CANCELLED CAPTURE_FAILED", new Cancelled(CAPTURE_FAILED)),
+                arguments("REFUNDING TICKETS_NOT_ISSUED", new Refunding(TICKETS_NOT_ISSUED)),
+                arguments("REFUNDED TICKETS_NOT_ISSUED", new Refunded(TICKETS_NOT_ISSUED)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("states")
+    void writesEveryStateAsTheSnapshotSays(String expected, OrderState state) {
+        JsonNode written = json.valueToTree(OrderDetails.of(new OrderReading(
+                new OrderId(ID), new ShowId(ID), "Example Show", DATE, "Stalls", 1, PRICE, state, DATE)));
+
+        snapshot.assertDescribes("OrderDetails", written);
+        String reason = written.has("failureReason")
+                ? " " + written.path("failureReason").asString()
+                : "";
+        assertThat(written.path("status").asString() + reason).isEqualTo(expected);
+    }
+
     /** Modules cannot use the general validation problem, so this one must look the same. */
     @Test
-    void writesInvalidPlacesLikeAnyValidationProblem() {
-        JsonNode written = json.valueToTree(new InvalidPlacesProblem("quantity", "is wrong"));
+    void writesAnInvalidFieldLikeAnyValidationProblem() {
+        JsonNode written = json.valueToTree(new InvalidFieldProblem("quantity", "is wrong"));
 
         snapshot.assertDescribesProblem("ValidationProblem", written);
         assertThat(written.at("/errors/0/field").asString()).isEqualTo("quantity");
