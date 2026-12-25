@@ -45,7 +45,10 @@ public sealed interface OrderState {
         }
     }
 
-    /** The capture was requested. From here the deadline changes nothing. */
+    /**
+     * The capture was requested, so the buyer may already have paid. That is why the deadline changes
+     * nothing from here: the order goes on until Payments says what happened.
+     */
     record Capturing() implements OrderState {
 
         @Override
