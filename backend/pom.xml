@@ -21,6 +21,7 @@
         <module>shared-kernel</module>
         <module>contracts</module>
         <module>core</module>
+        <module>provider-simulator</module>
     </modules>
 
     <properties>
