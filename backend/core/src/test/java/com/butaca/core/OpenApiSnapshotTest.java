@@ -18,7 +18,8 @@ import org.springframework.test.web.servlet.MockMvc;
             "springdoc.writer-with-default-pretty-printer=true",
             "springdoc.writer-with-order-by-keys=true"
         })
-@AutoConfigureMockMvc
+// The application never publishes the description, so its permissions deny it
+@AutoConfigureMockMvc(addFilters = false)
 @Import({OpenApiConfiguration.class, PostgresTestConfiguration.class})
 class OpenApiSnapshotTest {
 

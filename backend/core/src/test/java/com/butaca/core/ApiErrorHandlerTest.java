@@ -1,5 +1,7 @@
 package com.butaca.core;
 
+import static com.butaca.core.Accounts.buyer;
+import static com.butaca.core.Accounts.organizer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,6 +32,11 @@ import tools.jackson.databind.json.JsonMapper;
 class ApiErrorHandlerTest {
 
     private static final String ACCOUNT = "9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02";
+
+    /** Without the permissions of the application, which answer before the error handler. */
+    private final MockMvc failing = MockMvcBuilders.standaloneSetup(new FailingController())
+            .setControllerAdvice(new ApiErrorHandler())
+            .build();
 
     @Autowired
     private MockMvc api;
@@ -76,7 +83,7 @@ class ApiErrorHandlerTest {
     @ValueSource(strings = {"/api/v1/holds", "/api/v1/orders"})
     void namesTheMissingHeader(String path) throws Exception {
         for (var request : List.of(post(path), post(path).header("Idempotency-Key", " "))) {
-            JsonNode problem = problem(422, request.principal(() -> ACCOUNT));
+            JsonNode problem = problem(422, request.with(buyer(ACCOUNT)));
 
             new OpenApiSnapshot().assertDescribes("ValidationProblem", problem);
             assertThat(problem.at("/errors").findValuesAsString("field")).containsExactly("Idempotency-Key");
@@ -87,17 +94,26 @@ class ApiErrorHandlerTest {
     void answersWithAGenericProblemWhenTheRequestCannotBeRead() throws Exception {
         assertGeneric(problem(400, createShow("{")));
         assertGeneric(problem(400, get("/api/v1/shows/not-an-id")));
-        assertGeneric(problem(404, get("/api/v1/unknown")));
-        assertGeneric(
-                problem(400, post("/api/v1/orders").principal(() -> ACCOUNT).header("Idempotency-Key", "not-an-id")));
+        assertGeneric(problem(400, post("/api/v1/orders").with(buyer(ACCOUNT)).header("Idempotency-Key", "not-an-id")));
+    }
+
+    /** Whoever has no permission does not learn which addresses exist. */
+    @Test
+    void hidesAnUnknownAddress() throws Exception {
+        assertGeneric(problem(401, get("/api/v1/unknown")));
+        assertGeneric(problem(403, get("/api/v1/unknown").with(buyer(ACCOUNT))));
+    }
+
+    @Test
+    void answersWithAGenericProblemWhenNothingIsFound() throws Exception {
+        var response = failing.perform(get("/unknown")).andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertGeneric(read(response));
     }
 
     @Test
     void neverExplainsAnUnexpectedError() throws Exception {
-        MockMvc failing = MockMvcBuilders.standaloneSetup(new FailingController())
-                .setControllerAdvice(new ApiErrorHandler())
-                .build();
-
         var response = failing.perform(get("/failure")).andReturn().getResponse();
 
         assertThat(response.getStatus()).isEqualTo(500);
@@ -123,7 +139,7 @@ class ApiErrorHandlerTest {
 
     private static MockHttpServletRequestBuilder createShow(String body) {
         return post("/api/v1/shows")
-                .principal(() -> ACCOUNT)
+                .with(organizer(ACCOUNT))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
     }
