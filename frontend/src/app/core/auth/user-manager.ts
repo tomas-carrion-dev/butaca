@@ -8,7 +8,7 @@ export const SILENT_LOGIN_PATH = '/silent-login';
 export function createUserManager(): UserManager {
   const { origin } = window.location;
   return new UserManager({
-    authority: 'http://localhost:8090/auth/realms/butaca',
+    authority: keycloakOrigin() + '/auth/realms/butaca',
     client_id: 'butaca-web',
     scope: 'openid profile',
     redirect_uri: origin + SIGNED_IN_PATH,
@@ -20,6 +20,12 @@ export function createUserManager(): UserManager {
     // Without a limit, an expired session would look alive while Keycloak does not answer
     maxSilentRenewTimeoutRetries: 2,
   });
+}
+
+/** It comes in the page, so the same build works in any environment. With `npm start` it is empty. */
+function keycloakOrigin(): string {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="keycloak-origin"]');
+  return meta?.content || 'http://localhost:8090';
 }
 
 export const USER_MANAGER = new InjectionToken<UserManager>('UserManager', {

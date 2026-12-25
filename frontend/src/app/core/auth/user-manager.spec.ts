@@ -37,9 +37,22 @@ describe('createUserManager', () => {
   it('uses the addresses that Keycloak knows', () => {
     const { settings } = createUserManager();
 
+    expect(settings.authority).toBe('http://localhost:8090/auth/realms/butaca');
     expect(settings.redirect_uri).toBe('http://localhost:3000/signed-in');
     expect(settings.silent_redirect_uri).toBe('http://localhost:3000/silent-login');
     expect(settings.post_logout_redirect_uri).toBe('http://localhost:3000/');
     expect(settings.disablePKCE).toBe(false);
+  });
+
+  it('uses the Keycloak that the page says', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'keycloak-origin';
+    meta.content = 'https://login.example.com';
+    document.head.append(meta);
+
+    const { settings } = createUserManager();
+    meta.remove();
+
+    expect(settings.authority).toBe('https://login.example.com/auth/realms/butaca');
   });
 });
