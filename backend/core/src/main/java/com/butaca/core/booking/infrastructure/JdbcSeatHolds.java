@@ -5,6 +5,9 @@ import com.butaca.core.booking.application.SeatHolds;
 import com.butaca.core.booking.application.SeatHolds.Insertion.Inserted;
 import com.butaca.core.booking.application.SeatHolds.Insertion.KeyInProgress;
 import com.butaca.core.booking.application.SeatHolds.Insertion.KeyTaken;
+import com.butaca.core.booking.application.SeatHolds.Locking.LockInProgress;
+import com.butaca.core.booking.application.SeatHolds.Locking.Locked;
+import com.butaca.core.booking.application.SeatHolds.Locking.NotLocked;
 import com.butaca.core.booking.domain.HoldId;
 import com.butaca.core.booking.domain.HoldStatus;
 import com.butaca.core.booking.domain.SeatHold;
@@ -24,9 +27,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class JdbcSeatHolds implements SeatHolds {
-
-    /** PostgreSQL's {@code lock_not_available}: the wait for a row was longer than lock_timeout. */
-    private static final String LOCK_TIMEOUT = "55P03";
 
     private static final String SELECT_HOLD = """
             SELECT h.id, s.show_id, h.section_id, h.quantity, h.unit_price_minor_units, h.currency,
@@ -87,8 +87,7 @@ class JdbcSeatHolds implements SeatHolds {
         try {
             return insertUnlessTheKeyExists(hold).<Insertion>map(Inserted::new).orElseGet(KeyTaken::new);
         } catch (DataAccessException e) {
-            // Spring has no exception of its own for this state
-            if (e.getMostSpecificCause() instanceof SQLException cause && LOCK_TIMEOUT.equals(cause.getSQLState())) {
+            if (LockTimeout.caused(e)) {
                 return new KeyInProgress();
             }
             throw e;
@@ -131,6 +130,61 @@ class JdbcSeatHolds implements SeatHolds {
                 .param("buyer", buyer.value())
                 .query(JdbcSeatHolds::heldPlaces)
                 .optional();
+    }
+
+    @Override
+    public Locking lock(HoldId id, BuyerId buyer) {
+        try {
+            return jdbc.sql("""
+                            UPDATE booking.seat_hold h SET status = 'LOCKED'
+                            FROM booking.section s
+                            WHERE h.id = :id AND h.buyer_id = :buyer AND h.status = 'ACTIVE' AND h.expires_at > now()
+                              AND s.id = h.section_id
+                            RETURNING h.id, h.buyer_id, s.show_id, h.section_id, s.numbered, h.quantity
+                            """)
+                    .param("id", id.value())
+                    .param("buyer", buyer.value())
+                    .query(JdbcSeatHolds::heldPlaces)
+                    .optional()
+                    .<Locking>map(Locked::new)
+                    .orElseGet(NotLocked::new);
+        } catch (DataAccessException e) {
+            if (LockTimeout.caused(e)) {
+                return new LockInProgress();
+            }
+            throw e;
+        }
+    }
+
+    @Override
+    public HeldPlaces sell(HoldId id) {
+        return move(id, HoldStatus.LOCKED, HoldStatus.SOLD);
+    }
+
+    @Override
+    public HeldPlaces releaseLocked(HoldId id) {
+        return move(id, HoldStatus.LOCKED, HoldStatus.RELEASED);
+    }
+
+    @Override
+    public HeldPlaces releaseSold(HoldId id) {
+        return move(id, HoldStatus.SOLD, HoldStatus.RELEASED);
+    }
+
+    /** Only its order moves a locked or sold hold. Another status is a bug, and the order must not go on. */
+    private HeldPlaces move(HoldId id, HoldStatus from, HoldStatus to) {
+        return jdbc.sql("""
+                        UPDATE booking.seat_hold h SET status = :to
+                        FROM booking.section s
+                        WHERE h.id = :id AND h.status = :from AND s.id = h.section_id
+                        RETURNING h.id, h.buyer_id, s.show_id, h.section_id, s.numbered, h.quantity
+                        """)
+                .param("id", id.value())
+                .param("from", from.name())
+                .param("to", to.name())
+                .query(JdbcSeatHolds::heldPlaces)
+                .optional()
+                .orElseThrow(() -> new IllegalStateException("Hold %s is not %s".formatted(id.value(), from)));
     }
 
     /** MATERIALIZED: the selection runs once, so it never takes more than the limit. */

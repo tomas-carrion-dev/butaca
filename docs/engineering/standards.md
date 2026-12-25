@@ -62,7 +62,7 @@ When two goals conflict, the higher one wins:
 - The database enforces what must never break: `CHECK`, `UNIQUE`, `NOT NULL` and foreign keys. [Review]
 - Transactions are short and never contain a remote call. [Review]
 - Prevent races with atomic conditional updates or row locks, never with read-then-write in memory. [CI: concurrency test]
-- Take locks in the documented order: hold, buyer allowance, inventory. [Review]
+- Take locks in the documented order: order, hold, buyer allowance, inventory. [Review]
 - Every write that can be retried is idempotent. [CI: test]
 - Migrations are append-only and compatible with the previous version. [CI]
 - Store time in UTC and money as integer minor units plus currency. Never use floating point for money. [CI: ArchUnit]

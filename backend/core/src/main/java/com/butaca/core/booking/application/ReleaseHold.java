@@ -10,6 +10,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReleaseHold {
 
+    public enum Outcome {
+        /** Now or before. Also when it expired. */
+        RELEASED,
+        /** It is being paid or already sold, so only its order can return the places. */
+        IN_AN_ORDER,
+        /** The buyer has no such hold. */
+        UNKNOWN
+    }
+
     private final SeatHolds holds;
     private final ReturnPlaces returnPlaces;
 
@@ -18,11 +27,19 @@ public class ReleaseHold {
         this.returnPlaces = returnPlaces;
     }
 
-    /** False if the buyer has no such hold. True also when it was already released or expired. */
     @Transactional
-    public boolean release(HoldId id, BuyerId buyer) {
+    public Outcome release(HoldId id, BuyerId buyer) {
         var released = holds.release(id, buyer);
         released.ifPresent(places -> returnPlaces.giveBack(List.of(places)));
-        return released.isPresent() || holds.find(id, buyer).isPresent();
+        return released.isPresent()
+                ? Outcome.RELEASED
+                : holds.find(id, buyer).map(ReleaseHold::whyNot).orElse(Outcome.UNKNOWN);
+    }
+
+    private static Outcome whyNot(HoldReading reading) {
+        return switch (reading.status()) {
+            case LOCKED, SOLD -> Outcome.IN_AN_ORDER;
+            case ACTIVE, EXPIRED, RELEASED -> Outcome.RELEASED;
+        };
     }
 }
