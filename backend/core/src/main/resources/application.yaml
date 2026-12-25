@@ -55,3 +55,6 @@ butaca:
     # How late an expired hold can return its places
     sweep-interval: 5s
     sweep-batch-size: 100
+  ticketing:
+    # At least 32 bytes in Base64. Empty by default, and then the application does not start
+    signing-key: ${BUTACA_TICKET_SIGNING_KEY:}

@@ -80,7 +80,10 @@ To run `core` against the local database, from the root in Bash (Git Bash on Win
 docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait
 (cd backend && ./mvnw -pl core -am package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
+BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
   java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
 ```
+
+`BUTACA_TICKET_SIGNING_KEY` signs the QR codes. This command creates another key on each start, so the codes from before stop being valid.
 
 To log in on the website, leave that running and start `npm start` from `frontend/` in another terminal. Open `http://localhost:4200`: it sends `/api` to `core`. The accounts are in [`infra/README.md`](infra/README.md).
