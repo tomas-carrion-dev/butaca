@@ -40,7 +40,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
 | Database per Service | One database and credentials per service | 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
-| Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
+| Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | In progress | [`OrderState`](../../backend/core/src/main/java/com/butaca/core/booking/domain/OrderState.java) | [0003](../adr/0003-own-order-process.md) |
 | Choreographed saga | Show cancellation | 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
 | Eventual consistency | Availability, explained in the interface | 2 | Planned | — | — |
 | Transactional Outbox and CDC | All producers, with Debezium | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
