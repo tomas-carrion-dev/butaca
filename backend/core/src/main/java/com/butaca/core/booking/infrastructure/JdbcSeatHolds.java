@@ -95,10 +95,12 @@ class JdbcSeatHolds implements SeatHolds {
                 .optional();
     }
 
+    /** A hold whose time is over ends as expired, even if the job has not run: the buyer may have seen it so. */
     @Override
     public Optional<HeldPlaces> release(HoldId id, BuyerId buyer) {
         return jdbc.sql("""
-                        UPDATE booking.seat_hold SET status = 'RELEASED'
+                        UPDATE booking.seat_hold
+                        SET status = CASE WHEN expires_at <= now() THEN 'EXPIRED' ELSE 'RELEASED' END
                         WHERE id = :id AND buyer_id = :buyer AND status = 'ACTIVE'
                         RETURNING section_id, quantity
                         """)

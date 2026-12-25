@@ -240,6 +240,20 @@ class HoldApiTest {
                 .isEqualTo("EXPIRED");
     }
 
+    /** The buyer already saw it as expired, and that status is final. */
+    @Test
+    void releasingAnExpiredHoldBeforeTheJobRunsLeavesItExpired() throws Exception {
+        var show = scenario.create(aShow().generalAdmission(10));
+        var hold = holdOf(BUYER, show);
+        scenario.endTimeOf(hold);
+
+        assertThat(send(delete(path(hold))).getStatus()).isEqualTo(204);
+
+        assertThat(scenario.held(new SectionId(sectionOf(show)))).isZero();
+        assertThat(assertHold(send(get(path(hold))), 200).at("/status").asString())
+                .isEqualTo("EXPIRED");
+    }
+
     @Test
     void theHoldOfAnotherBuyerDoesNotExist() throws Exception {
         var show = scenario.create(aShow().generalAdmission(10));
