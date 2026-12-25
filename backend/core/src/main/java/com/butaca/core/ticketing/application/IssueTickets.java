@@ -4,7 +4,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Issues all the tickets of an order or none. Repeating it does nothing. */
+/**
+ * Issues all the tickets of an order or none. Repeating an issued order does nothing. Repeating one
+ * that failed only publishes the same answer again: the other order keeps the seat, and Booking
+ * ignores what it already knows.
+ */
 @Service
 public class IssueTickets {
 

@@ -52,6 +52,14 @@ class HmacCredentialSignerTest {
     }
 
     @Test
+    void doesNotStartWithoutTheProperty() {
+        application.run(context -> assertThat(context)
+                .getFailure()
+                .rootCause()
+                .hasMessageStartingWith("butaca.ticketing.signing-key is missing."));
+    }
+
+    @Test
     void neverShowsTheKey() {
         assertThat(new TicketingProperties(KEY).toString())
                 .contains("TicketingProperties")

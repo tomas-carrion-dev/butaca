@@ -13,6 +13,7 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -92,16 +93,16 @@ class HmacCredentialSigner implements CredentialSigner {
         }
     }
 
-    private static byte[] decodeKey(String base64) {
+    private static byte[] decodeKey(@Nullable String base64) {
+        if (base64 == null || base64.isEmpty()) {
+            throw invalidKey("is missing");
+        }
         byte[] key;
         try {
             key = Base64.getDecoder().decode(base64);
         } catch (IllegalArgumentException _) {
             // Without the cause: its message has a character of the key
             throw invalidKey("is not Base64");
-        }
-        if (key.length == 0) {
-            throw invalidKey("is missing");
         }
         if (key.length < SHORTEST_KEY_IN_BYTES) {
             throw invalidKey("is too short");

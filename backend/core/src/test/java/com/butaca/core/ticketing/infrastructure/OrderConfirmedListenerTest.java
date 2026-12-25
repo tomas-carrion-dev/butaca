@@ -129,6 +129,23 @@ class OrderConfirmedListenerTest {
         assertThat(scenario.ticketsOf(winner.id())).hasSize(1);
     }
 
+    /** The answer can be published again, but it never changes. */
+    @Test
+    void aRepeatedMessageOfAnOrderWithATakenSeatFailsAgain() {
+        var show = new ShowId(UUID.randomUUID());
+        scenario.issue(anOrder().show(show).seats(List.of(second)));
+        var message = message(anOrder().show(show).seats(List.of(first, second)).build());
+
+        for (int delivery = 0; delivery < 2; delivery++) {
+            publish(message);
+            awaitDelivery(message);
+        }
+
+        assertThat(scenario.ticketsOf(message.orderId())).isEmpty();
+        assertThat(results.issued(message.orderId())).isEmpty();
+        assertThat(results.failed(message.orderId())).isNotEmpty();
+    }
+
     private void publish(OrderConfirmed message) {
         transaction.executeWithoutResult(_ -> events.publishEvent(message));
     }

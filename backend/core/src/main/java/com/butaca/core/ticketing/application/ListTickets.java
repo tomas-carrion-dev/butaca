@@ -22,10 +22,15 @@ public class ListTickets {
         if (found.size() <= limit) {
             return new Page(found, null);
         }
-        List<Ticket> page = List.copyOf(found.subList(0, limit));
+        List<Ticket> page = found.subList(0, limit);
         return new Page(page, page.getLast().id());
     }
 
     /** @param last the last ticket of this page. Null if there are no more pages */
-    public record Page(List<Ticket> tickets, @Nullable TicketId last) {}
+    public record Page(List<Ticket> tickets, @Nullable TicketId last) {
+
+        public Page {
+            tickets = List.copyOf(tickets);
+        }
+    }
 }

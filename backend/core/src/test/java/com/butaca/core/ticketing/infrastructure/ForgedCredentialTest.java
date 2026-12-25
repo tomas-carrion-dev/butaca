@@ -116,6 +116,7 @@ class ForgedCredentialTest {
         }
 
         for (String text : texts) {
+            assertThat(scan(text)).as("Seed " + seed).isInstanceOf(InvalidCredential.class);
             assertInvalid(text);
         }
     }
