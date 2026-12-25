@@ -22,7 +22,7 @@ Option 4.
 - **Numbered seats:** select the requested seats ordered by id with `FOR UPDATE SKIP LOCKED`. If any is missing, the operation fails at once.
 - **Purchase limit:** one row per buyer and show, with a conditional update against `maxTicketsPerBuyer`.
 - A `CHECK` constraint protects the capacity even against a bug.
-- The lock order is hold, allowance, inventory.
+- The lock order is order, hold, allowance, inventory. Paying locks the hold first, but nobody else can see its order yet.
 
 ## Consequences
 
