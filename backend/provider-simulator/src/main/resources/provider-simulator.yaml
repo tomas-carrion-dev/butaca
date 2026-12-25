@@ -1,0 +1,45 @@
+# Not called application.yaml: the tests of core start this application with the one of core in the
+# same classpath
+server:
+  port: 8092
+  # A graceful shutdown would wait for the requests that never get an answer
+  shutdown: immediate
+
+spring:
+  application:
+    name: provider-simulator
+  autoconfigure:
+    # Inside the tests of core, Spring Security is also in the classpath and would ask for a password.
+    # Alone, this class does not exist and nothing is excluded
+    exclude: org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://localhost:5433/butaca_provider
+    username: butaca_provider
+    # Empty by default: without it the literal text of the placeholder is sent as the password
+    password: ${BUTACA_PROVIDER_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 8
+      # In milliseconds. With the transaction timeout, it limits how long an operation can take
+      connection-timeout: 2000
+      data-source-properties:
+        options: -c statement_timeout=5s -c lock_timeout=2s
+  transaction:
+    default-timeout: 3s
+  flyway:
+    locations: classpath:db/provider-simulator
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      # An amount such as 10.5 is an error, not 10
+      accept-float-as-int: false
+  mvc:
+    async:
+      # A request without an answer is dropped after this time, so they never pile up
+      request-timeout: 60s
+  threads:
+    virtual:
+      enabled: true
+
+provider-simulator:
+  slow-answer: 1s
+  late-processing: 3s
