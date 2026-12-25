@@ -33,7 +33,8 @@ Base path `/api/v1`. JSON. Denied by default. The exact fields are in the [OpenA
 
 - `POST /holds` and `POST /orders` require the `Idempotency-Key` header, with a UUID that the client creates. Without it, the answer is `validation-failed`.
 - The key belongs to one buyer and one operation.
-- Same key and same content: the original response is returned.
+- Same key and same content: the original response is returned. For `POST /holds`, it is the same hold with its current status, even if the sale has closed since.
+- A rejection is not remembered: the same request can be sent again with the same key.
 - Same key and different content: `idempotency-key-reused`.
 - Two simultaneous requests with the same key: one hold or order. The second receives the first result or `request-in-progress` with `Retry-After`.
 
