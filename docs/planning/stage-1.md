@@ -254,7 +254,7 @@ flowchart LR
 ## Wave D: purchase
 
 ### S1-14. Order process — critical
-- **Status:** In progress. PR 1 of 3, the pure state machine, is in [PR #21](https://github.com/tomas-carrion-dev/butaca/pull/21), except the guided code review, which the maintainer does
+- **Status:** In progress. PR 1 of 3, the pure state machine, is in [PR #21](https://github.com/tomas-carrion-dev/butaca/pull/21). PR 2, persistence and messages, is in [PR #24](https://github.com/tomas-carrion-dev/butaca/pull/24). Both except the guided code review, which the maintainer does
 - **Depends on:** S1-11, S1-13
 - **Files:** `core/**/booking/`, `db/migration/booking/`
 - **Do:** states and transitions in `flows.md`; `POST /orders` with an idempotency key; hold lock; deadline; compensations; recovery after a restart. **Split into three PRs:** pure state machine, persistence and messages, deadline and recovery.
