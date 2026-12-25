@@ -1,9 +1,11 @@
 package com.butaca.core.payments.application;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Set;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +31,12 @@ public record PaymentsProperties(
         @NotNull @DurationMin(millis = 1) Duration reconciliationInterval,
         @NotNull @DurationMin(millis = 1) Duration longestCheckDelay,
         @NotNull @DurationMin(millis = 1) Duration alertAfter) {
+
+    /** Without a host or a scheme, such as "localhost:8092", every call would fail. */
+    @AssertTrue(message = "the address of the provider must be complete, such as http://localhost:8092") boolean isProviderUrlComplete() {
+        return providerUrl == null
+                || (providerUrl.getHost() != null && Set.of("http", "https").contains(providerUrl.getScheme()));
+    }
 
     /** Since an attempt is saved, the time after which its call has ended or never started. */
     public Duration longestCall() {

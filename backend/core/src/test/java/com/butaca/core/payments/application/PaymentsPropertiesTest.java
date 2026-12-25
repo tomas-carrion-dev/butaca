@@ -46,6 +46,10 @@ class PaymentsPropertiesTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
+                "provider-url=",
+                "provider-url=localhost:8092",
+                "provider-url=/provider",
+                "provider-url=ftp://localhost",
                 "connect-timeout=0s",
                 "read-timeout=0s",
                 "max-concurrent-calls=0",
