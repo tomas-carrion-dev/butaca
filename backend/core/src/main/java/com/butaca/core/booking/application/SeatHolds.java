@@ -23,6 +23,18 @@ public interface SeatHolds {
     /** Empty if the buyer has no active hold with this id. */
     Optional<HeldPlaces> release(HoldId id, BuyerId buyer);
 
+    /** Only an active hold whose time is not over. From then on its order decides, so it never expires. */
+    Locking lock(HoldId id, BuyerId buyer);
+
+    /** Fails if the hold is not locked. */
+    HeldPlaces sell(HoldId id);
+
+    /** Ends the hold of a cancelled order. Fails if it is not locked. */
+    HeldPlaces releaseLocked(HoldId id);
+
+    /** Ends the hold of a refunded order. Fails if it is not sold. */
+    HeldPlaces releaseSold(HoldId id);
+
     /** Marks up to {@code limit} holds whose time is over. Skips the ones that someone else is changing. */
     List<HeldPlaces> expire(int limit);
 
@@ -34,8 +46,19 @@ public interface SeatHolds {
             int quantity,
             Duration duration) {}
 
-    /** Places that a hold no longer needs. */
+    /** What a hold takes from the inventory and from the allowance of its buyer. */
     record HeldPlaces(HoldId hold, BuyerId buyer, ShowId show, SectionId section, boolean numbered, int quantity) {}
+
+    sealed interface Locking {
+
+        record Locked(HeldPlaces places) implements Locking {}
+
+        /** Unknown, foreign, over or already in use. Another request may have locked it just before. */
+        record NotLocked() implements Locking {}
+
+        /** Someone else is changing the hold. The transaction can only be rolled back. */
+        record LockInProgress() implements Locking {}
+    }
 
     sealed interface Insertion {
 

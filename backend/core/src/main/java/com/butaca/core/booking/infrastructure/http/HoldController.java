@@ -21,7 +21,7 @@ import com.butaca.core.booking.domain.HoldId;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.BookingProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.HoldNotActiveProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.IdempotencyKeyReusedProblem;
-import com.butaca.core.booking.infrastructure.http.BookingProblems.InvalidPlacesProblem;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.InvalidFieldProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.NotEnoughStockProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.PurchaseLimitExceededProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.RequestInProgressProblem;
@@ -117,11 +117,11 @@ class HoldController {
             case Placed(HoldReading reading) -> HoldDetails.of(reading);
             case UnknownSection() -> throw notFound();
             case QuantityInNumberedSection() ->
-                throw problem(new InvalidPlacesProblem("quantity", "the section is numbered: choose its seats"));
+                throw problem(new InvalidFieldProblem("quantity", "the section is numbered: choose its seats"));
             case SeatsInGeneralAdmission() ->
-                throw problem(new InvalidPlacesProblem("seatIds", "the section has no numbered seats"));
+                throw problem(new InvalidFieldProblem("seatIds", "the section has no numbered seats"));
             case UnknownSeats() ->
-                throw problem(new InvalidPlacesProblem("seatIds", "a seat does not belong to the section"));
+                throw problem(new InvalidFieldProblem("seatIds", "a seat does not belong to the section"));
             case SeatsUnavailable(List<SeatId> taken) ->
                 throw problem(new SeatsUnavailableProblem(
                         taken.stream().map(SeatId::value).toList()));
@@ -151,8 +151,10 @@ class HoldController {
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = HoldNotActiveProblem.class)))
     void releaseHold(BuyerId buyer, @PathVariable UUID holdId) {
-        if (!releaseHold.release(new HoldId(holdId), buyer)) {
-            throw notFound();
+        switch (releaseHold.release(new HoldId(holdId), buyer)) {
+            case RELEASED -> {}
+            case IN_AN_ORDER -> throw problem(new HoldNotActiveProblem());
+            case UNKNOWN -> throw notFound();
         }
     }
 

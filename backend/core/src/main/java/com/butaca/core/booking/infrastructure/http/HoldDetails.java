@@ -37,6 +37,8 @@ record HoldDetails(
                 hold.totalPrice(),
                 switch (reading.status()) {
                     case ACTIVE -> HoldStatus.ACTIVE;
+                    case LOCKED -> HoldStatus.LOCKED;
+                    case SOLD -> HoldStatus.SOLD;
                     case EXPIRED -> HoldStatus.EXPIRED;
                     case RELEASED -> HoldStatus.RELEASED;
                 },
