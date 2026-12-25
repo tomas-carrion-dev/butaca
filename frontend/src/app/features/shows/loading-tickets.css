@@ -1,0 +1,14 @@
+:host {
+  display: grid;
+}
+
+butaca-ticket-card {
+  --size-stub: var(--size-stub-list);
+
+  min-block-size: var(--size-ticket);
+  background: var(--color-paper);
+}
+
+butaca-ticket-card + butaca-ticket-card {
+  border-block-start: var(--tear);
+}

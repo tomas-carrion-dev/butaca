@@ -137,17 +137,17 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | `InjectionToken` with `useValue` | API configuration | 1 | Planned | — | — |
 | `useClass` and `useExisting` | Telemetry implementations and their alias | 3 | Planned | — | — |
 | `useFactory` | Real or simulated live client | 3 | Planned | — | — |
-| Observables and RxJS operators | Search in stage 1; queue position and reconnection in stage 3 | 1 and 3 | Planned | — | — |
+| Observables and RxJS operators | Search in stage 1; queue position and reconnection in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts) | — |
 | Subject as an event bus | Interface notifications | 1 | Planned | — | — |
 | BehaviorSubject and `asObservable()` | State of the live connection | 3 | Planned | — | — |
 | `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Planned | — | — |
-| `linkedSignal` | Resets the seats when the section changes | 1 | Planned | — | — |
-| `toSignal` and `toObservable` | Bridge between the SSE stream and the view | 3 | Planned | — | — |
+| `linkedSignal` | Shows of the current search, and the search field that follows the address. Resets the seats when the section changes | 1 | In progress | [`show-queries.ts`](../../frontend/src/app/features/shows/show-queries.ts) | — |
+| `toSignal` and `toObservable` | Search field in stage 1; bridge between the SSE stream and the view in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts) | — |
 | Immutable updates, OnPush and zoneless | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
 | Signal Forms and `validate` | Attendee data | 1 | Planned | — | — |
 | `validateTree` | Prevents repeated attendees in an order | 1 | Planned | — | — |
 | `validateHttp` | Purchase limit per buyer | 1 | Planned | — | — |
-| `httpResource` | Catalog reads | 1 | Planned | — | — |
+| `httpResource` | Catalog reads | 1 | Done | [`show-queries.ts`](../../frontend/src/app/features/shows/show-queries.ts) | — |
 | `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | Planned | — | — |
 | Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
 | Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
