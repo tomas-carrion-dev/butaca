@@ -39,6 +39,7 @@ Newest first.
 - **Learned:**
   - The official Nginx image came with a critical vulnerability in `zlib` that already had a fix, so ours updates that package. The scan found it on its first run.
   - Nginx tried the rule of the static files before the one of Keycloak. `^~` prevents it.
+  - Nginx starts before the other containers. If the DNS of Docker fails at that moment, Nginx waits `resolver_timeout` before it looks again: 30 seconds by default, with everything already healthy and the API answering 502. It is 5 seconds now.
   - The names of Angular chunks have lower case letters, `_` and `-`. A pattern with only capitals left them out of the long cache.
 - **Known limits:** `core` logs almost nothing at `INFO`, so today the id is mostly in errors. An error that escapes every filter, such as Keycloak not answering, is logged by Tomcat without the id. A message delivered again after a restart keeps its id, but the logs of its listener do not have it.
 - **Next:** S1-24, the end-to-end tests, against these images.

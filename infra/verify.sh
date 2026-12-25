@@ -115,6 +115,9 @@ provider_cannot_open_the_database_of_core() {
   [[ $answer == *'permission denied for database'* ]]
 }
 
+everything_answers() {
+  [[ $(http --head "$site/api/v1/shows?limit=1") == *' 200 '* && $(http --head "$auth/realms/butaca") == *' 200 '* ]]
+}
 page_accepts_only_its_own_nonce() {
   local first second nonce
   first=$(http --include "$site/shows/any")
@@ -264,6 +267,8 @@ trap 'remove_everything; rm -f "$cookies"' EXIT
 remove_everything
 
 check 'one command starts everything from nothing' start
+# Before any other check, because the time that they take would hide a late answer
+check 'the API and Keycloak answer as soon as it is ready' everything_answers
 
 postgres=$(compose ps --quiet postgres)
 image=$(docker inspect --format '{{.Config.Image}}' "$postgres")
