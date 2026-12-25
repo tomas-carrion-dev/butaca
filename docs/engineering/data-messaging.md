@@ -50,7 +50,7 @@ Retrying at several layers multiplies the calls.
 | Browser to gateway | The user, with the same idempotency key | Interceptor retries `GET` only |
 | Gateway to services | Nobody | Fail fast |
 | BFF to services | BFF, `GET` only | |
-| Payments to provider | Payments adapter | Mesh retries disabled |
+| Payments to provider | Payments reconciliation, never the adapter | Mesh retries disabled |
 | Kafka consumer | The consumer | |
 | Outbox to Kafka | Debezium | |
 

@@ -76,6 +76,20 @@ butaca:
   catalog:
     # Creates and publishes fictional shows when the application starts and there are none
     sample-data: ${BUTACA_SAMPLE_DATA:false}
+  payments:
+    # The provider simulator
+    provider-url: http://localhost:8092
+    connect-timeout: 1s
+    read-timeout: 2s
+    max-concurrent-calls: 16
+    # A saved request that has not left after this time is never sent
+    dispatch-margin: 2s
+    # The one that the provider promises
+    max-processing-time: 10s
+    reconciliation-interval: 2s
+    longest-check-delay: 1m
+    # An attempt without a result for this long is logged as an error, once
+    alert-after: 5m
   ticketing:
     # At least 32 bytes in Base64. Empty by default, and then the application does not start
     signing-key: ${BUTACA_TICKET_SIGNING_KEY:}

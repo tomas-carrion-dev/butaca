@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-15, S1-16, S1-17, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-13 (payments), which can use the provider simulator of S1-08. S1-12 (seat holds) is done. S1-14 (order process) is in progress: its states (PR 1 of 3) and its persistence and messages (PR 2 of 3) are done, and the deadline and the recovery come next. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. The payment provider simulator runs on its own, and nothing calls it yet. An order waits for its authorization until S1-13 answers, so only the tests complete a purchase. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-15, S1-16, S1-17, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is in progress: its states (PR 1 of 3) and its persistence and messages (PR 2 of 3) are done, and the deadline and the recovery come next. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator, which must be running. No test covers a whole purchase with both Booking and Payments yet. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -29,6 +29,21 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-25. S1-13, payments
+
+[PR #25](https://github.com/tomas-carrion-dev/butaca/pull/25)
+
+- **Done:** Payments authorizes, captures, voids and refunds against the provider, and always tells Booking a definite result. It saves each attempt before the call, and its id is the idempotency key. A job resolves what stayed without an answer, also after a stop of the process: it asks what happened with an authorization, and repeats the other requests with the same key. Every void is answered, also when it arrives before the authorization or while that one is unresolved.
+- **Evidence:** `./mvnw verify` passes. The tests use the real simulator, and its ledger is the witness. In disposable copies, each protection was removed and a test failed: saving the attempt before the call, the same key in each repetition, the condition of the state when resolving, the time before a "not found" is definite, the void that waits for the authorization, the deadline to send a saved request, the limit of calls at once, and no transaction during a call. With 1,000,000 attempts and 164 unresolved, taking the next one uses the partial index and took 1.4 ms.
+- **Learned:**
+  - The time of a "not found" starts at the last moment when the request could leave, not when it was saved. So a call takes its turn before saving the attempt, and a saved request that is late is never sent.
+  - An answer can arrive when the payment is already in its next operation. Without the condition of the state, a late answer to the capture ended the refund.
+  - Spring runs every fixed-delay job in one thread. A slow provider would have stopped the expiry of the holds, so the reconciliation runs at a fixed rate. Then Spring no longer waits for the run before, and the runs could pile up without limit: the review found it.
+  - Inside the tests of `core`, the simulator finds JPA, which keeps a connection for each request without an answer. After eight of them it had none left. The tests turn that option off.
+- **Known limits:** the process can still stop between the last look at the clock and the call, for longer than the whole deadline. The funds would stay reserved, and it is logged as an error for a person. The local environment does not include the simulator until S1-22, so without it running every authorization ends as unavailable.
+- **Pending:** the guided code review by the maintainer.
+- **Next:** PR 3 of S1-14 adds the deadline of the order and the recovery.
 
 ### 2026-12-25. S1-14, persistence and messages (PR 2 of 3)
 

@@ -23,6 +23,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.filter.annotation.TypeExcludeFilters;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.type.classreading.MetadataReader;
@@ -33,6 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
+@TypeExcludeFilters(WithoutPayments.class)
 @Import({PostgresTestConfiguration.class, EventRegistryTest.Listener.class})
 class EventRegistryTest {
 
@@ -96,8 +98,10 @@ class EventRegistryTest {
     private static org.springframework.context.ConfigurableApplicationContext restart(PostgreSQLContainer postgres) {
         return new SpringApplicationBuilder(ButacaApplication.class, Listener.class)
                 .web(WebApplicationType.NONE)
-                .initializers(context ->
-                        context.getBeanFactory().registerSingleton("withoutTestClasses", new WithoutTestClasses()))
+                .initializers(context -> {
+                    context.getBeanFactory().registerSingleton("withoutTestClasses", new WithoutTestClasses());
+                    context.getBeanFactory().registerSingleton("withoutPayments", new WithoutPayments());
+                })
                 .run(
                         "--spring.datasource.url=" + postgres.getJdbcUrl(),
                         "--spring.datasource.username=" + postgres.getUsername(),

@@ -220,6 +220,7 @@ flowchart LR
   - The database keeps each seat once in the inventory, and a hold that repeats a seat is rejected.
 
 ### S1-13. Payments — critical
+- **Status:** ✅ Done in [PR #25](https://github.com/tomas-carrion-dev/butaca/pull/25), except the guided code review, which the maintainer does
 - **Depends on:** S1-08, S1-26
 - **Files:** `core/**/payments/`, `db/migration/payments/`
 - **Do:** payment and attempts; provider port and adapter; authorize, capture, void, refund; resolution of unknown outcomes; reconciliation job.
