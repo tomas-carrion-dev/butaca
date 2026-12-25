@@ -35,11 +35,11 @@ Newest first.
 [PR #21](https://github.com/tomas-carrion-dev/butaca/pull/21)
 
 - **Done:** the rules of a purchase as plain Java. A state and a message give the new state and the actions to do, in order, or the message is ignored. An order that ends badly always has its reason. Nothing uses it yet: there are no tables, endpoints or messages.
-- **Evidence:** `./mvnw verify` passes, with every branch of the new classes covered. One test checks every state with every message, and another sends random messages to 10,000 orders and prints its seed. In disposable copies, returning the places at the deadline and accepting an authorization while voiding made both tests fail. A new message did not compile, and a new state failed the tests.
+- **Evidence:** `./mvnw verify` passes, with every branch of the new classes covered. One test checks every state with every message, and another sends random messages to 10,000 orders and prints its seed. In disposable copies, returning the places at the deadline, accepting an authorization while voiding, and voiding a paid order each made both tests fail. A new message or a new state did not compile.
 - **Learned:** each state names the messages it ignores. With a `default` branch, a new message would be ignored without anybody deciding it.
-- **Known limit:** rule 5 of [`flows.md`](../architecture/flows.md) needs `ShowCancelled`, so it comes in stage 2. Until then a refund is accepted only while refunding.
+- **Known limits:** rule 5 of [`flows.md`](../architecture/flows.md) needs `ShowCancelled`, so it comes in stage 2. Until then a refund is accepted only while refunding. The alert of rule 2 does not exist yet either. In PR 3, a scheduled job logs once each order that stays too long in `CAPTURING`, `VOIDING`, `ISSUING` or `REFUNDING`.
 - **Pending:** the guided code review by the maintainer.
-- **Next:** PR 2 saves the state with its messages and records the ignored ones. PR 3 adds the deadline and the recovery.
+- **Next:** PR 2 saves the state with its messages and records the ignored ones. PR 3 adds the deadline, the alert and the recovery.
 
 ### 2026-12-24. S1-12, numbered seat holds
 
