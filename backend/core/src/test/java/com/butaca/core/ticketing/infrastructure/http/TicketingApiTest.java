@@ -6,24 +6,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.butaca.core.PostgresTestConfiguration;
+import com.butaca.core.ticketing.TicketingTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(PostgresTestConfiguration.class)
+@TicketingTest
 class TicketingApiTest {
 
     private static final String BUYER = "5b0f6f0e-6d0b-4c53-9d53-0f6a5c1f7a01";
@@ -40,10 +34,14 @@ class TicketingApiTest {
     private MockMvc api;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/tickets", "/api/v1/tickets?cursor=next&limit=100", CREDENTIAL})
-    void buyersNeedAnAccount(String path) throws Exception {
+    @CsvSource({
+        "200, /api/v1/tickets",
+        "200, /api/v1/tickets?cursor=00000000-0000-0000-0000-000000000001&limit=100",
+        "404, " + CREDENTIAL,
+    })
+    void buyersNeedAnAccount(int status, String path) throws Exception {
         assertThat(send(get(path)).getStatus()).isEqualTo(401);
-        assertThat(send(get(path).with(buyer(BUYER))).getStatus()).isEqualTo(501);
+        assertThat(send(get(path).with(buyer(BUYER))).getStatus()).isEqualTo(status);
     }
 
     @Test
@@ -76,7 +74,10 @@ class TicketingApiTest {
     void acceptsAnythingThatAQrCodeCanHold() throws Exception {
         String longest = CHECK_IN.replace("example-credential", "1".repeat(7_089));
 
-        assertThat(send(checkIn(longest)).getStatus()).isEqualTo(501);
+        var response = send(checkIn(longest));
+
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(response.getContentAsString()).contains("/problems/credential-invalid");
         assertRejected(checkIn(longest.replace("111\"", "1111\"")), "credential");
     }
 

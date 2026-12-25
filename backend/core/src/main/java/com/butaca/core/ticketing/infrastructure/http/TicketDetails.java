@@ -1,5 +1,6 @@
 package com.butaca.core.ticketing.infrastructure.http;
 
+import com.butaca.core.ticketing.application.Ticket;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +20,23 @@ record TicketDetails(
         @Nullable TicketSeat seat,
         String attendeeName,
         TicketStatus status) {
+
+    static TicketDetails of(Ticket ticket) {
+        return new TicketDetails(
+                ticket.id().value(),
+                ticket.orderId().value(),
+                ticket.show().id().value(),
+                ticket.show().title(),
+                ticket.show().venue(),
+                ticket.show().startsAt(),
+                ticket.sectionName(),
+                TicketSeat.of(ticket.seat()),
+                ticket.attendeeName(),
+                switch (ticket.status()) {
+                    case VALID -> TicketStatus.VALID;
+                    case USED -> TicketStatus.USED;
+                });
+    }
 
     /** Leaves the name out, because personal data is never logged. */
     @Override

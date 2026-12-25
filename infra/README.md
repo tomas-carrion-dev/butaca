@@ -51,10 +51,11 @@ In Bash, from the root. Git Bash on Windows. `java` must be version 25.
 ```shell
 (cd backend && ./mvnw -pl core -am package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
+BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
   java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
 ```
 
-It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it.
+It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it. It also needs `BUTACA_TICKET_SIGNING_KEY`, which signs the QR codes. The command creates another key on each start, so the codes from before stop being valid.
 
 ## How it is built
 
