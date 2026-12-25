@@ -99,10 +99,11 @@ class JdbcSeatHolds implements SeatHolds {
     @Override
     public Optional<HeldPlaces> release(HoldId id, BuyerId buyer) {
         return jdbc.sql("""
-                        UPDATE booking.seat_hold
-                        SET status = CASE WHEN expires_at <= now() THEN 'EXPIRED' ELSE 'RELEASED' END
-                        WHERE id = :id AND buyer_id = :buyer AND status = 'ACTIVE'
-                        RETURNING section_id, quantity
+                        UPDATE booking.seat_hold h
+                        SET status = CASE WHEN h.expires_at <= now() THEN 'EXPIRED' ELSE 'RELEASED' END
+                        FROM booking.section s
+                        WHERE h.id = :id AND h.buyer_id = :buyer AND h.status = 'ACTIVE' AND s.id = h.section_id
+                        RETURNING h.buyer_id, s.show_id, h.section_id, h.quantity
                         """)
                 .param("id", id.value())
                 .param("buyer", buyer.value())
@@ -123,9 +124,9 @@ class JdbcSeatHolds implements SeatHolds {
                           FOR UPDATE SKIP LOCKED
                         )
                         UPDATE booking.seat_hold h SET status = 'EXPIRED'
-                        FROM expired
-                        WHERE h.id = expired.id
-                        RETURNING h.section_id, h.quantity
+                        FROM expired, booking.section s
+                        WHERE h.id = expired.id AND s.id = h.section_id
+                        RETURNING h.buyer_id, s.show_id, h.section_id, h.quantity
                         """)
                 .param("limit", limit)
                 .query(JdbcSeatHolds::heldPlaces)
@@ -133,7 +134,11 @@ class JdbcSeatHolds implements SeatHolds {
     }
 
     private static HeldPlaces heldPlaces(ResultSet row, int rowNumber) throws SQLException {
-        return new HeldPlaces(new SectionId(row.getObject("section_id", UUID.class)), row.getInt("quantity"));
+        return new HeldPlaces(
+                new BuyerId(row.getObject("buyer_id", UUID.class)),
+                new ShowId(row.getObject("show_id", UUID.class)),
+                new SectionId(row.getObject("section_id", UUID.class)),
+                row.getInt("quantity"));
     }
 
     private static HoldReading holdReading(ResultSet row, int rowNumber) throws SQLException {

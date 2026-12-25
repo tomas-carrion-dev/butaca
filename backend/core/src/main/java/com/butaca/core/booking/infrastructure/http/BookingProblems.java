@@ -75,7 +75,8 @@ final class BookingProblems {
             String title,
             int status,
             int maxTicketsPerBuyer,
-            int remaining) {
+            int remaining)
+            implements BookingProblem {
 
         static final String TYPE = "/problems/purchase-limit-exceeded";
 

@@ -38,6 +38,7 @@ class RepeatedHoldTest {
 
         assertThat(scenario.holdsWithStatus(section, "ACTIVE")).isOne();
         assertThat(scenario.held(section)).isEqualTo(3);
+        assertThat(scenario.tickets(request.buyer(), show.id())).isEqualTo(3);
         assertThat(results)
                 .hasAtLeastOneElementOfType(Placed.class)
                 .allSatisfy(result -> assertThat(result).isInstanceOfAny(Placed.class, RequestInProgress.class));

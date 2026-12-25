@@ -1,11 +1,13 @@
 package com.butaca.core.booking;
 
+import com.butaca.core.booking.application.ChangeSalesPolicy;
 import com.butaca.core.booking.application.CreateInventory;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.application.PlaceHold;
 import com.butaca.core.booking.application.PlaceHoldResult.Placed;
 import com.butaca.core.booking.domain.HoldId;
 import com.butaca.core.booking.domain.RequestedPlaces.Quantity;
+import com.butaca.core.booking.domain.SalesPolicy;
 import com.butaca.shared.BuyerId;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
@@ -18,11 +20,17 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class BookingScenario {
 
     private final CreateInventory createInventory;
+    private final ChangeSalesPolicy changeSalesPolicy;
     private final PlaceHold placeHold;
     private final JdbcClient jdbc;
 
-    BookingScenario(CreateInventory createInventory, PlaceHold placeHold, JdbcClient jdbc) {
+    BookingScenario(
+            CreateInventory createInventory,
+            ChangeSalesPolicy changeSalesPolicy,
+            PlaceHold placeHold,
+            JdbcClient jdbc) {
         this.createInventory = createInventory;
+        this.changeSalesPolicy = changeSalesPolicy;
         this.placeHold = placeHold;
         this.jdbc = jdbc;
     }
@@ -33,13 +41,24 @@ public class BookingScenario {
         return inventory;
     }
 
+    /** The next version of the policy, with the same opening. */
+    public void changeLimit(ShowInventory show, int maxTicketsPerBuyer) {
+        long version = jdbc.sql("SELECT version FROM booking.sales_policy WHERE show_id = ?")
+                .param(show.id().value())
+                .query(Long.class)
+                .single();
+        changeSalesPolicy.change(
+                show.id(), new SalesPolicy(version + 1, show.salesPolicy().salesOpenAt(), maxTicketsPerBuyer));
+    }
+
+    /** From a new buyer. */
     public static PlaceHold.Request request(ShowInventory show, int quantity) {
+        return request(new BuyerId(UUID.randomUUID()), show, quantity);
+    }
+
+    public static PlaceHold.Request request(BuyerId buyer, ShowInventory show, int quantity) {
         return new PlaceHold.Request(
-                new BuyerId(UUID.randomUUID()),
-                UUID.randomUUID(),
-                show.id(),
-                show.sections().getFirst().id(),
-                new Quantity(quantity));
+                buyer, UUID.randomUUID(), show.id(), show.sections().getFirst().id(), new Quantity(quantity));
     }
 
     public HoldId hold(PlaceHold.Request request) {
@@ -67,6 +86,25 @@ public class BookingScenario {
     public int held(SectionId section) {
         return jdbc.sql("SELECT held FROM booking.section WHERE id = ?")
                 .param(section.value())
+                .query(Integer.class)
+                .single();
+    }
+
+    public int tickets(BuyerId buyer, ShowId show) {
+        return jdbc.sql(
+                        "SELECT coalesce(sum(tickets), 0) FROM booking.buyer_allowance WHERE buyer_id = ? AND show_id = ?")
+                .params(buyer.value(), show.value())
+                .query(Integer.class)
+                .single();
+    }
+
+    public int ticketsOfActiveHolds(BuyerId buyer, ShowId show) {
+        return jdbc.sql("""
+                        SELECT coalesce(sum(h.quantity), 0)
+                        FROM booking.seat_hold h JOIN booking.section s ON s.id = h.section_id
+                        WHERE h.status = 'ACTIVE' AND h.buyer_id = ? AND s.show_id = ?
+                        """)
+                .params(buyer.value(), show.value())
                 .query(Integer.class)
                 .single();
     }

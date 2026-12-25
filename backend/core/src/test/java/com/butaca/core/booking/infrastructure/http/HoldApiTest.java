@@ -121,6 +121,17 @@ class HoldApiTest {
     }
 
     @Test
+    void rejectsMoreThanTheLimitOfTheBuyer() throws Exception {
+        var show = scenario.create(aShow().generalAdmission(10).maxTicketsPerBuyer(4));
+        send(place(UUID.randomUUID(), show, 3));
+
+        var problem = assertProblem(send(place(UUID.randomUUID(), show, 2)), 422, "PurchaseLimitExceededProblem");
+
+        assertThat(problem.at("/maxTicketsPerBuyer").asInt()).isEqualTo(4);
+        assertThat(problem.at("/remaining").asInt()).isEqualTo(1);
+    }
+
+    @Test
     void rejectsAShowWhoseSaleHasNotOpened() throws Exception {
         var opening = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MICROS);
         var show = scenario.create(aShow().generalAdmission(10).salesOpenAt(opening));

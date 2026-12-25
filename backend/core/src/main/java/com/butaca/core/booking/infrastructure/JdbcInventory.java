@@ -29,14 +29,13 @@ class JdbcInventory implements Inventory {
     @Override
     public void create(ShowInventory show) {
         int created = jdbc.sql("""
-                        INSERT INTO booking.show (id, sales_open_at, starts_at)
-                        VALUES (:id, :salesOpenAt, :startsAt)
+                        INSERT INTO booking.show (id, starts_at)
+                        VALUES (:id, :startsAt)
                         ON CONFLICT DO NOTHING
                         """)
                 .param("id", show.id().value())
                 // The driver does not accept an Instant as a parameter
-                .param("salesOpenAt", show.salesWindow().salesOpenAt().atOffset(ZoneOffset.UTC))
-                .param("startsAt", show.salesWindow().startsAt().atOffset(ZoneOffset.UTC))
+                .param("startsAt", show.startsAt().atOffset(ZoneOffset.UTC))
                 .update();
         if (created == 1) {
             show.sections().forEach(section -> createSection(show.id(), section));
@@ -61,9 +60,10 @@ class JdbcInventory implements Inventory {
     public Optional<SectionReading> find(ShowId show, SectionId section) {
         return jdbc.sql("""
                         SELECT s.id, s.numbered, s.price_minor_units, s.currency,
-                               w.sales_open_at, w.starts_at, now() AS read_at
+                               p.sales_open_at, w.starts_at, now() AS read_at
                         FROM booking.section s
                         JOIN booking.show w ON w.id = s.show_id
+                        JOIN booking.sales_policy p ON p.show_id = s.show_id
                         WHERE s.id = :section AND s.show_id = :show
                         """)
                 .param("section", section.value())
