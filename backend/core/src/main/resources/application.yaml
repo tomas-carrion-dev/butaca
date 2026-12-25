@@ -40,3 +40,10 @@ spring:
     # Validation messages would follow the language of the server or of the browser
     locale: en
     locale-resolver: fixed
+
+butaca:
+  booking:
+    hold-duration: 10m
+    # How late an expired hold can return its places
+    sweep-interval: 5s
+    sweep-batch-size: 100

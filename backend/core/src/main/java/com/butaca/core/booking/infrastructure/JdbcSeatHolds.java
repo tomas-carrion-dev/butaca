@@ -1,0 +1,148 @@
+package com.butaca.core.booking.infrastructure;
+
+import com.butaca.core.booking.application.HoldReading;
+import com.butaca.core.booking.application.SeatHolds;
+import com.butaca.core.booking.application.SeatHolds.Insertion.Inserted;
+import com.butaca.core.booking.application.SeatHolds.Insertion.KeyInProgress;
+import com.butaca.core.booking.application.SeatHolds.Insertion.KeyTaken;
+import com.butaca.core.booking.domain.HoldId;
+import com.butaca.core.booking.domain.HoldStatus;
+import com.butaca.core.booking.domain.SeatHold;
+import com.butaca.shared.BuyerId;
+import com.butaca.shared.Money;
+import com.butaca.shared.SectionId;
+import com.butaca.shared.ShowId;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Currency;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcSeatHolds implements SeatHolds {
+
+    /** PostgreSQL's {@code lock_not_available}: the wait for a row was longer than lock_timeout. */
+    private static final String LOCK_TIMEOUT = "55P03";
+
+    private static final String SELECT_HOLD = """
+            SELECT h.id, s.show_id, h.section_id, h.quantity, h.unit_price_minor_units, h.currency,
+                   h.status, h.expires_at, now() AS read_at
+            FROM booking.seat_hold h
+            JOIN booking.section s ON s.id = h.section_id
+            """;
+
+    private final JdbcClient jdbc;
+
+    JdbcSeatHolds(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<HoldReading> findByKey(BuyerId buyer, UUID idempotencyKey) {
+        return jdbc.sql(SELECT_HOLD + "WHERE h.buyer_id = :buyer AND h.idempotency_key = :key")
+                .param("buyer", buyer.value())
+                .param("key", idempotencyKey)
+                .query(JdbcSeatHolds::holdReading)
+                .optional();
+    }
+
+    @Override
+    public Optional<HoldReading> find(HoldId id, BuyerId buyer) {
+        return jdbc.sql(SELECT_HOLD + "WHERE h.id = :id AND h.buyer_id = :buyer")
+                .param("id", id.value())
+                .param("buyer", buyer.value())
+                .query(JdbcSeatHolds::holdReading)
+                .optional();
+    }
+
+    /** With the same key in another open transaction, PostgreSQL waits here until that one ends. */
+    @Override
+    public Insertion insert(NewHold hold) {
+        try {
+            return insertUnlessTheKeyExists(hold).<Insertion>map(Inserted::new).orElseGet(KeyTaken::new);
+        } catch (DataAccessException e) {
+            // Spring has no exception of its own for this state
+            if (e.getMostSpecificCause() instanceof SQLException cause && LOCK_TIMEOUT.equals(cause.getSQLState())) {
+                return new KeyInProgress();
+            }
+            throw e;
+        }
+    }
+
+    private Optional<HoldReading> insertUnlessTheKeyExists(NewHold hold) {
+        return jdbc.sql("""
+                        INSERT INTO booking.seat_hold (buyer_id, idempotency_key, section_id, quantity,
+                                                       unit_price_minor_units, currency, status, expires_at)
+                        VALUES (:buyer, :key, :section, :quantity, :unitPrice, :currency, 'ACTIVE',
+                                now() + :milliseconds * INTERVAL '1 millisecond')
+                        ON CONFLICT ON CONSTRAINT seat_hold_idempotency_key DO NOTHING
+                        RETURNING id, CAST(:show AS UUID) AS show_id, section_id, quantity,
+                                  unit_price_minor_units, currency, status, expires_at, now() AS read_at
+                        """)
+                .param("buyer", hold.buyer().value())
+                .param("key", hold.idempotencyKey())
+                .param("section", hold.section().id().value())
+                .param("quantity", hold.quantity())
+                .param("unitPrice", hold.section().price().minorUnits())
+                .param("currency", hold.section().price().currency().getCurrencyCode())
+                .param("milliseconds", hold.duration().toMillis())
+                .param("show", hold.show().value())
+                .query(JdbcSeatHolds::holdReading)
+                .optional();
+    }
+
+    @Override
+    public Optional<HeldPlaces> release(HoldId id, BuyerId buyer) {
+        return jdbc.sql("""
+                        UPDATE booking.seat_hold SET status = 'RELEASED'
+                        WHERE id = :id AND buyer_id = :buyer AND status = 'ACTIVE'
+                        RETURNING section_id, quantity
+                        """)
+                .param("id", id.value())
+                .param("buyer", buyer.value())
+                .query(JdbcSeatHolds::heldPlaces)
+                .optional();
+    }
+
+    /** MATERIALIZED: the selection runs once, so it never takes more than the limit. */
+    @Override
+    public List<HeldPlaces> expire(int limit) {
+        return jdbc.sql("""
+                        WITH expired AS MATERIALIZED (
+                          SELECT id
+                          FROM booking.seat_hold
+                          WHERE status = 'ACTIVE' AND expires_at <= now()
+                          ORDER BY expires_at
+                          LIMIT :limit
+                          FOR UPDATE SKIP LOCKED
+                        )
+                        UPDATE booking.seat_hold h SET status = 'EXPIRED'
+                        FROM expired
+                        WHERE h.id = expired.id
+                        RETURNING h.section_id, h.quantity
+                        """)
+                .param("limit", limit)
+                .query(JdbcSeatHolds::heldPlaces)
+                .list();
+    }
+
+    private static HeldPlaces heldPlaces(ResultSet row, int rowNumber) throws SQLException {
+        return new HeldPlaces(new SectionId(row.getObject("section_id", UUID.class)), row.getInt("quantity"));
+    }
+
+    private static HoldReading holdReading(ResultSet row, int rowNumber) throws SQLException {
+        var hold = new SeatHold(
+                new HoldId(row.getObject("id", UUID.class)),
+                new ShowId(row.getObject("show_id", UUID.class)),
+                new SectionId(row.getObject("section_id", UUID.class)),
+                row.getInt("quantity"),
+                new Money(row.getLong("unit_price_minor_units"), Currency.getInstance(row.getString("currency"))),
+                HoldStatus.valueOf(row.getString("status")),
+                row.getTimestamp("expires_at").toInstant());
+        return new HoldReading(hold, row.getTimestamp("read_at").toInstant());
+    }
+}
