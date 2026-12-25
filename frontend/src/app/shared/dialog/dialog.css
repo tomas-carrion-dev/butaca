@@ -1,0 +1,43 @@
+dialog {
+  inline-size: min(var(--size-dialog), 100% - var(--space-8));
+  padding: 0;
+  border: none;
+  background: var(--color-paper);
+  color: var(--color-text);
+  overscroll-behavior: contain;
+}
+
+dialog[open] {
+  animation: appear var(--duration-short);
+}
+
+/* Without the overflow, scrolling over the backdrop moves the page behind it */
+dialog::backdrop {
+  overflow: hidden;
+  background: var(--color-backdrop);
+  overscroll-behavior: contain;
+}
+
+.question {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-block-end: var(--tear);
+}
+
+.mine .question {
+  border-block-end: var(--tear-mine);
+  background: var(--color-mine);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

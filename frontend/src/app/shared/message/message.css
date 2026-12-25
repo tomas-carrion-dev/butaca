@@ -1,0 +1,30 @@
+:host {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line) solid var(--color-border);
+  background: var(--color-paper);
+}
+
+:host([data-kind='success']) {
+  border-color: var(--color-success);
+}
+
+:host([data-kind='error']) {
+  border-color: var(--color-danger);
+}
+
+svg {
+  flex: none;
+  inline-size: var(--size-icon);
+  block-size: var(--size-icon);
+  fill: currentcolor;
+}
+
+:host([data-kind='success']) :is(svg, strong) {
+  color: var(--color-success);
+}
+
+:host([data-kind='error']) :is(svg, strong) {
+  color: var(--color-danger);
+}
