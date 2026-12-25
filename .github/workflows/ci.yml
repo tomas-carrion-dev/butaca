@@ -55,7 +55,9 @@ jobs:
               frontend/*) frontend=true ;;
             esac
             case "$file" in
-              infra/* | */Dockerfile | */pom.xml | frontend/package-lock.json) images=true ;;
+              .github/workflows/* | infra/* | */Dockerfile | backend/.dockerignore | */pom.xml | frontend/package-lock.json)
+                images=true
+                ;;
             esac
           done <<< "$files"
 
