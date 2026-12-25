@@ -3,6 +3,7 @@
   "displayName": "Butaca",
   "enabled": true,
   "registrationAllowed": false,
+  "accessTokenLifespan": 300,
   "roles": {
     "realm": [
       { "name": "buyer", "description": "Finds shows and buys tickets" },
@@ -10,6 +11,47 @@
       { "name": "gate-staff", "description": "Scans tickets at the door" }
     ]
   },
+  "clients": [
+    {
+      "clientId": "butaca-web",
+      "name": "Butaca website",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "butaca-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "butaca-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles for the website",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "false",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
   "users": [
     {
       "id": "5b0f6f0e-6d0b-4c53-9d53-0f6a5c1f7a01",
