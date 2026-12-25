@@ -11,7 +11,7 @@ The current state of the project and how it got here. Read it first when resumin
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
 | **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-08, S1-09, S1-10, S1-11, S1-12, S1-15, S1-16, S1-17, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-13 (payments), which can use the provider simulator of S1-08, and S1-07. S1-12 (seat holds) is done, so S1-14 only waits for S1-13. S1-17 (show pages) is done with sample data, and S1-07 gives it the real one |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-13 (payments), which can use the provider simulator of S1-08, and S1-07. S1-12 (seat holds) is done. S1-14 (order process) is in progress: its states are done (PR 1 of 3), and persistence and messages come next. S1-17 (show pages) is done with sample data, and S1-07 gives it the real one |
 | **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, the ticket list, the QR content and check-in work; the other endpoints answer `501`. The payment provider simulator runs on its own, and nothing calls it yet. Nothing publishes shows or confirms orders yet, so only the tests create inventory and tickets. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. Until S1-07 they work with `frontend/tools/sample-api.mjs` |
 
 ## Open items
@@ -43,6 +43,17 @@ Newest first.
 - **Known limit:** it has no authentication, because it moves no real money. It must never be published.
 - **Pending:** the guided code review by the maintainer. Its image and its database in Compose come with S1-22.
 - **Next:** S1-13.
+
+### 2026-12-25. S1-14, order states (PR 1 of 3)
+
+[PR #21](https://github.com/tomas-carrion-dev/butaca/pull/21)
+
+- **Done:** the rules of a purchase as plain Java. A state and a message give the new state and the actions to do, in order, or the message is ignored. An order that ends badly always has its reason. Nothing uses it yet: there are no tables, endpoints or messages.
+- **Evidence:** `./mvnw verify` passes, with every branch of the new classes covered. One test checks every state with every message, and another sends random messages to 10,000 orders and prints its seed. In disposable copies, returning the places at the deadline, accepting an authorization while voiding, and voiding a paid order each made both tests fail. A new message or a new state did not compile.
+- **Learned:** each state names the messages it ignores. With a `default` branch, a new message would be ignored without anybody deciding it.
+- **Known limits:** rule 5 of [`flows.md`](../architecture/flows.md) needs `ShowCancelled`, so it comes in stage 2. Until then a refund is accepted only while refunding. The alert of rule 2 does not exist yet either. In PR 3, a scheduled job logs once each order that stays too long in `CAPTURING`, `VOIDING`, `ISSUING` or `REFUNDING`.
+- **Pending:** the guided code review by the maintainer.
+- **Next:** PR 2 saves the state with its messages and records the ignored ones. PR 3 adds the deadline, the alert and the recovery.
 
 ### 2026-12-24. S1-12, numbered seat holds
 
