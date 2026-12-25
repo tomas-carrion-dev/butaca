@@ -33,7 +33,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest
+@SpringBootTest(properties = "butaca.events.resubmission-interval=1h")
 @TypeExcludeFilters(WithoutPayments.class)
 @Import({PostgresTestConfiguration.class, EventRegistryTest.Listener.class})
 class EventRegistryTest {

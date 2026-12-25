@@ -26,6 +26,8 @@ class ExpiryJobTest {
         assertThat(scheduled.getScheduledTasks())
                 .extracting(ScheduledTask::getTask)
                 .filteredOn(FixedDelayTask.class::isInstance)
+                // Modulith has another one
+                .filteredOn(task -> task.toString().contains("ExpiryJob"))
                 .singleElement(type(FixedDelayTask.class))
                 .extracting(FixedDelayTask::getInitialDelayDuration)
                 .isEqualTo(Duration.ofMillis(100));
