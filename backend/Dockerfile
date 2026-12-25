@@ -20,6 +20,8 @@ FROM modules AS core-layers
 COPY shared-kernel/src shared-kernel/src
 COPY contracts/src contracts/src
 COPY core/src core/src
+# The tests of core use the simulator, so Maven builds it before core also here, where no test runs
+COPY provider-simulator/src provider-simulator/src
 RUN --mount=type=cache,target=/root/.m2 mvn package --projects core --also-make
 RUN cp core/target/core-*.jar /app.jar && \
     java -Djarmode=tools -jar /app.jar extract --layers --destination /layers
