@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringApplicationRunListener;
 import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
+import org.springframework.boot.logging.LoggingSystem;
 
 class ProviderSimulatorApplicationTest {
 
@@ -23,6 +24,9 @@ class ProviderSimulatorApplicationTest {
             assertThat(TimeZone.getDefault().getID()).isEqualTo("UTC");
         } finally {
             TimeZone.setDefault(before);
+            // While an application starts, Spring silences the logs of the whole JVM. This one never
+            // finishes, so without this the next tests would have no logs
+            LoggingSystem.get(getClass().getClassLoader()).cleanUp();
         }
     }
 
