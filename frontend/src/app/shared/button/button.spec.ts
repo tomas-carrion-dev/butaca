@@ -44,6 +44,43 @@ describe('Button', () => {
     expect(fixture.componentInstance.clicks).toEqual(['pay']);
   });
 
+  it('submits once when both clicks arrive before the page is updated', async () => {
+    const { fixture } = await render(ButtonHost);
+    const button = screen.getByRole('button');
+
+    button.click();
+    button.click();
+
+    expect(fixture.componentInstance.submits).toBe(1);
+  });
+
+  it('accepts another click when the first one sent nothing', async () => {
+    const { fixture } = await render(ButtonHost);
+    const button = screen.getByRole('button');
+    vi.spyOn(fixture.componentInstance, 'submit').mockImplementation((event) =>
+      event.preventDefault(),
+    );
+
+    button.click();
+    await fixture.whenStable();
+    button.click();
+
+    expect(fixture.componentInstance.clicks).toEqual(['pay', 'pay']);
+  });
+
+  it('counts every click when it does not send anything', async () => {
+    const add = vi.fn();
+    await render(`<button butacaButton (click)="add()">One more</button>`, {
+      imports: [Button],
+      componentProperties: { add },
+    });
+
+    screen.getByRole('button').click();
+    screen.getByRole('button').click();
+
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+
   it('says that it is unavailable while sending, without losing the focus', async () => {
     const { fixture } = await render(ButtonHost);
     const button = screen.getByRole('button');

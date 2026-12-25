@@ -42,7 +42,7 @@ They are in [`shared`](../../frontend/src/app/shared).
 
 | Component | Use it for | Keep in mind |
 |---|---|---|
-| `butacaButton` | An action on `<button>`, or a step on `<a>` | One primary button per ticket; the others are `quiet`. While `sending`, change the text too: "Paying €128.00" |
+| `butacaButton` | An action on `<button>`, or a step on `<a>` | One primary button per ticket; the others are `quiet`. Always bind `[sending]` on a button that sends something: it stops the second click. While it is sending, change the text too: "Paying €128.00" |
 | `butaca-field` with `butacaInput` | One text control of a Signal Form | Give every validation rule a `message`. The error appears when the buyer leaves the control |
 | `butaca-message` | The result of an action, or something to know before acting | An error interrupts the screen reader, a success waits and a note is not announced. When a success appears after an action, put the `@if` inside a `<div aria-live="polite">` that is always on the page. Errors of one control belong to its field |
 | `butaca-dialog` | A question that must be answered first | Name the seats in the heading and the consequence in the text: both are read when it opens. Put the safe answer first, because it gets the focus |
