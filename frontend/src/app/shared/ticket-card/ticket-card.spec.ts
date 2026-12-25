@@ -11,13 +11,13 @@ describe('TicketCard', () => {
     expect(container.textContent).toBe('Eleven DoorsFrom €24.00');
   });
 
-  it('keeps the text of a torn stub, so the shape is not the only signal', async () => {
+  it('keeps the text of the stub when it is sold out, so the shape is not the only signal', async () => {
     await render(
-      `<butaca-ticket-card tone="mine" stub="torn"><strong stub>Sold out</strong></butaca-ticket-card>`,
+      `<butaca-ticket-card state="sold-out"><strong stub>Sold out</strong></butaca-ticket-card>`,
       { imports: [TicketCard] },
     );
 
     const card = screen.getByText('Sold out').closest<HTMLElement>('butaca-ticket-card');
-    expect(card?.dataset).toMatchObject({ tone: 'mine', stub: 'torn' });
+    expect(card?.dataset).toMatchObject({ state: 'sold-out' });
   });
 });

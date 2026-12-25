@@ -1,6 +1,7 @@
 @import './styles/tokens.css';
 @import './styles/fonts.css';
 @import './app/shared/button/button.css';
+@import './app/shared/field/input.css';
 
 *,
 *::before,

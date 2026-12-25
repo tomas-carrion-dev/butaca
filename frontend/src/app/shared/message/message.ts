@@ -4,13 +4,16 @@ type Kind = 'info' | 'success' | 'error';
 
 const NAMES: Record<Kind, string> = { info: 'Note', success: 'Done', error: 'Error' };
 
+// A note is part of the page, so it is read in its place and not announced
+const ROLES: Record<Kind, string | null> = { info: null, success: 'status', error: 'alert' };
+
 /** A result or a warning. The name and the shape of the icon tell the kinds apart. */
 @Component({
   selector: 'butaca-message',
   styleUrl: './message.css',
   host: {
     '[attr.data-kind]': 'kind()',
-    '[attr.role]': "kind() === 'error' ? 'alert' : 'status'",
+    '[attr.role]': 'role()',
   },
   template: `
     <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -34,5 +37,6 @@ const NAMES: Record<Kind, string> = { info: 'Note', success: 'Done', error: 'Err
 })
 export class Message {
   readonly kind = input.required<Kind>();
+  protected readonly role = computed(() => ROLES[this.kind()]);
   protected readonly name = computed(() => NAMES[this.kind()]);
 }

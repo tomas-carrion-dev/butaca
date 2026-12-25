@@ -33,7 +33,9 @@ export class Field {
   /** Waits until the buyer leaves the control or tries to submit. */
   readonly error = computed(() => {
     const control = this.control();
-    return control.state().touched() ? control.errors()[0]?.message : undefined;
+    return control.state().touched()
+      ? control.errors().find((error) => error.message)?.message
+      : undefined;
   });
 
   protected readonly hintId = computed(() => `${this.controlId()}-hint`);

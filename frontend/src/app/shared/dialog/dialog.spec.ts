@@ -10,6 +10,7 @@ import { Dialog } from './dialog';
     <button (click)="dialog.open()">Give up these seats</button>
     <butaca-dialog
       #dialog
+      dialogId="give-up"
       heading="Give up row E, seats 12 and 13?"
       tone="mine"
       (closed)="answers.push($event)"
@@ -46,7 +47,7 @@ const closeWith = (value: string) => {
 };
 
 describe('Dialog', () => {
-  it('opens as a modal with the question as its name', async () => {
+  it('opens as a modal that says the question and its consequences', async () => {
     const { fixture } = await render(DialogHost);
     const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -55,7 +56,12 @@ describe('Dialog', () => {
     fixture.detectChanges();
 
     expect(showModal).toHaveBeenCalledOnce();
-    expect(screen.getByRole('dialog', { name: 'Give up row E, seats 12 and 13?' })).toBeTruthy();
+    expect(
+      screen.getByRole('dialog', {
+        name: 'Give up row E, seats 12 and 13?',
+        description: 'They go back on sale at once.',
+      }),
+    ).toBeTruthy();
   });
 
   it('closes with its own buttons, the safe one first', async () => {

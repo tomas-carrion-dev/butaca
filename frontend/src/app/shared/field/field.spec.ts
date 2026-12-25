@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { form, FormField, maxLength, required } from '@angular/forms/signals';
+import { form, FormField, maxLength, required, validate } from '@angular/forms/signals';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import { Field, Input } from './field';
 
@@ -16,6 +16,8 @@ class FieldHost {
   readonly hint = signal<string | undefined>(undefined);
   readonly model = signal({ name: '' });
   readonly attendee = form(this.model, (path) => {
+    // A rule that forgot its message does not hide the next one
+    validate(path.name, ({ value }) => (value() ? undefined : { kind: 'silent' }));
     required(path.name, { message: 'Enter a name.' });
     maxLength(path.name, 200, { message: 'Use 200 characters or fewer.' });
   });

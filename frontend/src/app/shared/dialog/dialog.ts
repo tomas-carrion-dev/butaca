@@ -11,18 +11,20 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
     <dialog
       #dialog
       [class.mine]="tone() === 'mine'"
-      [attr.aria-label]="heading()"
+      [attr.aria-labelledby]="dialogId() + '-heading'"
+      [attr.aria-describedby]="dialogId() + '-text'"
       (close)="close()"
     >
       <div class="question">
-        <h2>{{ heading() }}</h2>
-        <ng-content />
+        <h2 [id]="dialogId() + '-heading'">{{ heading() }}</h2>
+        <div [id]="dialogId() + '-text'"><ng-content /></div>
       </div>
       <form method="dialog" class="actions"><ng-content select="[actions]" /></form>
     </dialog>
   `,
 })
 export class Dialog {
+  readonly dialogId = input.required<string>();
   readonly heading = input.required<string>();
 
   /** `mine` when the question is about places that the buyer holds or owns. */

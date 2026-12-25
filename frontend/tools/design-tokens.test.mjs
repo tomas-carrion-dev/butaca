@@ -60,7 +60,8 @@ for (const [front, backgrounds, minimum] of allowed) {
 const RAW_COLOR = /#[\da-f]{3,8}\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|color-mix)a?\(/i;
 const RAW_SIZE =
   /(?<![\w-])-?(?:\d+\.)?\d*\.?\d+(?:px|r?em|r?lh|ch|ex|[sld]?v[wh]|vmin|vmax|m?s|pt)\b/i;
-const COLOR_PROPERTY = /^(?:color|fill|stroke|background|border|outline|box-shadow|text-shadow)/;
+const COLOR_PROPERTY =
+  /-color$|^(?:color|fill|stroke|background|border|outline|box-shadow|text-shadow)/;
 const COLOR_KEYWORDS = new Set([
   'transparent',
   'currentcolor',
@@ -75,8 +76,7 @@ function namesAColor(property, value) {
   if (!COLOR_PROPERTY.test(property) || /-(?:style|radius|offset|color-scheme)$/.test(property)) {
     return false;
   }
-  const words =
-    value.replace(/var\([^)]*\)|[\w-]+\(|\bfrom\b|\bat\b/g, ' ').match(/[a-z]+/gi) ?? [];
+  const words = value.replace(/--[\w-]+|[\w-]+\(|\bfrom\b|\bat\b/g, ' ').match(/[a-z]+/gi) ?? [];
   const positions = new Set(['deg', 'top', 'bottom', 'left', 'right']);
   return words.some((word) => !COLOR_KEYWORDS.has(word.toLowerCase()) && !positions.has(word));
 }
@@ -118,6 +118,8 @@ for (const declaration of [
   'color: red',
   'border: var(--line) solid tomato',
   'background: rgb(0 0 0 / 50%)',
+  'color: var(--color-text, red)',
+  'accent-color: tomato',
   'padding: 13px',
   'margin: 0 auto .5rem',
   'transition: color 200ms',

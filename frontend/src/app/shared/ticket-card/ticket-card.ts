@@ -5,8 +5,7 @@ import { Component, input } from '@angular/core';
   selector: 'butaca-ticket-card',
   styleUrl: './ticket-card.css',
   host: {
-    '[attr.data-tone]': 'tone()',
-    '[attr.data-stub]': 'stub()',
+    '[attr.data-state]': 'state()',
   },
   template: `
     <div class="main"><ng-content /></div>
@@ -14,9 +13,9 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class TicketCard {
-  /** `mine` only for places that the buyer holds or owns. */
-  readonly tone = input<'paper' | 'mine'>('paper');
-
-  /** `torn` when there is nothing left to buy. Say it in the text of the stub too. */
-  readonly stub = input<'attached' | 'torn'>('attached');
+  /**
+   * `mine` only for places that the buyer holds or owns. `sold-out` tears the stub off: say it in
+   * the text of the stub too.
+   */
+  readonly state = input<'available' | 'mine' | 'sold-out'>('available');
 }

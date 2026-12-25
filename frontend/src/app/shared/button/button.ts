@@ -16,7 +16,8 @@ export class Button {
   readonly sending = input(false);
 
   constructor() {
-    // The capture phase runs before any listener of the template, and before the form submits
+    // The capture phase runs before any listener of the template, and before the form submits.
+    // Enter in an input is covered too: the browser clicks the submit button of the form
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener(
       'click',
       (event) => this.ignoreWhileSending(event),

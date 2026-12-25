@@ -57,6 +57,7 @@
 
 @font-face {
   font-family: 'Sofia Sans Extra Condensed Fallback';
+  font-weight: 1 1000;
   src: local('Arial Bold'), local('Arial');
   size-adjust: 64%;
   ascent-override: 140%;

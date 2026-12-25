@@ -1,5 +1,6 @@
 :host {
   display: grid;
+  overflow: clip; /* The outer half of the holes */
 }
 
 .main,
@@ -9,7 +10,7 @@
   background: var(--color-paper);
 }
 
-:host([data-tone='mine']) .main {
+:host([data-state='mine']) .main {
   background: var(--color-mine);
 }
 
@@ -38,17 +39,17 @@
   inset-inline-end: calc(var(--size-hole) / -2);
 }
 
-:host([data-stub='torn']) .stub {
+:host([data-state='sold-out']) .stub {
   border: none;
   background: transparent;
 }
 
-:host([data-stub='torn']) .stub::after {
+:host([data-state='sold-out']) .stub::after {
   content: none;
 }
 
 /* What is left of the paper after tearing the stub off */
-:host([data-stub='torn']) .stub::before {
+:host([data-state='sold-out']) .stub::before {
   inset: 0 0 auto;
   inline-size: auto;
   block-size: var(--size-tooth);
@@ -77,7 +78,7 @@
     inset-inline: calc(var(--size-hole) / -2) auto;
   }
 
-  :host([data-stub='torn']) .stub::before {
+  :host([data-state='sold-out']) .stub::before {
     inset: 0 auto 0 0;
     inline-size: var(--size-tooth);
     block-size: auto;
