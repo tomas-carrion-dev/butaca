@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-10, S1-16, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-11 → S1-12 (booking, after S1-10), S1-08 → S1-13 (payments), and S1-07 and S1-15. S1-16 (visual direction) is done, so S1-17 can start with sample data |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds in general admission sections and availability work; the other endpoints answer `501`. Nothing publishes shows yet, so only the tests create inventory. The website logs in and out with Keycloak, and has its design tokens and base components |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-10, S1-15, S1-16, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-11 → S1-12 (booking, after S1-10), S1-08 → S1-13 (payments), and S1-07. S1-16 (visual direction) is done, so S1-17 can start with sample data |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds in general admission sections, availability, the ticket list, the QR content and check-in work; the other endpoints answer `501`. Nothing publishes shows or confirms orders yet, so only the tests create inventory and tickets. The website logs in and out with Keycloak, and has its design tokens and base components |
 
 ## Open items
 
@@ -29,6 +29,19 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-15, ticketing
+
+[PR #18](https://github.com/tomas-carrion-dev/butaca/pull/18)
+
+- **Done:** Ticketing issues the tickets of an order from `OrderConfirmed`, all or none, and answers with `TicketsIssued` or `TicketIssueFailed`. A buyer lists their tickets and gets the signed content of the QR code. Gate staff check it in, and each ticket lets one person enter. `core` now needs `BUTACA_TICKET_SIGNING_KEY` to start.
+- **Evidence:** `./mvnw verify` passes and the OpenAPI snapshot did not change. In disposable copies, each protection was removed and its test failed: the `VALID` condition of the check-in, the comparison of the whole text, the order of the seats, both unique constraints, the deletion when a seat is taken, the buyer of the credential, and the order of the error handler. The packaged `core` started with a key, and refused to start without one or with a short one.
+- **Learned:**
+  - Comparing the decoded signature is not enough. Base64 ignores some bits of the last character, so some altered codes were accepted. The code is written again and compared as text.
+  - Orders that ask for the same seats must insert them in the same order. Without it, PostgreSQL reported deadlocks.
+  - Spring prints the value of a property that fails its validation. The signing key is checked by its adapter, whose message never has the key.
+- **Known limit:** changing the key makes every earlier code invalid. S1-22 sets a stable key for each environment.
+- **Next:** S1-14 publishes `OrderConfirmed`, S1-19 draws the QR code and S1-21 adds the check-in page.
 
 ### 2026-12-24. S1-10, general admission holds
 

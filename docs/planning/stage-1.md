@@ -225,6 +225,7 @@ flowchart LR
   - No transaction stays open during a call to the provider.
 
 ### S1-15. Ticketing
+- **Status:** ✅ Done in [PR #18](https://github.com/tomas-carrion-dev/butaca/pull/18)
 - **Depends on:** S1-06, S1-26
 - **Files:** `core/**/ticketing/`, `db/migration/ticketing/`
 - **Do:** issue from `OrderConfirmed`; signed QR content with a version; check-in with one conditional update.
