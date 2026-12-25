@@ -61,7 +61,6 @@ Newest first.
   - A validation of several fields runs even when some are missing. Assuming the contrary caused a `500` in #8.
   - springdoc drops the successful response of an operation that declares its errors. Three operations of #9 had none until a test noticed.
   - Without an idempotency key, a lost answer of `POST /holds` would spend the allowance of the buyer until the hold expires. The planned contract only required the key for orders.
-  - CI failed once in `develop`, after #8, because Maven Central answered `429` to the dependency check. The same check passed in #9.
   - `openapi-typescript` 7.13.0 asks for TypeScript 5 as a peer and the project uses 6, so `npm` refuses to install it. An override in `package.json` solves it. Remove it when the generator accepts TypeScript 6.
 - **Review:** each finding was reproduced before changing anything. One of #9 changed an approved contract, so the maintainer decided it: `show-not-on-sale` also covered a show that had started, and that is now `sales-closed`.
 - **Decided by the maintainer:** the names and contracts, and splitting the task into four PRs.
