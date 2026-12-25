@@ -16,19 +16,21 @@ COPY provider-simulator/pom.xml provider-simulator/
 ENV MAVEN_ARGS="--batch-mode --no-transfer-progress -Dmaven.test.skip -Dspotless.check.skip \
 -Dcheckstyle.skip -Djacoco.skip -Dproject.build.outputTimestamp=2026-01-01T00:00:00Z"
 
+# Both images are built at the same time, and Maven does not expect another one in its folder. With
+# sharing=locked, the second one waits
 FROM modules AS core-layers
 COPY shared-kernel/src shared-kernel/src
 COPY contracts/src contracts/src
 COPY core/src core/src
 # The tests of core use the simulator, so Maven builds it before core also here, where no test runs
 COPY provider-simulator/src provider-simulator/src
-RUN --mount=type=cache,target=/root/.m2 mvn package --projects core --also-make
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn package --projects core --also-make
 RUN cp core/target/core-*.jar /app.jar && \
     java -Djarmode=tools -jar /app.jar extract --layers --destination /layers
 
 FROM modules AS provider-simulator-layers
 COPY provider-simulator/src provider-simulator/src
-RUN --mount=type=cache,target=/root/.m2 mvn package --projects provider-simulator --also-make
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn package --projects provider-simulator --also-make
 RUN cp provider-simulator/target/provider-simulator-*-exec.jar /app.jar && \
     java -Djarmode=tools -jar /app.jar extract --layers --destination /layers
 
