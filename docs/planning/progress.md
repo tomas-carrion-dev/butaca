@@ -10,16 +10,16 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-10, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-11 → S1-12 (booking, after S1-10), S1-08 → S1-13 (payments), and S1-07, S1-09, S1-15 and S1-16 |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints validate the request. Holds in general admission sections and availability work; the other endpoints answer `501`. Nothing publishes shows yet, so only the tests create inventory |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-10, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-11 → S1-12 (booking, after S1-10), S1-08 → S1-13 (payments), and S1-07, S1-15 and S1-16 |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. Holds in general admission sections and availability work; the other endpoints answer `501`. Nothing publishes shows yet, so only the tests create inventory. The website logs in and out with Keycloak |
 
 ## Open items
 
 | # | Item | Closes with |
 |---|---|---|
 | 1 | Nothing updates the pinned versions of actions, CI tools and container images | A decision by the maintainer |
-| 2 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
+| 2 | Rules marked **[CI: test]** need features to test: pagination, idempotency, query counts | The task that adds each feature |
 | 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
@@ -41,6 +41,26 @@ Newest first.
 - **Known limit:** a request that waits more than 2 seconds for the row of its section answers `500`, with everything rolled back. Stage 3 measures it.
 - **Pending:** the guided code review by the maintainer.
 - **Next:** S1-11.
+
+### 2026-12-24. S1-09, identity and permissions
+
+[PR #15](https://github.com/tomas-carrion-dev/butaca/pull/15)
+
+- **Done:**
+  - API: it validates the tokens of Keycloak, has one table of permissions and denies everything else. `401`, `403` and the errors outside the controllers are Problem Details.
+  - Website: login with PKCE through `oidc-client-ts`, tokens in memory, session recovered after a reload, renewal, logout, interceptor and guard by role.
+  - Tests of other modules use `Accounts` to act as a buyer, an organizer or gate staff.
+- **Evidence:** a test walks through every registered endpoint with each role, and another sends six kinds of wrong token to the real server. In Chromium, against Compose and the packaged `core`, the three accounts logged in, reloaded, renewed and logged out. No token was in the storage, the addresses or the logs. Each protection was removed in a disposable copy and its test failed. The initial bundle grew from 193 kB to 308 kB.
+- **Learned:**
+  - Spring Security also filters the internal error page. If it is denied, a `400` of the server becomes a `401`.
+  - When the keys of Keycloak cannot be read, Spring answers `500` and not `401`, but without Problem Details. Our own error page adds them.
+  - The logout of the library puts the ID token in the address. We send a form instead.
+  - Keycloak does not put the roles in the ID token unless the client asks for it.
+  - Spring Security waits up to 30 seconds for the keys of Keycloak, and the requests wait in line. With an address that never answered, the second one took 60 seconds. The limit is now 2 seconds.
+  - After the computer sleeps, the warning before the expiry of a token and the expiry arrive together. Ending the session at the expiry deleted the refresh token that the renewal needed.
+- **Review:** each finding was reproduced before changing anything. Fixed: the two points above, a logout without an address, which sent the ID token to our own website, a failed logout without a message, and wildcards in the return addresses of Keycloak.
+- **Decided by the maintainer:** CI accepts one finding of CodeQL, "CSRF protection disabled", only in `SecurityConfiguration`. The API uses no cookies and no session. The exception goes away if the API ever accepts cookies.
+- **Not included:** registration, pages for each role, the Content Security Policy and the configuration per environment. The last two belong to S1-22.
 
 ### 2026-12-24. S1-26, persistence base
 
@@ -74,7 +94,6 @@ Newest first.
   - A validation of several fields runs even when some are missing. Assuming the contrary caused a `500` in #8.
   - springdoc drops the successful response of an operation that declares its errors. Three operations of #9 had none until a test noticed.
   - Without an idempotency key, a lost answer of `POST /holds` would spend the allowance of the buyer until the hold expires. The planned contract only required the key for orders.
-  - CI failed once in `develop`, after #8, because Maven Central answered `429` to the dependency check. The same check passed in #9.
   - `openapi-typescript` 7.13.0 asks for TypeScript 5 as a peer and the project uses 6, so `npm` refuses to install it. An override in `package.json` solves it. Remove it when the generator accepts TypeScript 6.
 - **Review:** each finding was reproduced before changing anything. One of #9 changed an approved contract, so the maintainer decided it: `show-not-on-sale` also covered a show that had started, and that is now `sales-closed`.
 - **Decided by the maintainer:** the names and contracts, and splitting the task into four PRs.

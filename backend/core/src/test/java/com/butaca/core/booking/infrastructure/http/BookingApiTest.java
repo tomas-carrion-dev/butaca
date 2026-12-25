@@ -1,5 +1,6 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import static com.butaca.core.Accounts.buyer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -64,7 +65,7 @@ class BookingApiTest {
     @MethodSource("buyerRequests")
     void buyersNeedAnAccount(int status, MockHttpServletRequestBuilder request) throws Exception {
         assertThat(send(request).getStatus()).isEqualTo(401);
-        assertThat(send(request.principal(() -> BUYER)).getStatus()).isEqualTo(status);
+        assertThat(send(request.with(buyer(BUYER))).getStatus()).isEqualTo(status);
     }
 
     @ParameterizedTest
@@ -128,7 +129,7 @@ class BookingApiTest {
     }
 
     private void assertRejected(MockHttpServletRequestBuilder request, String... fields) throws Exception {
-        var response = send(request.principal(() -> BUYER));
+        var response = send(request.with(buyer(BUYER)));
 
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(JsonMapper.shared()

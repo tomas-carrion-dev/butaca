@@ -33,6 +33,14 @@ spring:
   jackson:
     # An empty optional field is left out, as the OpenAPI snapshot says
     default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The address that the browser uses, because it is the one inside the token. It is read with
+          # the first token, so the API starts without Keycloak
+          issuer-uri: http://localhost:8090/auth/realms/butaca
+          audiences: butaca-api
   threads:
     virtual:
       enabled: true

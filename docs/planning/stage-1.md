@@ -176,8 +176,9 @@ flowchart LR
   - It shares no code with Payments.
 
 ### S1-09. Identity and permissions
+- **Status:** ✅ Done in [PR #15](https://github.com/tomas-carrion-dev/butaca/pull/15)
 - **Depends on:** S1-04, S1-06
-- **Files:** `core/**/security/`, `frontend/src/app/core/auth/`, `infra/keycloak/`
+- **Files:** root package of `core`, `frontend/src/app/core/auth/`, `infra/keycloak/`
 - **Do:** token validation, roles, deny by default; login with PKCE and tokens in memory; interceptor and guards. Choose the OIDC library and record why in ADR 0008.
 - **Accept when:**
   - A test walks through every endpoint and checks the response without a token and with the wrong role.

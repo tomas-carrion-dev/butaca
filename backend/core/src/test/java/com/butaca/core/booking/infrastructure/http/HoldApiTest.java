@@ -1,5 +1,6 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import static com.butaca.core.Accounts.buyer;
 import static com.butaca.core.booking.BookingScenario.request;
 import static com.butaca.core.booking.ShowBuilder.aShow;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -299,7 +300,7 @@ class HoldApiTest {
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
-        return api.perform(request.principal(() -> BUYER.value().toString()))
+        return api.perform(request.with(buyer(BUYER.value().toString())))
                 .andReturn()
                 .getResponse();
     }

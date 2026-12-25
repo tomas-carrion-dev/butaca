@@ -81,3 +81,5 @@ docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
   java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
 ```
+
+To log in on the website, leave that running and start `npm start` from `frontend/` in another terminal. Open `http://localhost:4200`: it sends `/api` to `core`. The accounts are in [`infra/README.md`](infra/README.md).
