@@ -1,0 +1,8 @@
+# Nothing enters except the sources of the website and the configuration of Nginx
+*
+!frontend/
+!infra/nginx/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
