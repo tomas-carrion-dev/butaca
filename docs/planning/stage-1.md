@@ -185,6 +185,7 @@ flowchart LR
   - No token appears in browser storage, URLs or logs.
 
 ### S1-10. General admission holds — critical
+- **Status:** ✅ Done in [PR #14](https://github.com/tomas-carrion-dev/butaca/pull/14), except the guided code review, which the maintainer does
 - **Depends on:** S1-06, S1-26
 - **Files:** `core/**/booking/`, `db/migration/booking/`
 - **Do:** inventory created from `ShowPublished`; create, read and release holds; expiry job; availability; price saved in the hold.
