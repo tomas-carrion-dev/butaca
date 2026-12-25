@@ -51,6 +51,11 @@ describe('App', () => {
 
   it('opens a show with the id of its address, from the top of the page', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue();
+    const root = document.body.appendChild(document.createElement('butaca-root'));
+    onTestFinished(() => {
+      root.remove();
+      scrollTo.mockRestore();
+    });
     TestBed.configureTestingModule({
       providers: [
         ...appConfig.providers,
@@ -59,13 +64,12 @@ describe('App', () => {
       ],
     });
     // Only a real start turns on the scrolling of the router
-    document.body.append(document.createElement('butaca-root'));
-    TestBed.inject(ApplicationRef).bootstrap(App);
+    TestBed.inject(ApplicationRef).bootstrap(App, root);
 
     await TestBed.inject(Router).navigateByUrl('/shows/show-1');
 
     await vi.waitFor(() => TestBed.inject(HttpTestingController).expectOne('/api/v1/shows/show-1'));
-    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalled());
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 0 }));
     expect(TestBed.inject(Title).getTitle()).toBe('Show | Butaca');
   });
 

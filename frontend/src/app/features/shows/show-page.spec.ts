@@ -86,8 +86,11 @@ describe('ShowPage', () => {
   });
 
   afterEach(() => {
-    http().verify();
-    vi.useRealTimers();
+    try {
+      http().verify();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the date, the place, the limit and both kinds of section', async () => {
