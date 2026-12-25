@@ -1,5 +1,6 @@
 package com.butaca.core.payments.infrastructure;
 
+import com.butaca.contracts.MessageHeaders;
 import com.butaca.contracts.booking.AuthorizePayment;
 import com.butaca.contracts.booking.CapturePayment;
 import com.butaca.contracts.booking.RefundPayment;
@@ -7,6 +8,8 @@ import com.butaca.contracts.booking.VoidPayment;
 import com.butaca.core.payments.application.FulfilCommand;
 import com.butaca.core.payments.application.PaymentOrder;
 import com.butaca.core.payments.application.Purchase;
+import com.butaca.shared.OrderId;
+import com.butaca.shared.ShowId;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -28,27 +31,29 @@ class PaymentCommandListener {
     @TransactionalEventListener
     void on(AuthorizePayment message) {
         fulfilCommand.authorize(
-                new PaymentOrder(
-                        message.orderId(), message.showId(), message.headers().correlationId()),
+                order(message.headers(), message.orderId(), message.showId()),
                 new Purchase(message.orderId(), message.amount(), message.paymentToken()));
     }
 
     @Async
     @TransactionalEventListener
     void on(CapturePayment message) {
-        fulfilCommand.capture(message.orderId());
+        fulfilCommand.capture(order(message.headers(), message.orderId(), message.showId()));
     }
 
     @Async
     @TransactionalEventListener
     void on(VoidPayment message) {
-        fulfilCommand.voidPayment(new PaymentOrder(
-                message.orderId(), message.showId(), message.headers().correlationId()));
+        fulfilCommand.voidPayment(order(message.headers(), message.orderId(), message.showId()));
     }
 
     @Async
     @TransactionalEventListener
     void on(RefundPayment message) {
-        fulfilCommand.refund(message.orderId());
+        fulfilCommand.refund(order(message.headers(), message.orderId(), message.showId()));
+    }
+
+    private static PaymentOrder order(MessageHeaders headers, OrderId order, ShowId show) {
+        return new PaymentOrder(order, show, headers.correlationId());
     }
 }

@@ -61,10 +61,11 @@ class RecordAnswer {
         if (outcome == Outcome.APPROVED && payments.endedAs(key, Outcome.NOT_PROCESSED)) {
             // The provider broke its maximum time, or this process stopped just before sending
             LOG.error(
-                    "Funds reserved after the attempt {} ended as not processed: payment {} of order {}",
+                    "Funds reserved after the attempt {} ended as not processed: payment {} of order {}. Correlation id {}",
                     key,
                     payment.id(),
-                    payment.order().value());
+                    payment.order().value(),
+                    payment.correlationId());
         }
         return Optional.empty();
     }
@@ -72,11 +73,12 @@ class RecordAnswer {
     private void alertOnce(UUID key, Duration age, Payment payment, String reason) {
         if (payments.raiseAlert(key, age)) {
             LOG.error(
-                    "Unresolved attempt {} of payment {} of order {}: {}",
+                    "Unresolved attempt {} of payment {} of order {}: {}. Correlation id {}",
                     key,
                     payment.id(),
                     payment.order().value(),
-                    reason);
+                    reason,
+                    payment.correlationId());
         }
     }
 }

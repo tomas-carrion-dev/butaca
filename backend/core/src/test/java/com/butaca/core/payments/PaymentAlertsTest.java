@@ -124,7 +124,8 @@ class PaymentAlertsTest {
                 .lines()
                 .filter(line -> line.contains(" ERROR ")
                         && PAYMENTS_LOGGERS.stream().anyMatch(line::contains)
-                        && line.contains("order " + order.value().toString()))
+                        && line.contains("order " + order.value())
+                        && line.contains("Correlation id " + PaymentsScenario.correlationOf(order)))
                 .count();
     }
 }

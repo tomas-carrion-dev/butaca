@@ -46,10 +46,11 @@ class TakeStep {
             case Repeated() -> Optional.empty();
             case Impossible() -> {
                 LOG.error(
-                        "Command rejected: payment {} of order {} is {}",
+                        "Command rejected: payment {} of order {} is {}. Correlation id {}",
                         payment.id(),
                         payment.order().value(),
-                        payment.status());
+                        payment.status(),
+                        payment.correlationId());
                 yield Optional.empty();
             }
         };

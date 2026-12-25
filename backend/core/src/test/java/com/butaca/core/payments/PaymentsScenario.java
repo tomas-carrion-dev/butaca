@@ -58,7 +58,7 @@ class PaymentsScenario {
 
     /** Every message of an order has the same correlation id, and this is it. */
     static UUID correlationOf(OrderId order) {
-        return order.value();
+        return new UUID(order.value().getLeastSignificantBits(), order.value().getMostSignificantBits());
     }
 
     static AuthorizePayment authorization(OrderId order, String token) {

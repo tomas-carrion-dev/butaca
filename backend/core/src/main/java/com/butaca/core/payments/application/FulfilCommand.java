@@ -6,7 +6,6 @@ import com.butaca.core.payments.domain.NextStep.Finish;
 import com.butaca.core.payments.domain.Operation;
 import com.butaca.core.payments.domain.PaymentResult;
 import com.butaca.core.payments.domain.PaymentStatus;
-import com.butaca.shared.OrderId;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -40,11 +39,11 @@ public class FulfilCommand {
                 .map(payment -> new Authorize(payments.startAttempt(payment, Operation.AUTHORIZE), purchase)));
     }
 
-    public void capture(OrderId order) {
+    public void capture(PaymentOrder order) {
         inTurn(() -> follow(order, Operation.CAPTURE, PaymentStatus::capture));
     }
 
-    public void refund(OrderId order) {
+    public void refund(PaymentOrder order) {
         inTurn(() -> follow(order, Operation.REFUND, PaymentStatus::refund));
     }
 
@@ -54,15 +53,19 @@ public class FulfilCommand {
             var created = payments.createVoided(order);
             return created.isPresent()
                     ? takeStep.take(created.get(), new Finish(PaymentStatus.VOIDED, PaymentResult.VOIDED))
-                    : follow(order.id(), Operation.VOID, PaymentStatus::voidPayment);
+                    : follow(order, Operation.VOID, PaymentStatus::voidPayment);
         });
     }
 
     private Optional<ProviderRequest> follow(
-            OrderId order, Operation operation, Function<PaymentStatus, NextStep> command) {
-        var found = payments.lock(order);
+            PaymentOrder order, Operation operation, Function<PaymentStatus, NextStep> command) {
+        var found = payments.lock(order.id());
         if (found.isEmpty()) {
-            LOG.error("Command rejected: order {} has no payment for {}", order.value(), operation);
+            LOG.error(
+                    "Command rejected: order {} has no payment for {}. Correlation id {}",
+                    order.id().value(),
+                    operation,
+                    order.correlationId());
             return Optional.empty();
         }
         var payment = found.get();
