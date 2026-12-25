@@ -18,6 +18,7 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 
 - [`vision.md`](product/vision.md): problem, actors, scope and verifiable promise.
 - [`glossary.md`](product/glossary.md): the only valid names.
+- [`design.md`](product/design.md): visual direction, tokens and when to use each component.
 
 ## Architecture
 

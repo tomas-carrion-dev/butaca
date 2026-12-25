@@ -235,6 +235,7 @@ flowchart LR
   - The signing key comes from configuration, and the QR content is never logged.
 
 ### S1-16. Visual direction
+- **Status:** ✅ Done in [PR #16](https://github.com/tomas-carrion-dev/butaca/pull/16)
 - **Depends on:** S1-03
 - **Files:** `frontend/src/styles/`, `frontend/src/app/shared/`, `docs/product/design.md`
 - **Do:** two visual directions for the maintainer to choose from; then design tokens and base components: button, field, message, dialog, card.

@@ -1,0 +1,36 @@
+/* Global because a directive has no styles of its own. Imported by src/styles.css */
+.butaca-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--size-target);
+  padding: var(--space-2) var(--space-4);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--radius-none);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font: var(--weight-strong) var(--text-body) / var(--leading-tight) var(--font-text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-short),
+    color var(--duration-short);
+}
+
+.butaca-button.quiet {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.butaca-button:hover {
+  text-decoration: underline;
+}
+
+.butaca-button[aria-disabled='true'] {
+  border-style: dashed;
+  background: var(--color-paper);
+  color: var(--color-text);
+  text-decoration: none;
+  cursor: progress;
+}
