@@ -12,7 +12,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration. [Local environment](infra/README.md) with one command. The [HTTP contract](backend/contracts/openapi/butaca-v1.json) of stage 1, with the frontend types generated from it; its endpoints validate and answer `501`. A backend that runs on PostgreSQL, with migrations per module and messages that survive a restart | Everything else |
+| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration. [Everything in containers](infra/README.md) with one command. The [HTTP contract](backend/contracts/openapi/butaca-v1.json) of stage 1, with the frontend types generated from it; its endpoints validate and answer `501`. A backend that runs on PostgreSQL, with migrations per module and messages that survive a restart | Everything else |
 
 | Stage | Result | State |
 |---|---|---|
@@ -21,6 +21,16 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 | 3. Observability and lab | Live failure scenarios and measured results | Planned |
 | 4. Kubernetes | A faulty release rolls back on its own | Planned |
 | 5. Extras | Resale, sharding and experiments | Planned |
+
+## Run it
+
+It needs Docker with Compose. From the root of the repo:
+
+```shell
+docker compose -f infra/compose.yaml up -d --wait
+```
+
+The first time it builds the images, so it takes some minutes. Then open `http://localhost:8090`. The accounts and their password are in [`infra/README.md`](infra/README.md).
 
 ## What makes it interesting
 

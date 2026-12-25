@@ -311,6 +311,7 @@ flowchart LR
   - Only the gate staff role can open it.
 
 ### S1-22. Container images
+- **Status:** ✅ Done in [PR #26](https://github.com/tomas-carrion-dev/butaca/pull/26)
 - **Depends on:** S1-04, S1-05
 - **Files:** `**/Dockerfile`, `infra/`
 - **Do:** Java images in several stages, with layers, distroless and a non-root user; Nginx image configured with `envsubst`; structured logs with correlation id.
