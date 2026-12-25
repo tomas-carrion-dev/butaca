@@ -97,6 +97,17 @@ class OrderApiTest {
     }
 
     @Test
+    void theMessageOfAnOrderHasTheIdOfItsRequest() throws Exception {
+        var response = send(pay(UUID.randomUUID(), hold(1), 1));
+
+        var order = idOf(assertOrder(response, 202));
+        orders.awaitDelivery(order);
+        assertThat(sent.of(order, AuthorizePayment.class))
+                .extracting(message -> message.headers().correlationId().toString())
+                .containsExactly(response.getHeader("X-Correlation-Id"));
+    }
+
+    @Test
     void aRepeatedRequestShowsTheCurrentStatus() throws Exception {
         var hold = hold(1);
         var key = UUID.randomUUID();

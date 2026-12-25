@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.MDC;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.SqlArrayValue;
@@ -100,9 +101,10 @@ class JdbcOrders implements Orders {
     private Optional<InsertedRow> insertUnlessTheKeyExists(NewOrder order) {
         return jdbc.sql("""
                         INSERT INTO booking.order_process (hold_id, buyer_id, idempotency_key, request_hash, status,
-                                                           deadline_at)
+                                                           deadline_at, correlation_id)
                         VALUES (:hold, :buyer, :key, :hash, 'AUTHORIZING',
-                                now() + :milliseconds * INTERVAL '1 millisecond')
+                                now() + :milliseconds * INTERVAL '1 millisecond',
+                                coalesce(CAST(:request AS UUID), uuidv7()))
                         ON CONFLICT ON CONSTRAINT order_process_idempotency_key DO NOTHING
                         RETURNING id, correlation_id
                         """)
@@ -111,6 +113,8 @@ class JdbcOrders implements Orders {
                 .param("key", order.idempotencyKey())
                 .param("hash", order.requestHash())
                 .param("milliseconds", order.deadline().toMillis())
+                // The id of the request, if there is one, also goes in every message of the purchase
+                .param("request", MDC.get("correlationId"))
                 .query((row, _) -> new InsertedRow(orderId(row), row.getObject("correlation_id", UUID.class)))
                 .optional();
     }
