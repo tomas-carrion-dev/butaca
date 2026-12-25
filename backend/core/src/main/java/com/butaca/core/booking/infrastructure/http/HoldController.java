@@ -1,7 +1,24 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import com.butaca.core.booking.application.FindHold;
+import com.butaca.core.booking.application.HoldReading;
+import com.butaca.core.booking.application.PlaceHold;
+import com.butaca.core.booking.application.PlaceHoldResult.KeyReused;
+import com.butaca.core.booking.application.PlaceHoldResult.NotEnoughStock;
+import com.butaca.core.booking.application.PlaceHoldResult.NotOnSaleYet;
+import com.butaca.core.booking.application.PlaceHoldResult.Placed;
+import com.butaca.core.booking.application.PlaceHoldResult.QuantityInNumberedSection;
+import com.butaca.core.booking.application.PlaceHoldResult.RequestInProgress;
+import com.butaca.core.booking.application.PlaceHoldResult.SalesClosed;
+import com.butaca.core.booking.application.PlaceHoldResult.SeatsInGeneralAdmission;
+import com.butaca.core.booking.application.PlaceHoldResult.SeatsNotSupported;
+import com.butaca.core.booking.application.PlaceHoldResult.UnknownSection;
+import com.butaca.core.booking.application.ReleaseHold;
+import com.butaca.core.booking.domain.HoldId;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.BookingProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.HoldNotActiveProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.IdempotencyKeyReusedProblem;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.InvalidPlacesProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.NotEnoughStockProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.PurchaseLimitExceededProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.RequestInProgressProblem;
@@ -9,11 +26,14 @@ import com.butaca.core.booking.infrastructure.http.BookingProblems.SalesClosedPr
 import com.butaca.core.booking.infrastructure.http.BookingProblems.SeatsUnavailableProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.ShowNotOnSaleProblem;
 import com.butaca.shared.BuyerId;
+import com.butaca.shared.SectionId;
+import com.butaca.shared.ShowId;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -29,10 +49,19 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Only the contract. S1-10, S1-11 and S1-12 implement it. */
 @RestController
 @RequestMapping("/api/v1/holds")
 class HoldController {
+
+    private final PlaceHold placeHold;
+    private final FindHold findHold;
+    private final ReleaseHold releaseHold;
+
+    HoldController(PlaceHold placeHold, FindHold findHold, ReleaseHold releaseHold) {
+        this.placeHold = placeHold;
+        this.findHold = findHold;
+        this.releaseHold = releaseHold;
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -73,12 +102,31 @@ class HoldController {
             BuyerId buyer,
             @RequestHeader("Idempotency-Key") UUID idempotencyKey,
             @Valid @RequestBody PlaceHoldRequest request) {
-        throw notImplemented();
+        var result = placeHold.place(new PlaceHold.Request(
+                buyer,
+                idempotencyKey,
+                new ShowId(request.showId()),
+                new SectionId(request.sectionId()),
+                request.places()));
+        return switch (result) {
+            case Placed(HoldReading reading) -> HoldDetails.of(reading);
+            case UnknownSection() -> throw notFound();
+            case SeatsNotSupported() -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
+            case QuantityInNumberedSection() ->
+                throw problem(new InvalidPlacesProblem("quantity", "the section is numbered: choose its seats"));
+            case SeatsInGeneralAdmission() ->
+                throw problem(new InvalidPlacesProblem("seatIds", "the section has no numbered seats"));
+            case NotOnSaleYet(Instant salesOpenAt) -> throw problem(new ShowNotOnSaleProblem(salesOpenAt));
+            case SalesClosed() -> throw problem(new SalesClosedProblem());
+            case NotEnoughStock() -> throw problem(new NotEnoughStockProblem());
+            case KeyReused() -> throw problem(new IdempotencyKeyReusedProblem());
+            case RequestInProgress() -> throw problem(new RequestInProgressProblem());
+        };
     }
 
     @GetMapping("/{holdId}")
     HoldDetails getHold(BuyerId buyer, @PathVariable UUID holdId) {
-        throw notImplemented();
+        return findHold.find(new HoldId(holdId), buyer).map(HoldDetails::of).orElseThrow(HoldController::notFound);
     }
 
     @DeleteMapping("/{holdId}")
@@ -92,10 +140,16 @@ class HoldController {
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = HoldNotActiveProblem.class)))
     void releaseHold(BuyerId buyer, @PathVariable UUID holdId) {
-        throw notImplemented();
+        if (!releaseHold.release(new HoldId(holdId), buyer)) {
+            throw notFound();
+        }
     }
 
-    private static ResponseStatusException notImplemented() {
-        return new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
+    private static BookingProblemException problem(BookingProblem problem) {
+        return new BookingProblemException(problem);
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }

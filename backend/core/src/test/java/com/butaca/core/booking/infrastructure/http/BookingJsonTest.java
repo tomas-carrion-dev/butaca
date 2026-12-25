@@ -7,6 +7,7 @@ import com.butaca.core.OpenApiSnapshot;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.HoldExpiredProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.HoldNotActiveProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.IdempotencyKeyReusedProblem;
+import com.butaca.core.booking.infrastructure.http.BookingProblems.InvalidPlacesProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.NotEnoughStockProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.PurchaseLimitExceededProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.RequestInProgressProblem;
@@ -80,6 +81,15 @@ class BookingJsonTest {
         assertThat(middle.at("/items/0").has("failureReason")).isFalse();
         assertThat(middle.at("/items/1/failureReason").asString()).isEqualTo("PAYMENT_DECLINED");
         assertThat(last.has("nextCursor")).isFalse();
+    }
+
+    /** Modules cannot use the general validation problem, so this one must look the same. */
+    @Test
+    void writesInvalidPlacesLikeAnyValidationProblem() {
+        JsonNode written = json.valueToTree(new InvalidPlacesProblem("quantity", "is wrong"));
+
+        snapshot.assertDescribesProblem("ValidationProblem", written);
+        assertThat(written.at("/errors/0/field").asString()).isEqualTo("quantity");
     }
 
     static Stream<Arguments> problems() {

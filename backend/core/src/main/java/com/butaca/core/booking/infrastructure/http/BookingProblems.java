@@ -10,8 +10,25 @@ final class BookingProblems {
 
     private BookingProblems() {}
 
+    /** A problem that a controller can throw in a {@link BookingProblemException}. */
+    interface BookingProblem {
+
+        int status();
+    }
+
+    /** The same JSON as the general validation problem, which modules cannot use. */
+    record InvalidPlacesProblem(String type, String title, int status, List<InvalidPlaces> errors)
+            implements BookingProblem {
+
+        InvalidPlacesProblem(String field, String message) {
+            this("/problems/validation-failed", "Validation failed", 422, List.of(new InvalidPlaces(field, message)));
+        }
+
+        record InvalidPlaces(String field, String message) {}
+    }
+
     record NotEnoughStockProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status) {
+            @Schema(allowableValues = TYPE) String type, String title, int status) implements BookingProblem {
 
         static final String TYPE = "/problems/not-enough-stock";
 
@@ -33,7 +50,8 @@ final class BookingProblems {
 
     /** @param salesOpenAt when the sale opens, always in the future */
     record ShowNotOnSaleProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status, Instant salesOpenAt) {
+            @Schema(allowableValues = TYPE) String type, String title, int status, Instant salesOpenAt)
+            implements BookingProblem {
 
         static final String TYPE = "/problems/show-not-on-sale";
 
@@ -43,7 +61,7 @@ final class BookingProblems {
     }
 
     record SalesClosedProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status) {
+            @Schema(allowableValues = TYPE) String type, String title, int status) implements BookingProblem {
 
         static final String TYPE = "/problems/sales-closed";
 
@@ -87,7 +105,7 @@ final class BookingProblems {
     }
 
     record IdempotencyKeyReusedProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status) {
+            @Schema(allowableValues = TYPE) String type, String title, int status) implements BookingProblem {
 
         static final String TYPE = "/problems/idempotency-key-reused";
 
@@ -98,7 +116,7 @@ final class BookingProblems {
 
     /** The first request with this key has not finished. The answer carries {@code Retry-After}. */
     record RequestInProgressProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status) {
+            @Schema(allowableValues = TYPE) String type, String title, int status) implements BookingProblem {
 
         static final String TYPE = "/problems/request-in-progress";
 

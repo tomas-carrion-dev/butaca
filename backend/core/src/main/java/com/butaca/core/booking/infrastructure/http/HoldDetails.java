@@ -1,5 +1,6 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import com.butaca.core.booking.application.HoldReading;
 import com.butaca.shared.Money;
 import java.time.Instant;
 import java.util.List;
@@ -21,6 +22,25 @@ record HoldDetails(
         HoldStatus status,
         Instant expiresAt,
         Instant serverTime) {
+
+    static HoldDetails of(HoldReading reading) {
+        var hold = reading.hold();
+        return new HoldDetails(
+                hold.id().value(),
+                hold.showId().value(),
+                hold.sectionId().value(),
+                List.of(),
+                hold.quantity(),
+                hold.unitPrice(),
+                hold.totalPrice(),
+                switch (reading.status()) {
+                    case ACTIVE -> HoldStatus.ACTIVE;
+                    case EXPIRED -> HoldStatus.EXPIRED;
+                    case RELEASED -> HoldStatus.RELEASED;
+                },
+                hold.expiresAt(),
+                reading.readAt());
+    }
 
     record HeldSeat(UUID seatId, String row, int number) {}
 

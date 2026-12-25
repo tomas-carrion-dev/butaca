@@ -1,6 +1,7 @@
 package com.butaca.core.booking.infrastructure.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,6 +13,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,27 +44,27 @@ class BookingApiTest {
 
     @Test
     void availabilityIsPublic() throws Exception {
-        assertThat(send(get(SHOW + "/availability")).getStatus()).isEqualTo(501);
+        assertThat(send(get(SHOW + "/availability")).getStatus()).isEqualTo(404);
     }
 
-    static Stream<MockHttpServletRequestBuilder> buyerRequests() {
+    static Stream<Arguments> buyerRequests() {
         return Stream.of(
-                get(SHOW + "/allowance"),
-                placeHold(SECTION, "\"quantity\": 100"),
-                placeHold(SECTION, "\"seatIds\": " + seats(100)),
-                get(HOLD),
-                delete(HOLD),
-                startOrder(ORDER),
-                get("/api/v1/orders/" + ID),
-                get("/api/v1/orders"),
-                get("/api/v1/orders?cursor=next&limit=100"));
+                arguments(501, get(SHOW + "/allowance")),
+                arguments(404, placeHold(SECTION, "\"quantity\": 100")),
+                arguments(404, placeHold(SECTION, "\"seatIds\": " + seats(100))),
+                arguments(404, get(HOLD)),
+                arguments(404, delete(HOLD)),
+                arguments(501, startOrder(ORDER)),
+                arguments(501, get("/api/v1/orders/" + ID)),
+                arguments(501, get("/api/v1/orders")),
+                arguments(501, get("/api/v1/orders?cursor=next&limit=100")));
     }
 
     @ParameterizedTest
     @MethodSource("buyerRequests")
-    void buyersNeedAnAccount(MockHttpServletRequestBuilder request) throws Exception {
+    void buyersNeedAnAccount(int status, MockHttpServletRequestBuilder request) throws Exception {
         assertThat(send(request).getStatus()).isEqualTo(401);
-        assertThat(send(request.principal(() -> BUYER)).getStatus()).isEqualTo(501);
+        assertThat(send(request.principal(() -> BUYER)).getStatus()).isEqualTo(status);
     }
 
     @ParameterizedTest
