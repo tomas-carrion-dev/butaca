@@ -233,6 +233,7 @@ flowchart LR
   - The signing key comes from configuration, and the QR content is never logged.
 
 ### S1-16. Visual direction
+- **Status:** ✅ Done
 - **Depends on:** S1-03
 - **Files:** `frontend/src/styles/`, `frontend/src/app/shared/`, `docs/product/design.md`
 - **Do:** two visual directions for the maintainer to choose from; then design tokens and base components: button, field, message, dialog, card.

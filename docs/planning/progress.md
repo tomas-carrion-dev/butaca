@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-09, S1-15 and S1-16 |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints validate the request and answer `501`. No feature works yet |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-16, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-09 and S1-15. S1-16 (visual direction) is done, so S1-17 can start with sample data |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints validate the request and answer `501`. The frontend has its design tokens and base components. No feature works yet |
 
 ## Open items
 
@@ -24,10 +24,18 @@ The current state of the project and how it got here. Read it first when resumin
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
+| 8 | `ShowSummary` does not say if a show is sold out, and the list of shows must show it | A decision before S1-17 |
 
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-16, visual direction
+
+- **Done:** the maintainer chose the "Ticket" direction, with another page background and the seat shape of the other proposal. It is in [`design.md`](../product/design.md), as tokens, two self-hosted fonts and six components: button, field, message, dialog, ticket card and seat.
+- **Evidence:** `npm run verify` passes. A test calculates the contrast of every allowed pair, and another one rejects raw values in the shared components; both failed with a wrong value. The components were checked in Chrome at 360 and 1280 px, with the keyboard and with axe.
+- **Known limit:** jsdom has no modal dialogs, so the focus and the Escape key were checked in Chrome with a script that is not in the repository. S1-24 can automate it.
+- **Next:** S1-17 builds the show pages with these components.
 
 ### 2026-12-24. S1-26, persistence base
 
