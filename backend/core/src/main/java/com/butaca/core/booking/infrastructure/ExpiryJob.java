@@ -13,7 +13,9 @@ class ExpiryJob {
         this.expireHolds = expireHolds;
     }
 
-    @Scheduled(fixedDelayString = "${butaca.booking.sweep-interval}")
+    @Scheduled(
+            initialDelayString = "${butaca.booking.sweep-interval}",
+            fixedDelayString = "${butaca.booking.sweep-interval}")
     void run() {
         expireHolds.expire();
     }
