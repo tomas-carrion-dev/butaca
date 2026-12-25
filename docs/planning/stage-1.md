@@ -258,6 +258,7 @@ flowchart LR
   - No seat is released while the payment outcome is unknown.
 
 ### S1-17. Show pages
+- **Status:** ✅ Done in [PR #17](https://github.com/tomas-carrion-dev/butaca/pull/17), with sample data until S1-07
 - **Depends on:** S1-06, S1-16. Uses sample data until S1-07 is merged
 - **Files:** `frontend/src/app/features/shows/`
 - **Do:** list with search and pagination; show page with sections, prices, availability and purchase limit.
