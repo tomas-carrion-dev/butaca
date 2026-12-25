@@ -1,5 +1,6 @@
 package com.butaca.core.booking.domain;
 
+import static com.butaca.core.booking.domain.OrderAction.MARK_PLACES_SOLD;
 import static com.butaca.core.booking.domain.OrderAction.REQUEST_CAPTURE;
 import static com.butaca.core.booking.domain.OrderAction.REQUEST_REFUND;
 import static com.butaca.core.booking.domain.OrderAction.REQUEST_VOID;
@@ -9,8 +10,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.butaca.core.booking.domain.OrderState.Authorizing;
 import com.butaca.core.booking.domain.OrderState.Cancelled;
+import com.butaca.core.booking.domain.OrderState.Capturing;
 import com.butaca.core.booking.domain.OrderState.Completed;
+import com.butaca.core.booking.domain.OrderState.Issuing;
 import com.butaca.core.booking.domain.OrderState.Refunded;
+import com.butaca.core.booking.domain.OrderState.Refunding;
+import com.butaca.core.booking.domain.OrderState.Voiding;
 import com.butaca.core.booking.domain.OrderTransition.Ignored;
 import com.butaca.core.booking.domain.OrderTransition.Moved;
 import java.util.ArrayList;
@@ -18,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +34,7 @@ class OrderSequencesTest {
     private static final int MESSAGES_PER_ORDER = 60;
     private static final Set<Class<?>> FINAL_STATES = Set.of(Completed.class, Cancelled.class, Refunded.class);
     private static final Set<OrderAction> RETURNS = Set.of(RETURN_HELD_PLACES, RETURN_SOLD_PLACES);
+    private static final Set<OrderAction> PLACES = Set.of(MARK_PLACES_SOLD, RETURN_HELD_PLACES, RETURN_SOLD_PLACES);
 
     private static List<List<Step>> histories = List.of();
 
@@ -53,7 +60,8 @@ class OrderSequencesTest {
         long seed = new Random().nextLong();
         System.out.println("OrderSequencesTest seed: " + seed);
         var random = new Random(seed);
-        histories = random.ints(ORDERS).mapToObj(order -> history(random)).toList();
+        histories =
+                IntStream.range(0, ORDERS).mapToObj(order -> history(random)).toList();
     }
 
     private static List<Step> history(Random random) {
@@ -78,12 +86,28 @@ class OrderSequencesTest {
                 .contains(OrderState.class.getPermittedSubclasses());
     }
 
+    /**
+     * Places are returned at most once, never in an order that ended well, and always in one that ended
+     * badly. Once they are sold, the order can only be completed or refunded.
+     */
     @Test
-    void returnsThePlacesAtMostOnceAndNeverInACompletedOrder() {
+    void whatHappenedToThePlacesAlwaysMatchesTheState() {
         assertThat(histories).allSatisfy(history -> {
-            boolean completed = history.getLast().after() instanceof Completed;
-            assertThat(actions(history).stream().filter(RETURNS::contains)).hasSizeLessThanOrEqualTo(completed ? 0 : 1);
+            List<OrderAction> done = new ArrayList<>();
+            for (var step : history) {
+                step.actions().stream().filter(PLACES::contains).forEach(done::add);
+                assertThat(done).isEqualTo(placesActionsUntil(step.after()));
+            }
         });
+    }
+
+    private static List<OrderAction> placesActionsUntil(OrderState state) {
+        return switch (state) {
+            case Authorizing _, Capturing _, Voiding _ -> List.of();
+            case Cancelled _ -> List.of(RETURN_HELD_PLACES);
+            case Issuing _, Completed _, Refunding _ -> List.of(MARK_PLACES_SOLD);
+            case Refunded _ -> List.of(MARK_PLACES_SOLD, RETURN_SOLD_PLACES);
+        };
     }
 
     /** After asking for a charge or for a void, only Payments can say that the money is safe. */
