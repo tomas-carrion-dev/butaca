@@ -1,0 +1,41 @@
+dl {
+  display: inline-grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+dt {
+  font-size: var(--text-small);
+}
+
+dd {
+  display: grid;
+  align-content: start;
+  block-size: var(--seat-height);
+  padding-block-start: var(--seat-padding-block);
+  margin: 0;
+  font: var(--weight-display) var(--text-figure) / var(--leading-tight) var(--font-display);
+}
+
+/* A seat from above: the cushion with the number, and the rounded back behind it */
+.seat {
+  position: relative;
+  justify-items: center;
+  min-inline-size: var(--seat-width);
+  padding-inline: var(--seat-padding);
+  border-radius: var(--seat-radius);
+  background: var(--color-text);
+  color: var(--color-mine);
+}
+
+.seat::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--seat-back-inset) var(--seat-back-inset);
+  block-size: var(--seat-back-height);
+  border: var(--seat-back-line) solid;
+  border-block-start: none;
+  border-radius: var(--seat-back-radius);
+}

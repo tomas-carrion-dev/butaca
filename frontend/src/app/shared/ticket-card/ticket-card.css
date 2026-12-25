@@ -1,0 +1,88 @@
+:host {
+  display: grid;
+  overflow: clip; /* The outer half of the holes */
+}
+
+.main,
+.stub {
+  min-inline-size: 0;
+  padding: var(--space-4);
+  background: var(--color-paper);
+}
+
+:host([data-state='mine']) .main {
+  background: var(--color-mine);
+}
+
+.stub {
+  position: relative;
+  border-block-start: var(--tear);
+}
+
+/* The two holes of the tear line show the page behind */
+.stub::before,
+.stub::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--size-hole) / -2);
+  inline-size: var(--size-hole);
+  block-size: var(--size-hole);
+  border-radius: var(--radius-round);
+  background: var(--color-page);
+}
+
+.stub::before {
+  inset-inline-start: calc(var(--size-hole) / -2);
+}
+
+.stub::after {
+  inset-inline-end: calc(var(--size-hole) / -2);
+}
+
+:host([data-state='sold-out']) .stub {
+  border: none;
+  background: transparent;
+}
+
+:host([data-state='sold-out']) .stub::after {
+  content: none;
+}
+
+/* What is left of the paper after tearing the stub off */
+:host([data-state='sold-out']) .stub::before {
+  inset: 0 0 auto;
+  inline-size: auto;
+  block-size: var(--size-tooth);
+  border-radius: var(--radius-none);
+  background: conic-gradient(from -45deg at bottom, var(--color-paper) 90deg, transparent 0) 0 0 /
+    var(--size-hole) 100%;
+}
+
+@media (width >= 48rem) {
+  :host {
+    grid-template-columns: 1fr var(--size-stub);
+  }
+
+  .main,
+  .stub {
+    padding: var(--space-6);
+  }
+
+  .stub {
+    border-block-start: none;
+    border-inline-start: var(--tear);
+  }
+
+  .stub::after {
+    inset-block: auto calc(var(--size-hole) / -2);
+    inset-inline: calc(var(--size-hole) / -2) auto;
+  }
+
+  :host([data-state='sold-out']) .stub::before {
+    inset: 0 auto 0 0;
+    inline-size: var(--size-tooth);
+    block-size: auto;
+    background: conic-gradient(from 225deg at right, var(--color-paper) 90deg, transparent 0) 0 0 /
+      100% var(--size-hole);
+  }
+}
