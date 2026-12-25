@@ -7,11 +7,13 @@ import com.butaca.core.booking.Race;
 import com.butaca.core.payments.application.PaymentProvider;
 import com.butaca.core.payments.application.ReconcileAttempts;
 import com.butaca.core.payments.domain.Operation;
+import com.butaca.core.payments.domain.PaymentResult;
 import com.butaca.shared.OrderId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -109,6 +111,25 @@ class RepeatedCommandTest {
 
         scenario.awaitResults(order, AmbiguousTimeoutTest.resultsAfter(operation));
         assertThat(simulator.ledger(order)).isEqualTo(AmbiguousTimeoutTest.movementsAfter(operation));
+    }
+
+    /** The reconciliation resolved the capture first, and the payment is already in the next operation. */
+    @Test
+    void aLateAnswerDoesNotEndTheNextOperation() {
+        var order = scenario.readyFor(Operation.CAPTURE, "tok_refund_lose_answer");
+        probe().afterTheAnswerTo(Operation.CAPTURE, () -> {
+            scenario.reconcile(order);
+            scenario.send(order, Operation.REFUND);
+            scenario.awaitAttempt(order, Operation.REFUND, "UNKNOWN");
+        });
+
+        scenario.send(order, Operation.CAPTURE);
+        scenario.awaitAttempt(order, Operation.REFUND, "UNKNOWN");
+
+        scenario.awaitResults(order, PaymentResult.AUTHORIZED, PaymentResult.CAPTURED);
+        scenario.reconcile(order);
+        scenario.awaitResults(order, PaymentResult.AUTHORIZED, PaymentResult.CAPTURED, PaymentResult.REFUNDED);
+        assertThat(simulator.ledger(order)).containsExactly("HOLD", "CHARGE", "REFUND");
     }
 
     private void checkItHappenedOnce(OrderId order, Operation operation) {

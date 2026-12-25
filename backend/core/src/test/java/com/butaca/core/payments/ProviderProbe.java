@@ -20,7 +20,7 @@ final class ProviderProbe implements PaymentProvider {
     private final List<Call> calls = new CopyOnWriteArrayList<>();
     private final AtomicInteger running = new AtomicInteger();
     private final AtomicInteger mostAtOnce = new AtomicInteger();
-    private final AtomicReference<@Nullable Operation> stopAfter = new AtomicReference<>();
+    private final AtomicReference<@Nullable Interruption> interruption = new AtomicReference<>();
 
     ProviderProbe(PaymentProvider provider) {
         this.provider = provider;
@@ -28,6 +28,9 @@ final class ProviderProbe implements PaymentProvider {
 
     /** @param sent null if it only asked what happened */
     record Call(UUID key, @Nullable Operation sent, boolean insideTransaction) {}
+
+    /** Something that happens after the provider answers and before the answer is saved. */
+    private record Interruption(Operation operation, Runnable event) {}
 
     /** An error and not an exception, because nothing in the application handles it. */
     static final class ProcessStopped extends Error {
@@ -40,16 +43,23 @@ final class ProviderProbe implements PaymentProvider {
     void reset() {
         calls.clear();
         mostAtOnce.set(0);
-        stopAfter.set(null);
+        interruption.set(null);
     }
 
     /** Only once. */
     void stopAfter(Operation operation) {
-        stopAfter.set(operation);
+        afterTheAnswerTo(operation, () -> {
+            throw new ProcessStopped();
+        });
     }
 
-    boolean hasStopped() {
-        return stopAfter.get() == null;
+    /** Only once. */
+    void afterTheAnswerTo(Operation operation, Runnable event) {
+        interruption.set(new Interruption(operation, event));
+    }
+
+    boolean hasInterrupted() {
+        return interruption.get() == null;
     }
 
     List<Call> calls() {
@@ -65,8 +75,11 @@ final class ProviderProbe implements PaymentProvider {
         enter(new Call(request.key(), request.operation(), isInsideTransaction()));
         try {
             var answer = provider.send(request);
-            if (stopAfter.compareAndSet(request.operation(), null)) {
-                throw new ProcessStopped();
+            var pending = interruption.get();
+            if (pending != null
+                    && pending.operation() == request.operation()
+                    && interruption.compareAndSet(pending, null)) {
+                pending.event().run();
             }
             return answer;
         } finally {

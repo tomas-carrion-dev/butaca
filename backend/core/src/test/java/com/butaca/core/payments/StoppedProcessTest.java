@@ -52,12 +52,33 @@ class StoppedProcessTest {
         }
     }
 
+    /** It gives its turn back too: there are more failures than turns. */
+    @Test
+    void aFailedCheckIsTriedAgain() {
+        var probe = (ProviderProbe) provider;
+        var order = scenario.readyFor(Operation.CAPTURE, "tok_capture_lose_answer");
+        scenario.send(order, Operation.CAPTURE);
+        scenario.awaitAttempt(order, Operation.CAPTURE, "UNKNOWN");
+        for (int failure = 0; failure <= PaymentsTest.MAX_CONCURRENT_CALLS; failure++) {
+            probe.afterTheAnswerTo(Operation.CAPTURE, () -> {
+                throw new IllegalStateException("Fails on purpose");
+            });
+            scenario.reconcile(order);
+            assertThat(scenario.attempt(order, Operation.CAPTURE)).containsExactly("UNKNOWN");
+        }
+
+        scenario.reconcile(order);
+
+        scenario.awaitResults(order, AmbiguousTimeoutTest.resultsAfter(Operation.CAPTURE));
+        assertThat(simulator.ledger(order)).containsExactly("HOLD", "CHARGE");
+    }
+
     private OrderId stopAfter(Operation operation) {
         var order = scenario.readyFor(operation, PaymentsScenario.APPROVED);
         var probe = (ProviderProbe) provider;
         probe.stopAfter(operation);
         scenario.send(order, operation);
-        await().atMost(LIMIT).until(probe::hasStopped);
+        await().atMost(LIMIT).until(probe::hasInterrupted);
         assertThat(simulator.ledger(order)).isEqualTo(AmbiguousTimeoutTest.movementsAfter(operation));
         assertThat(scenario.attempt(order, operation)).containsExactly("REQUESTED");
         return order;
