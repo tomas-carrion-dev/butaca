@@ -207,6 +207,7 @@ flowchart LR
   - The error includes the limit and the remaining quantity.
 
 ### S1-12. Numbered seat holds — critical
+- **Status:** ✅ Done in [PR #20](https://github.com/tomas-carrion-dev/butaca/pull/20), except the guided code review, which the maintainer does
 - **Depends on:** S1-11
 - **Files:** `core/**/booking/`, `db/migration/booking/`
 - **Do:** seat state, ordered locks, all-or-nothing holds, availability per seat.

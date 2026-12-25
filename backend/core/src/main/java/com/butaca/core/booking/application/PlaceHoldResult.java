@@ -1,7 +1,9 @@
 package com.butaca.core.booking.application;
 
 import com.butaca.core.booking.application.BuyerAllowances.Allowance;
+import com.butaca.shared.SeatId;
 import java.time.Instant;
+import java.util.List;
 
 /** Every answer to a request to hold places. */
 public sealed interface PlaceHoldResult {
@@ -16,8 +18,11 @@ public sealed interface PlaceHoldResult {
 
     record SeatsInGeneralAdmission() implements PlaceHoldResult {}
 
-    /** S1-12 replaces it. */
-    record SeatsNotSupported() implements PlaceHoldResult {}
+    /** At least one seat does not exist or belongs to another section. */
+    record UnknownSeats() implements PlaceHoldResult {}
+
+    /** @param taken the requested seats that someone else has */
+    record SeatsUnavailable(List<SeatId> taken) implements PlaceHoldResult {}
 
     record NotOnSaleYet(Instant salesOpenAt) implements PlaceHoldResult {}
 

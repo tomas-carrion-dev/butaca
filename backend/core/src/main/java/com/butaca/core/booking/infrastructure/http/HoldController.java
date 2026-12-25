@@ -13,7 +13,8 @@ import com.butaca.core.booking.application.PlaceHoldResult.QuantityInNumberedSec
 import com.butaca.core.booking.application.PlaceHoldResult.RequestInProgress;
 import com.butaca.core.booking.application.PlaceHoldResult.SalesClosed;
 import com.butaca.core.booking.application.PlaceHoldResult.SeatsInGeneralAdmission;
-import com.butaca.core.booking.application.PlaceHoldResult.SeatsNotSupported;
+import com.butaca.core.booking.application.PlaceHoldResult.SeatsUnavailable;
+import com.butaca.core.booking.application.PlaceHoldResult.UnknownSeats;
 import com.butaca.core.booking.application.PlaceHoldResult.UnknownSection;
 import com.butaca.core.booking.application.ReleaseHold;
 import com.butaca.core.booking.domain.HoldId;
@@ -28,6 +29,7 @@ import com.butaca.core.booking.infrastructure.http.BookingProblems.SalesClosedPr
 import com.butaca.core.booking.infrastructure.http.BookingProblems.SeatsUnavailableProblem;
 import com.butaca.core.booking.infrastructure.http.BookingProblems.ShowNotOnSaleProblem;
 import com.butaca.shared.BuyerId;
+import com.butaca.shared.SeatId;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -36,6 +38,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -113,11 +116,15 @@ class HoldController {
         return switch (result) {
             case Placed(HoldReading reading) -> HoldDetails.of(reading);
             case UnknownSection() -> throw notFound();
-            case SeatsNotSupported() -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
             case QuantityInNumberedSection() ->
                 throw problem(new InvalidPlacesProblem("quantity", "the section is numbered: choose its seats"));
             case SeatsInGeneralAdmission() ->
                 throw problem(new InvalidPlacesProblem("seatIds", "the section has no numbered seats"));
+            case UnknownSeats() ->
+                throw problem(new InvalidPlacesProblem("seatIds", "a seat does not belong to the section"));
+            case SeatsUnavailable(List<SeatId> taken) ->
+                throw problem(new SeatsUnavailableProblem(
+                        taken.stream().map(SeatId::value).toList()));
             case NotOnSaleYet(Instant salesOpenAt) -> throw problem(new ShowNotOnSaleProblem(salesOpenAt));
             case SalesClosed() -> throw problem(new SalesClosedProblem());
             case PurchaseLimitExceeded(Allowance(int maxTicketsPerBuyer, int remaining)) ->

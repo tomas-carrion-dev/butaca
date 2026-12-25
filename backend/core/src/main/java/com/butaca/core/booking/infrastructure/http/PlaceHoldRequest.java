@@ -1,5 +1,7 @@
 package com.butaca.core.booking.infrastructure.http;
 
+import static java.util.stream.Collectors.toSet;
+
 import com.butaca.core.booking.domain.RequestedPlaces;
 import com.butaca.core.booking.domain.RequestedPlaces.Quantity;
 import com.butaca.core.booking.domain.RequestedPlaces.Seats;
@@ -32,6 +34,6 @@ record PlaceHoldRequest(
     RequestedPlaces places() {
         return seatIds == null
                 ? new Quantity(Objects.requireNonNull(quantity))
-                : new Seats(seatIds.stream().map(SeatId::new).toList());
+                : new Seats(seatIds.stream().map(SeatId::new).collect(toSet()));
     }
 }

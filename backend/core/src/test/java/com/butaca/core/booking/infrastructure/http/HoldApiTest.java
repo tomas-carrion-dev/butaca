@@ -2,6 +2,8 @@ package com.butaca.core.booking.infrastructure.http;
 
 import static com.butaca.core.Accounts.buyer;
 import static com.butaca.core.booking.BookingScenario.request;
+import static com.butaca.core.booking.BookingScenario.requestSeats;
+import static com.butaca.core.booking.BookingScenario.seatsOf;
 import static com.butaca.core.booking.ShowBuilder.aShow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -16,14 +18,17 @@ import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.application.PlaceHold;
 import com.butaca.core.booking.domain.HoldId;
 import com.butaca.shared.BuyerId;
+import com.butaca.shared.SeatId;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -198,14 +203,63 @@ class HoldApiTest {
         assertInvalid(send(place(UUID.randomUUID(), numbered, 1)), "quantity");
     }
 
-    /** S1-12 replaces it. */
     @Test
-    void doesNotHoldNumberedSeatsYet() throws Exception {
-        var numbered = scenario.create(aShow().numbered(10));
-        String seats = "\"seatIds\": [\"" + UUID.randomUUID() + "\"]";
+    void holdsSeatsAndShowsThemInOrderAlsoAfterReleasing() throws Exception {
+        var show = scenario.create(aShow().numbered(30));
+        var seats = seatsOf(show.sections().getFirst());
 
-        assertThat(send(place(numbered.id(), sectionOf(numbered), seats)).getStatus())
-                .isEqualTo(501);
+        // Seat 20 is the first one of the second row
+        var hold = assertHold(send(placeSeats(show, seats.get(20), seats.get(9), seats.get(1))), 201);
+
+        assertThat(hold.at("/quantity").asInt()).isEqualTo(3);
+        assertThat(hold.at("/totalPrice/minorUnits").asLong()).isEqualTo(13_500);
+        assertSeats(hold, seats.get(1), seats.get(9), seats.get(20));
+        assertThat(hold.at("/seats/2/row").asString()).isEqualTo("R1");
+        assertThat(hold.at("/seats/2/number").asInt()).isEqualTo(1);
+
+        var id = new HoldId(UUID.fromString(hold.at("/holdId").asString()));
+        assertSeats(assertHold(send(get(path(id))), 200), seats.get(1), seats.get(9), seats.get(20));
+        send(delete(path(id)));
+        var released = assertHold(send(get(path(id))), 200);
+        assertThat(released.at("/status").asString()).isEqualTo("RELEASED");
+        assertSeats(released, seats.get(1), seats.get(9), seats.get(20));
+    }
+
+    @Test
+    void onlyAHoldWithSeatsNeedsASecondQuery() throws Exception {
+        var generalAdmission = holdOf(BUYER, scenario.create(aShow().generalAdmission(10)));
+        var numbered = scenario.create(aShow().numbered(10));
+        var seats = seatsOf(numbered.sections().getFirst());
+        var withSeats = scenario.hold(requestSeats(BUYER, numbered, seats));
+
+        assertThat(SentQueries.count(() -> send(get(path(generalAdmission))))).isEqualTo(1);
+        assertThat(SentQueries.count(() -> send(get(path(withSeats))))).isEqualTo(2);
+    }
+
+    @Test
+    void rejectsTakenSeatsAndSaysWhichOnes() throws Exception {
+        var show = scenario.create(aShow().numbered(5));
+        var seats = seatsOf(show.sections().getFirst());
+        scenario.hold(requestSeats(show, seats.subList(0, 2)));
+
+        var problem = assertProblem(
+                send(placeSeats(show, seats.get(0), seats.get(1), seats.get(2))), 409, "SeatsUnavailableProblem");
+
+        assertThat(problem.at("/seatIds").valueStream().map(JsonNode::asString))
+                .containsExactlyInAnyOrder(
+                        seats.get(0).value().toString(), seats.get(1).value().toString());
+    }
+
+    @Test
+    void rejectsSeatsOutsideTheSectionAndRepeatedOnes() throws Exception {
+        var show = scenario.create(aShow().numbered(5).numbered(5));
+        var seat = seatsOf(show.sections().getFirst()).getFirst();
+        var foreign = seatsOf(show.sections().getLast()).getFirst();
+
+        assertInvalid(send(placeSeats(show, seat, foreign)), "seatIds");
+        assertInvalid(send(placeSeats(show, seat, new SeatId(UUID.randomUUID()))), "seatIds");
+        assertInvalid(send(placeSeats(show, seat, seat)), "seatIds");
+        assertThat(scenario.takenSeats(show.sections().getFirst().id())).isEmpty();
     }
 
     @Test
@@ -318,6 +372,21 @@ class HoldApiTest {
 
     private static MockHttpServletRequestBuilder place(UUID key, ShowInventory show, int quantity) {
         return place(show.id(), sectionOf(show), "\"quantity\": " + quantity, key);
+    }
+
+    /** In the first section. */
+    private static MockHttpServletRequestBuilder placeSeats(ShowInventory show, SeatId... seats) {
+        var ids = Arrays.stream(seats)
+                .map(seat -> "\"" + seat.value() + "\"")
+                .collect(Collectors.joining(", ", "[", "]"));
+        return place(show.id(), sectionOf(show), "\"seatIds\": " + ids);
+    }
+
+    private static void assertSeats(JsonNode hold, SeatId... expected) {
+        assertThat(hold.at("/seats").findValuesAsString("seatId"))
+                .containsExactly(Arrays.stream(expected)
+                        .map(seat -> seat.value().toString())
+                        .toArray(String[]::new));
     }
 
     private static MockHttpServletRequestBuilder place(ShowId show, UUID section, String places) {

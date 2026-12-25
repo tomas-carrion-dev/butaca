@@ -1,10 +1,12 @@
 package com.butaca.core.booking.domain;
 
 import com.butaca.shared.SeatId;
-import java.util.List;
+import java.util.Set;
 
 /** What a buyer asks for in one section. */
 public sealed interface RequestedPlaces {
+
+    int quantity();
 
     /** Any places of a general admission section. */
     record Quantity(int quantity) implements RequestedPlaces {
@@ -16,11 +18,19 @@ public sealed interface RequestedPlaces {
         }
     }
 
-    /** Specific seats of a numbered section. */
-    record Seats(List<SeatId> seatIds) implements RequestedPlaces {
+    /** Specific seats of a numbered section. A set, because their order means nothing. */
+    record Seats(Set<SeatId> seatIds) implements RequestedPlaces {
 
         public Seats {
-            seatIds = List.copyOf(seatIds);
+            seatIds = Set.copyOf(seatIds);
+            if (seatIds.isEmpty()) {
+                throw new IllegalArgumentException("A hold needs seats");
+            }
+        }
+
+        @Override
+        public int quantity() {
+            return seatIds.size();
         }
     }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * @param seats empty in a general admission section
+ * @param seats sorted by row and number. Empty in a general admission section
  * @param serverTime when this was answered. A countdown compares it with {@code expiresAt}, because
  *     the clock of the buyer can be wrong
  */
@@ -29,7 +29,9 @@ record HoldDetails(
                 hold.id().value(),
                 hold.showId().value(),
                 hold.sectionId().value(),
-                List.of(),
+                hold.seats().stream()
+                        .map(seat -> new HeldSeat(seat.id().value(), seat.row(), seat.number()))
+                        .toList(),
                 hold.quantity(),
                 hold.unitPrice(),
                 hold.totalPrice(),

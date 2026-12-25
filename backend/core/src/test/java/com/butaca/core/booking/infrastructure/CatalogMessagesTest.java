@@ -16,7 +16,6 @@ import com.butaca.shared.Money;
 import com.butaca.shared.SeatId;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
-import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,11 +51,24 @@ class CatalogMessagesTest {
     private final ShowId show = new ShowId(UUID.randomUUID());
     private final SectionId numbered = new SectionId(UUID.randomUUID());
     private final SectionId generalAdmission = new SectionId(UUID.randomUUID());
+    private final SeatId firstSeat = new SeatId(UUID.randomUUID());
+    private final SeatId secondSeat = new SeatId(UUID.randomUUID());
+
+    private record SavedShow(String title, String venue, Instant startsAt) {}
+
+    private record SavedSeat(UUID id, UUID sectionId, String rowLabel, int number) {}
 
     private record SavedPolicy(long version, Instant salesOpenAt, int maxTicketsPerBuyer) {}
 
     private record SavedSection(
-            UUID id, boolean numbered, long priceMinorUnits, String currency, int capacity, int held, int sold) {}
+            UUID id,
+            String name,
+            boolean numbered,
+            long priceMinorUnits,
+            String currency,
+            int capacity,
+            int held,
+            int sold) {}
 
     @Test
     void createsTheInventoryOfTheShow() {
@@ -176,23 +188,30 @@ class CatalogMessagesTest {
     }
 
     private void assertInventory() {
-        assertThat(jdbc.sql("SELECT starts_at FROM booking.show WHERE id = ?")
+        assertThat(jdbc.sql("SELECT title, venue, starts_at FROM booking.show WHERE id = ?")
                         .param(show.value())
-                        .query(Timestamp.class)
+                        .query(SavedShow.class)
                         .list())
-                .containsExactly(Timestamp.from(STARTS_AT));
+                .containsExactly(new SavedShow("Example Show", "Example Venue", STARTS_AT));
         assertThat(jdbc.sql("""
-                                SELECT id, numbered, price_minor_units, currency, capacity, held, sold
+                                SELECT s.id, s.section_id, s.row_label, s.number
+                                FROM booking.seat s JOIN booking.section c ON c.id = s.section_id
+                                WHERE c.show_id = ?
+                                """).param(show.value()).query(SavedSeat.class).list())
+                .containsExactlyInAnyOrder(
+                        new SavedSeat(firstSeat.value(), numbered.value(), "A", 1),
+                        new SavedSeat(secondSeat.value(), numbered.value(), "A", 2));
+        assertThat(jdbc.sql("""
+                                SELECT id, name, numbered, price_minor_units, currency, capacity, held, sold
                                 FROM booking.section WHERE show_id = ?
                                 """).param(show.value()).query(SavedSection.class).list())
                 .containsExactlyInAnyOrder(
-                        new SavedSection(numbered.value(), true, 9000, "EUR", 2, 0, 0),
-                        new SavedSection(generalAdmission.value(), false, 4500, "EUR", 500, 0, 0));
+                        new SavedSection(numbered.value(), "Stalls", true, 9000, "EUR", 2, 0, 0),
+                        new SavedSection(generalAdmission.value(), "Floor", false, 4500, "EUR", 500, 0, 0));
     }
 
     private ShowPublished message() {
-        var seats = List.of(
-                new Seat(new SeatId(UUID.randomUUID()), "A", 1), new Seat(new SeatId(UUID.randomUUID()), "A", 2));
+        var seats = List.of(new Seat(firstSeat, "A", 1), new Seat(secondSeat, "A", 2));
         return new ShowPublished(
                 headers(),
                 show,

@@ -39,7 +39,8 @@ final class BookingProblems {
 
     /** @param seatIds the requested seats that someone else has */
     record SeatsUnavailableProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status, List<UUID> seatIds) {
+            @Schema(allowableValues = TYPE) String type, String title, int status, List<UUID> seatIds)
+            implements BookingProblem {
 
         static final String TYPE = "/problems/seats-unavailable";
 
