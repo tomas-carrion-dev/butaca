@@ -21,7 +21,20 @@ Option 2 for stage 1.
 - A strict Content Security Policy and no third-party scripts.
 - SSE uses `fetch` with a streamed response, so the token travels in the header and never in the URL.
 - Every service validates the token by itself: signature, issuer, audience and expiry.
-- The client library is chosen in task S1-09. `angular-auth-oidc-client` and `angular-oauth2-oidc` both declare support for Angular 22.
+- The client library is `oidc-client-ts` 3.5.0.
+
+### Why `oidc-client-ts`
+
+- It has two separate stores: one for what a login needs during the trip to Keycloak, in `sessionStorage`, and one for the tokens, in memory.
+- It does not depend on the version of Angular. In exchange, we write the interceptor and the guards.
+- `angular-auth-oidc-client` 22.0.4 keeps everything under a single key, so we would have to write a store that separates the tokens.
+- `keycloak-js` 26.2.5 is smaller, 37 kB against 69 kB minified, but it only works with Keycloak and uses `localStorage` during the login.
+
+### Details of the login
+
+- The refresh token also lives in memory. It renews the session without a hidden frame; the frame is only for a reload.
+- The roles for the interface come from the ID token. The access token is only for the API, so the website never reads it.
+- The logout is a form sent with `POST`. The library would put the ID token in the address.
 
 ## Consequences
 

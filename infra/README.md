@@ -28,6 +28,8 @@ docker compose -f infra/compose.yaml exec keycloak sh -c 'cat /run/butaca/admin-
 docker compose -f infra/compose.yaml exec postgres sh -c 'cat /run/butaca/core-password'
 ```
 
+The website logs in with the client `butaca-web`: public, with PKCE and only from `http://localhost:4200`. Its access tokens last 5 minutes and are for the audience `butaca-api`.
+
 To change a port, copy [`.env.example`](../.env.example) to `infra/.env`.
 
 ## PostgreSQL from outside Docker

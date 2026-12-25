@@ -10,16 +10,16 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-09, S1-15 and S1-16 |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints validate the request and answer `501`. No feature works yet |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-09, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables: S1-10 → S1-11 → S1-12 (booking), S1-08 → S1-13 (payments), and S1-07, S1-15 and S1-16 |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role, validate the request and answer `501`. The website logs in and out with Keycloak. No feature works yet |
 
 ## Open items
 
 | # | Item | Closes with |
 |---|---|---|
 | 1 | Nothing updates the pinned versions of actions, CI tools and container images | A decision by the maintainer |
-| 2 | Rules marked **[CI: test]** need features to test: permissions, pagination, idempotency, query counts | The task that adds each feature |
+| 2 | Rules marked **[CI: test]** need features to test: pagination, idempotency, query counts | The task that adds each feature |
 | 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
@@ -28,6 +28,22 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-24. S1-09, identity and permissions
+
+[PR #15](https://github.com/tomas-carrion-dev/butaca/pull/15)
+
+- **Done:**
+  - API: it validates the tokens of Keycloak, has one table of permissions and denies everything else. `401`, `403` and the errors outside the controllers are Problem Details.
+  - Website: login with PKCE through `oidc-client-ts`, tokens in memory, session recovered after a reload, renewal, logout, interceptor and guard by role.
+  - Tests of other modules use `Accounts` to act as a buyer, an organizer or gate staff.
+- **Evidence:** a test walks through every registered endpoint with each role, and another sends six kinds of wrong token to the real server. In Chromium, against Compose and the packaged `core`, the three accounts logged in, reloaded, renewed and logged out. No token was in the storage, the addresses or the logs. Each protection was removed in a disposable copy and its test failed. The initial bundle grew from 193 kB to 308 kB.
+- **Learned:**
+  - Spring Security also filters the internal error page. If it is denied, a `400` of the server becomes a `401`.
+  - When the keys of Keycloak cannot be read, Spring answers `500` and not `401`, but without Problem Details. Our own error page adds them.
+  - The logout of the library puts the ID token in the address. We send a form instead.
+  - Keycloak does not put the roles in the ID token unless the client asks for it.
+- **Not included:** registration, pages for each role, the Content Security Policy and the configuration per environment. The last two belong to S1-22.
 
 ### 2026-12-24. S1-26, persistence base
 
