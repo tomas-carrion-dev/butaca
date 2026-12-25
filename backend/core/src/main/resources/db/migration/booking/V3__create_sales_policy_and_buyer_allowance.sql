@@ -13,6 +13,8 @@ CREATE TABLE booking.sales_policy
 -- The opening is part of the policy, and changes with it
 ALTER TABLE booking.show DROP COLUMN sales_open_at;
 
+-- Without a foreign key to booking.show: a row is only written after its hold, and the section of the
+-- hold already has that key. Another one would need an index and a check in the busiest path
 CREATE TABLE booking.buyer_allowance
 (
   buyer_id UUID    NOT NULL,

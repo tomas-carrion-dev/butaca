@@ -17,8 +17,10 @@ class JdbcBuyerAllowances implements BuyerAllowances {
     }
 
     /**
-     * The first condition is for a buyer without a row, and the second for one who has it. PostgreSQL
-     * locks the row even when the second is false, so nobody changes it before {@link #find} reads it.
+     * The first condition is for a buyer without a row, and the second for one who has it. When the
+     * second is false, PostgreSQL still locks the row, so {@link #find} reads the tickets that caused
+     * the rejection. The policy is not locked, because every buyer of the show reads it: if the limit
+     * changes just before {@link #find}, the answer already shows the new one.
      */
     @Override
     public boolean take(BuyerId buyer, ShowId show, int quantity) {
