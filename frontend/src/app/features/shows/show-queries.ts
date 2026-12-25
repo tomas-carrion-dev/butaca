@@ -38,7 +38,28 @@ export function showList(search: Signal<string>): ShowList {
       ...(cursor() && { cursor: cursor() }),
     },
   }));
-  const shown = linkedSignal<{ search: string; page?: ShowPage }, ShownShows>({
+  const shown = shownShows(search, page);
+  return {
+    shown,
+    loading: page.isLoading,
+    failed: computed(() => page.error() !== undefined),
+    loadMore: () => {
+      const { nextCursor } = shown();
+      if (page.error()) {
+        page.reload();
+      } else if (nextCursor) {
+        cursor.set(nextCursor);
+      }
+    },
+  };
+}
+
+/** Adds each page that arrives to the previous ones, and starts again with a new search. */
+function shownShows(
+  search: Signal<string>,
+  page: HttpResourceRef<ShowPage | undefined>,
+): Signal<ShownShows> {
+  return linkedSignal<{ search: string; page?: ShowPage }, ShownShows>({
     source: () => ({ search: search(), page: page.hasValue() ? page.value() : undefined }),
     computation: (source, previous) => {
       const before = previous?.source.search === source.search ? previous.value : { items: [] };
@@ -47,12 +68,6 @@ export function showList(search: Signal<string>): ShowList {
         : before;
     },
   });
-  return {
-    shown: shown.asReadonly(),
-    loading: page.isLoading,
-    failed: computed(() => page.error() !== undefined),
-    loadMore: () => (page.error() ? page.reload() : cursor.set(shown().nextCursor)),
-  };
 }
 
 export function showDetails(showId: Signal<string>): HttpResourceRef<ShowDetails | undefined> {
