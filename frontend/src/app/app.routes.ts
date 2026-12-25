@@ -7,6 +7,11 @@ export const routes: Routes = [
     title: 'Shows | Butaca',
     loadComponent: () => import('./features/shows/show-list-page').then((m) => m.ShowListPage),
   },
+  {
+    path: 'shows/:showId',
+    title: 'Show | Butaca',
+    loadComponent: () => import('./features/shows/show-page').then((m) => m.ShowPage),
+  },
   { path: 'signed-in', canActivate: [completeLogin], children: [] },
   {
     path: 'login-failed',
