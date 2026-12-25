@@ -112,8 +112,9 @@ class EventRegistryTest {
         return statuses().size();
     }
 
+    /** Only for the listener of this test, because Payments also receives the message. */
     private List<String> statuses() {
-        return jdbc.sql("SELECT status FROM events.event_publication")
+        return jdbc.sql("SELECT status FROM events.event_publication WHERE listener_id LIKE '%EventRegistryTest%'")
                 .query(String.class)
                 .list();
     }
