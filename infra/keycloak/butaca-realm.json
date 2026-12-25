@@ -20,11 +20,16 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:4200/signed-in", "http://localhost:4200/silent-login"],
+      "redirectUris": [
+        "http://localhost:4200/signed-in",
+        "http://localhost:4200/silent-login",
+        "${BUTACA_WEBSITE_ORIGIN}/signed-in",
+        "${BUTACA_WEBSITE_ORIGIN}/silent-login"
+      ],
       "webOrigins": ["http://localhost:4200"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:4200/"
+        "post.logout.redirect.uris": "http://localhost:4200/##${BUTACA_WEBSITE_ORIGIN}/"
       },
       "protocolMappers": [
         {

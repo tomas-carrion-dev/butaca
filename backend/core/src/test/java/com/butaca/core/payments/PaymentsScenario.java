@@ -191,9 +191,21 @@ class PaymentsScenario {
                         """).param(order.value()).update();
     }
 
-    /** Without waiting for the pause between checks. */
+    /** Without waiting for the pause between checks, and only for this order. */
     void reconcile(OrderId order) {
+        postponeTheOthers(order);
         makeDue(order);
         reconcileAttempts.reconcile();
+    }
+
+    /** The tests share the database, and some leave an attempt unresolved on purpose. */
+    private void postponeTheOthers(OrderId order) {
+        jdbc.sql("""
+                        UPDATE payments.attempt a
+                        SET next_check_at = now() + INTERVAL '1 hour'
+                        FROM payments.payment p
+                        WHERE p.id = a.payment_id AND p.order_id <> ?
+                          AND a.status IN ('REQUESTED', 'UNKNOWN') AND a.next_check_at < now() + INTERVAL '30 minutes'
+                        """).param(order.value()).update();
     }
 }

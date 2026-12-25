@@ -1,0 +1,4 @@
+# Only the sources: what was built on the computer never enters an image
+**/target/
+**/src/test/
+.idea/

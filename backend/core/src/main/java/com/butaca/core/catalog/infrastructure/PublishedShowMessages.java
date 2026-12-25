@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import org.slf4j.MDC;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -76,14 +77,15 @@ class PublishedShowMessages implements ShowMessages {
                 policy.version(), policy.salesOpenAt(), policy.maxTicketsPerBuyer());
     }
 
-    /** Each request publishes one message, so each one starts its own correlation. */
+    /** The correlation is the one of the request. Without a request, each message starts its own. */
     private MessageHeaders headers() {
         var row = (Tuple) entities.createNativeQuery(
                         "SELECT uuidv7() AS message_id, now() AS occurred_at, uuidv7() AS correlation_id", Tuple.class)
                 .getSingleResult();
+        String request = MDC.get("correlationId");
         return new MessageHeaders(
                 row.get("message_id", UUID.class),
                 row.get("occurred_at", Instant.class),
-                row.get("correlation_id", UUID.class));
+                request == null ? row.get("correlation_id", UUID.class) : UUID.fromString(request));
     }
 }

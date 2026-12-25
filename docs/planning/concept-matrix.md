@@ -22,7 +22,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | API Gateway | Single entry, authentication and limits | 2 | Planned | — | — |
 | Backend for Frontend | Buyer in stage 2, organizer in stage 3 | 2 and 3 | Planned | — | — |
-| Reverse Proxy | Nginx in front of the website and the API | 1 | In progress | [`nginx`](../../infra/nginx) | — |
+| Reverse Proxy | Nginx in front of the website and the API | 1 | Done | [`nginx`](../../infra/nginx) | — |
 | Forward Proxy | Allow list for outgoing Payments calls | 4 | Planned | — | — |
 | Round Robin | Default balancing between two Ticketing replicas | 2 | Planned | — | — |
 | Weighted Round Robin | Canary traffic split | 4 | Planned | — | — |
@@ -86,14 +86,14 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
 | Containers, volumes, Docker Network and Docker Compose | Local environment with separate networks | 1 | Done | [`compose.yaml`](../../infra/compose.yaml) | — |
-| Layer cache, multi-stage build and distroless | Java images | 1 | Planned | — | — |
-| Dynamic configuration with `envsubst` | Nginx image that serves Angular | 1 | Planned | — | — |
+| Layer cache, multi-stage build and distroless | Java images | 1 | Done | [`Dockerfile`](../../backend/Dockerfile) | — |
+| Dynamic configuration with `envsubst` | Nginx image that serves Angular | 1 | Done | [`website.conf.template`](../../infra/nginx/website.conf.template) | — |
 
 ## Observability
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Structured logs and log levels | All services, without personal or payment data | 1 | Planned | — | — |
+| Structured logs and log levels | All services, without personal or payment data | 1 | Done | [`CorrelationFilter`](../../backend/core/src/main/java/com/butaca/core/CorrelationFilter.java), [`Dockerfile`](../../backend/Dockerfile) | — |
 | Counter | Orders by result | 3 | Planned | — | — |
 | UpDownCounter | Active holds | 3 | Planned | — | — |
 | Gauge | Available stock and consumer lag | 3 | Planned | — | — |

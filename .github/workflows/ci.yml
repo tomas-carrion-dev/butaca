@@ -25,6 +25,7 @@ jobs:
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
+      images: ${{ steps.areas.outputs.images }}
       languages: ${{ steps.areas.outputs.languages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +38,7 @@ jobs:
         run: |
           backend=false
           frontend=false
+          images=false
           # A pull request is checked out as a merge commit: its first parent is the target branch
           if [ "$EVENT" = pull_request ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
@@ -52,6 +54,11 @@ jobs:
               backend/*) backend=true ;;
               frontend/*) frontend=true ;;
             esac
+            case "$file" in
+              .github/workflows/* | infra/* | */Dockerfile | backend/.dockerignore | */pom.xml | frontend/package-lock.json)
+                images=true
+                ;;
+            esac
           done <<< "$files"
 
           languages='"actions"'
@@ -61,6 +68,7 @@ jobs:
           {
             echo "backend=$backend"
             echo "frontend=$frontend"
+            echo "images=$images"
             echo "languages=[$languages]"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -198,6 +206,37 @@ jobs:
           if [ -f osv-scanner.toml ]; then options+=(--config osv-scanner.toml); fi
           "$RUNNER_TEMP/osv-scanner" scan source "${options[@]}"
 
+  images:
+    name: Images
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # The versions of the dependencies job
+      OSV_SCANNER_VERSION: 2.8.1
+      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install OSV-Scanner
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/bin/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bin/osv-scanner"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: docker compose -f infra/compose.yaml build
+      - name: Scan the images
+        run: |
+          failed=0
+          for image in butaca-core butaca-provider-simulator butaca-nginx; do
+            bash infra/scan-image.sh "$image:latest" || failed=1
+          done
+          exit "$failed"
+
   sast:
     name: SAST
     needs: changes
@@ -292,7 +331,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [changes, backend, frontend, dependencies, sast, secrets, commits]
+    needs: [changes, backend, frontend, dependencies, images, sast, secrets, commits]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

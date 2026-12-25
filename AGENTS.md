@@ -69,14 +69,14 @@ Local environment, from the root. Requires Docker. Accounts, passwords and desig
 
 | Command | What it does |
 |---|---|
-| `docker compose -f infra/compose.yaml up -d --wait` | Starts PostgreSQL, Keycloak and Nginx, and waits until they are ready |
+| `docker compose -f infra/compose.yaml up -d --wait` | Builds and starts everything, at `http://localhost:8090`, and waits until it is ready |
 | `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
 | `bash infra/verify.sh` | Checks the environment on a disposable copy. Run it after any change in `infra/` |
 
-To run `core` against the local database, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
+To run `core` outside Docker against the local database, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
 
 ```shell
-docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait
+docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
 (cd backend && ./mvnw -pl core -am package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
