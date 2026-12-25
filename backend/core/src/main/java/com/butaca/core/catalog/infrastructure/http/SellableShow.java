@@ -15,8 +15,8 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The show can be sold: its currency exists as money, it has sections and its seats fit in one
- * message. Any value can still be missing here, because fields are checked in no fixed order. Their
+ * The show can be sold: its currency exists as money, it has sections, its seats fit in one
+ * message and its sale opens before it starts. Any value can still be missing here, because fields are checked in no fixed order. Their
  * own constraints report that.
  */
 @Constraint(validatedBy = SellableShow.Validator.class)
@@ -48,7 +48,21 @@ import org.jspecify.annotations.Nullable;
                 valid = reject(
                         context, "numberedSections", "must not add up to more than " + MAX_NUMBERED_SEATS + " seats");
             }
+            if (opensTooLate(show)) {
+                context.buildConstraintViolationWithTemplate(SalesPolicyRequest.OPENS_TOO_LATE)
+                        .addPropertyNode("salesPolicy")
+                        .addPropertyNode("salesOpenAt")
+                        .addConstraintViolation();
+                valid = false;
+            }
             return valid;
+        }
+
+        private static boolean opensTooLate(CreateShowRequest show) {
+            return show.startsAt() != null
+                    && show.salesPolicy() != null
+                    && show.salesPolicy().salesOpenAt() != null
+                    && !show.salesPolicy().salesOpenAt().isBefore(show.startsAt());
         }
 
         private static long numberedSeats(CreateShowRequest show) {

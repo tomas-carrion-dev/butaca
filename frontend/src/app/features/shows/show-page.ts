@@ -8,22 +8,24 @@ import { LoadingTickets } from './loading-tickets';
 import { salesStatus } from './sales-status';
 import { SectionTicket } from './section-ticket';
 import { showAvailability, showDetails } from './show-queries';
+import { ZonePipe } from './zone-pipe';
 
 // 400 is the answer to an address whose id is not even an id
 const NOT_FOUND = [400, 404];
 
 @Component({
   selector: 'butaca-show-page',
-  imports: [DatePipe, LoadFailure, LoadingTickets, RouterLink, SectionTicket],
+  imports: [DatePipe, LoadFailure, LoadingTickets, RouterLink, SectionTicket, ZonePipe],
   styleUrl: './show-page.css',
   template: `
     @if (show(); as show) {
       <header>
         <h1>{{ show.title }}</h1>
         <p>
-          <time [attr.datetime]="show.startsAt">{{
-            show.startsAt | date: 'EEEE d MMMM y, HH:mm'
-          }}</time>
+          <time [attr.datetime]="show.startsAt"
+            >{{ show.startsAt | date: 'EEEE d MMMM y, HH:mm' }}
+            {{ show.startsAt | butacaZone }}</time
+          >
           <br />{{ show.venue }}
         </p>
         <p>
@@ -33,6 +35,7 @@ const NOT_FOUND = [400, 404];
           @case ('not-open') {
             <p class="notice">
               Sales open {{ show.salesPolicy.salesOpenAt | date: 'EEEE d MMMM, HH:mm' }}
+              {{ show.salesPolicy.salesOpenAt | butacaZone }}
             </p>
           }
           @case ('closed') {

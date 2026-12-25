@@ -1,70 +1,69 @@
 package com.butaca.core.catalog.infrastructure.http;
 
 import static com.butaca.core.Accounts.organizer;
-import static java.util.Collections.nCopies;
+import static com.butaca.core.catalog.ShowJson.inDays;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import com.butaca.core.PostgresTestConfiguration;
+import com.butaca.core.catalog.CatalogTest;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(PostgresTestConfiguration.class)
+/** Who can send each request, and the fields that it checks. */
+@CatalogTest
 class ShowControllerTest {
 
     private static final String ORGANIZER = "9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02";
     private static final String SHOW = "/api/v1/shows/00000000-0000-0000-0000-000000000001";
     private static final String POLICY = """
-            {"salesOpenAt": "2027-02-01T10:00:00Z", "maxTicketsPerBuyer": 4}""";
+            {"salesOpenAt": "%s", "maxTicketsPerBuyer": 4}""".formatted(inDays(1));
     private static final String NEW_SHOW = """
             {
               "title": "Example Show",
               "venue": "Example Hall",
-              "startsAt": "2027-03-20T21:00:00Z",
+              "startsAt": "%s",
               "currency": "EUR",
               "salesPolicy": %s,
               "numberedSections": [
                 {"name": "Stalls", "priceMinorUnits": 4500, "rows": [{"label": "A", "seatCount": 12}]}
               ],
               "generalAdmissionSections": [{"name": "Floor", "priceMinorUnits": 3000, "capacity": 500}]
-            }""".formatted(POLICY);
+            }""".formatted(inDays(30), POLICY);
 
     @Autowired
     private MockMvc api;
 
     @ParameterizedTest
-    @CsvSource({"/api/v1/shows", "/api/v1/shows?search=example&cursor=next&limit=100", SHOW})
-    void theCatalogIsPublic(String path) throws Exception {
-        assertThat(send(get(path)).getStatus()).isEqualTo(501);
+    @CsvSource({"200, /api/v1/shows", "200, /api/v1/shows?search=example&limit=100", "404, " + SHOW})
+    void theCatalogIsPublic(int status, String path) throws Exception {
+        assertThat(send(get(path)).getStatus()).isEqualTo(status);
     }
 
-    static Stream<MockHttpServletRequestBuilder> organizerRequests() {
+    static Stream<Arguments> organizerRequests() {
         return Stream.of(
-                withBody(post("/api/v1/shows"), NEW_SHOW),
-                withBody(put(SHOW + "/sales-policy"), POLICY),
-                post(SHOW + "/publication"));
+                Arguments.of(201, withBody(post("/api/v1/shows"), NEW_SHOW)),
+                Arguments.of(404, withBody(put(SHOW + "/sales-policy"), POLICY)),
+                Arguments.of(404, post(SHOW + "/publication")));
     }
 
     @ParameterizedTest
     @MethodSource("organizerRequests")
-    void organizersNeedAnAccount(MockHttpServletRequestBuilder request) throws Exception {
+    void organizersNeedAnAccount(int status, MockHttpServletRequestBuilder request) throws Exception {
         assertThat(send(request).getStatus()).isEqualTo(401);
-        assertThat(send(request.with(organizer(ORGANIZER))).getStatus()).isEqualTo(501);
+        assertThat(send(request.with(organizer(ORGANIZER))).getStatus()).isEqualTo(status);
     }
 
     /** Spring would fill the identifier from this parameter, and anyone could act as another person. */
@@ -119,13 +118,15 @@ class ShowControllerTest {
 
     @Test
     void limitsTheSeatsOfTheWholeShow() throws Exception {
-        String row = "{\"label\": \"A\", \"seatCount\": 100}";
-        String largest = NEW_SHOW.replace("{\"label\": \"A\", \"seatCount\": 12}", String.join(",", nCopies(50, row)));
+        String rows = IntStream.range(0, 50)
+                .mapToObj(row -> "{\"label\": \"%d\", \"seatCount\": 100}".formatted(row))
+                .collect(Collectors.joining(","));
+        String largest = NEW_SHOW.replace("{\"label\": \"A\", \"seatCount\": 12}", rows);
         String section =
                 "{\"name\": \"Box\", \"priceMinorUnits\": 1, \"rows\": [{\"label\": \"A\", \"seatCount\": 1}]},";
         String tooLarge = largest.replace("\"numberedSections\": [", "\"numberedSections\": [" + section);
 
-        assertThat(send(createShow(largest)).getStatus()).isEqualTo(501);
+        assertThat(send(createShow(largest)).getStatus()).isEqualTo(201);
         assertRejected(tooLarge, "numberedSections");
     }
 

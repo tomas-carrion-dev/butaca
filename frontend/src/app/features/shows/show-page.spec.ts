@@ -101,7 +101,7 @@ describe('ShowPage', () => {
     await answerLeft({ circle: 47, floor: 212 });
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Los Faroles');
-    expect(text()).toContain('Saturday 30 January 2027, 21:00');
+    expect(text()).toMatch(/Saturday 30 January 2027, 21:00 GMT/);
     expect(text()).toContain('Palacio del Puerto');
     expect(text()).toContain('Up to 4 tickets each, counting all sections');
     expect(section(0)).toEqual([
@@ -215,7 +215,7 @@ describe('ShowPage', () => {
     );
     await answerLeft({ circle: 320, floor: 900 });
 
-    expect(text()).toContain('Sales open Monday 4 January, 10:00');
+    expect(text()).toMatch(/Sales open Monday 4 January, 10:00 GMT/);
   });
 
   it('says that the sales are closed from the moment it starts, even without places', async () => {
