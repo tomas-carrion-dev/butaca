@@ -8,6 +8,7 @@ import com.butaca.core.booking.application.ExpireHolds;
 import com.butaca.core.booking.application.Inventory.NewSection;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.application.ReleaseHold;
+import com.butaca.core.booking.application.ReleaseHold.Outcome;
 import com.butaca.shared.BuyerId;
 import java.util.ArrayList;
 import java.util.List;
@@ -103,8 +104,8 @@ class ExpiryReturnsStockTest {
                     expireHolds.expire();
                     return true;
                 },
-                () -> releaseHold.release(hold, contested.buyer()),
-                () -> releaseHold.release(hold, contested.buyer()));
+                () -> releaseHold.release(hold, contested.buyer()) == Outcome.RELEASED,
+                () -> releaseHold.release(hold, contested.buyer()) == Outcome.RELEASED);
 
         assertThat(Race.run(rivals)).containsOnly(true);
         assertThat(scenario.held(section)).isEqualTo(STILL_HELD);

@@ -10,6 +10,7 @@ import com.butaca.core.payments.domain.PaymentResult;
 import com.butaca.shared.OrderId;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +25,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 @PaymentsTest
 @ExtendWith(OutputCaptureExtension.class)
 class PaymentAlertsTest {
+
+    private static final List<String> PAYMENTS_LOGGERS = List.of("FulfilCommand", "RecordAnswer", "TakeStep");
 
     @Autowired
     private PaymentsScenario scenario;
@@ -115,10 +118,12 @@ class PaymentAlertsTest {
         assertThat(errorsAbout(order, output)).isOne();
     }
 
+    /** Without the ones of Booking, which does not know the orders of these tests. */
     private static long errorsAbout(OrderId order, CapturedOutput output) {
         return output.getAll()
                 .lines()
                 .filter(line -> line.contains(" ERROR ")
+                        && PAYMENTS_LOGGERS.stream().anyMatch(line::contains)
                         && line.contains("order " + order.value().toString()))
                 .count();
     }

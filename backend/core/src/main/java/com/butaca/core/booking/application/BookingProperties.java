@@ -11,10 +11,12 @@ import org.springframework.validation.annotation.Validated;
  * @param holdDuration how long a buyer has to pay
  * @param sweepInterval pause between two runs of the expiry job
  * @param sweepBatchSize holds that the expiry job returns in one transaction
+ * @param orderDeadline how long an order waits for the authorization of its payment
  */
 @Validated
 @ConfigurationProperties("butaca.booking")
 public record BookingProperties(
         @NotNull @DurationMin(seconds = 1) Duration holdDuration,
         @NotNull @DurationMin(millis = 1) Duration sweepInterval,
-        @Positive int sweepBatchSize) {}
+        @Positive int sweepBatchSize,
+        @NotNull @DurationMin(seconds = 1) Duration orderDeadline) {}

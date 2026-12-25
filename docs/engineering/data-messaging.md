@@ -9,7 +9,7 @@ The model is explained in [ADR 0004](../adr/0004-inventory-concurrency.md).
 - General admission: one conditional update on the section counter. Zero affected rows means "not enough stock".
 - Numbered seats: lock the requested rows ordered by seat id with `FOR UPDATE SKIP LOCKED`. Fewer rows than requested means "not available": roll back at once, do not wait.
 - Buyer allowance: one conditional update, before touching inventory.
-- Lock order is always hold, allowance, inventory. A different order can deadlock.
+- Lock order is always order, hold, allowance, inventory. A different order can deadlock.
 - Compare expiry with the database clock, not the application clock.
 - Background jobs take small batches with `SKIP LOCKED`, so several instances can run together.
 

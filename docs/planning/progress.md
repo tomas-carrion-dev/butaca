@@ -11,8 +11,8 @@ The current state of the project and how it got here. Read it first when resumin
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
 | **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-15, S1-16, S1-17, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is in progress: its states are done (PR 1 of 3), and persistence and messages come next. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, the ticket list, the QR content and check-in work; the endpoints of orders answer `501`. Payments does what Booking asks for against the payment provider simulator, but nothing sends it commands yet. Nothing confirms orders yet, so only the tests create tickets. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is in progress: its states (PR 1 of 3) and its persistence and messages (PR 2 of 3) are done, and the deadline and the recovery come next. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. PostgreSQL, Keycloak and Nginx start with one command. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator, which must be running. No test covers a whole purchase with both Booking and Payments yet. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -43,7 +43,21 @@ Newest first.
   - Inside the tests of `core`, the simulator finds JPA, which keeps a connection for each request without an answer. After eight of them it had none left. The tests turn that option off.
 - **Known limits:** the process can still stop between the last look at the clock and the call, for longer than the whole deadline. The funds would stay reserved, and it is logged as an error for a person. The local environment does not include the simulator until S1-22, so without it running every authorization ends as unavailable.
 - **Pending:** the guided code review by the maintainer.
-- **Next:** S1-14 sends the commands and listens to the results.
+- **Next:** PR 3 of S1-14 adds the deadline of the order and the recovery.
+
+### 2026-12-25. S1-14, persistence and messages (PR 2 of 3)
+
+[PR #24](https://github.com/tomas-carrion-dev/butaca/pull/24)
+
+- **Done:** a buyer pays a hold, and the order moves on its own with the answers of Payments and Ticketing until it ends. Each change is saved together with the places and the messages it produces. Every message is recorded, also the ones that change nothing. A buyer sees their orders, and a hold with an order can no longer be released.
+- **Evidence:** `./mvnw verify` passes and the OpenAPI snapshot did not change. The tests complete purchases of both section types with the real Ticketing, and give the answers of Payments themselves. In disposable copies, each protection was removed and its tests failed: the version in the update of the order, the active status when locking the hold, the record of the message, not counting numbered seats as sold, and returning a refund from the sold places. With 1,000,000 orders, a page of the list uses only indexes.
+- **Learned:**
+  - At `DEBUG`, Spring writes the rejected values of a request, so an invalid payment token or name reached the log. That logger now has a level of its own.
+  - With JPA in the application, Spring wraps an `IllegalStateException` that leaves any repository, also the ones that use `JdbcClient`.
+  - A sold seat keeps its hold, which already makes it unavailable. Counting it in the section too would take it twice.
+- **Known limits:** nothing ends an order whose authorization never arrives, and a message whose handling failed is delivered again only after a restart. Both come in PR 3. Until S1-13, `core` has no Payments, so no order gets past its first state outside the tests.
+- **Pending:** the guided code review by the maintainer.
+- **Next:** PR 3 adds the deadline, the alert and the recovery.
 
 ### 2026-12-25. S1-07, catalog
 

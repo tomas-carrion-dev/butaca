@@ -17,14 +17,14 @@ final class BookingProblems {
     }
 
     /** The same JSON as the general validation problem, which modules cannot use. */
-    record InvalidPlacesProblem(String type, String title, int status, List<InvalidPlaces> errors)
+    record InvalidFieldProblem(String type, String title, int status, List<InvalidField> errors)
             implements BookingProblem {
 
-        InvalidPlacesProblem(String field, String message) {
-            this("/problems/validation-failed", "Validation failed", 422, List.of(new InvalidPlaces(field, message)));
+        InvalidFieldProblem(String field, String message) {
+            this("/problems/validation-failed", "Validation failed", 422, List.of(new InvalidField(field, message)));
         }
 
-        record InvalidPlaces(String field, String message) {}
+        record InvalidField(String field, String message) {}
     }
 
     record NotEnoughStockProblem(
@@ -87,7 +87,7 @@ final class BookingProblems {
     }
 
     record HoldExpiredProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status) {
+            @Schema(allowableValues = TYPE) String type, String title, int status) implements BookingProblem {
 
         static final String TYPE = "/problems/hold-expired";
 
@@ -97,7 +97,7 @@ final class BookingProblems {
     }
 
     record HoldNotActiveProblem(
-            @Schema(allowableValues = TYPE) String type, String title, int status) {
+            @Schema(allowableValues = TYPE) String type, String title, int status) implements BookingProblem {
 
         static final String TYPE = "/problems/hold-not-active";
 
