@@ -24,7 +24,7 @@ export function seatSelection(source: () => SeatsOfSection): WritableSignal<Sele
   });
 }
 
-export function withoutTaken(selection: Selection, taken: SeatIds): Selection {
+function withoutTaken(selection: Selection, taken: SeatIds): Selection {
   const lost = [...selection.chosen].filter((seatId) => taken.has(seatId));
   return lost.length === 0
     ? selection

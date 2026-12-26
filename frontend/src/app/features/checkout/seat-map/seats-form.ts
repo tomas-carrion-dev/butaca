@@ -34,7 +34,7 @@ import { limitError, limitReached } from '../quantity-rules';
 import { SeatLegend } from './seat-legend';
 import { SeatList } from './seat-list';
 import { SeatMap } from './seat-map';
-import { SeatIds, seatSelection, withoutTaken } from './seat-selection';
+import { SeatIds, seatSelection } from './seat-selection';
 import { capitalized, PlacedSeat, seatsName } from './seat-words';
 
 /** Which seats of a numbered section, on the map or in the list, and the button that holds them. */
@@ -214,10 +214,7 @@ export class SeatsForm {
 
   private explain(problem: Problem): void {
     if (problem.type === '/problems/seats-unavailable') {
-      const refused = new Set(problem.seatIds);
-      this.taken.update((taken) => new Set([...taken, ...refused]));
-      // Now, because an availability from before the request can be waiting to replace `taken`
-      this.selection.update((selection) => withoutTaken(selection, refused));
+      this.taken.update((taken) => new Set([...taken, ...problem.seatIds]));
     }
     if (problem.type === '/problems/purchase-limit-exceeded') {
       this.limit.set(problem);
