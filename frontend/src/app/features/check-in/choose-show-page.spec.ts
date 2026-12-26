@@ -114,6 +114,25 @@ describe('ChooseShowPage', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('keeps the list, the button and its focus when the next page fails', async () => {
+    await answer(nextRequest(), ['Eleven Doors'], 'page-2');
+    const button = screen.getByRole('button', { name: 'Show more shows' });
+    button.focus();
+    await press('Show more shows');
+
+    nextRequest().flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(screen.getByRole('alert').textContent).toContain('could not load more shows');
+    expect(screen.getByRole('link', { name: 'Eleven Doors' })).toBeTruthy();
+
+    await press('Try again');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await answer(nextRequest(), ['Low Tide'], 'page-3');
+
+    expect(document.activeElement).toBe(button);
+    expect(announced()).toBe('First 2 shows');
+  });
+
   it('says that the list failed and asks again', async () => {
     nextRequest().flush(null, { status: 503, statusText: 'Unavailable' });
     await settle();

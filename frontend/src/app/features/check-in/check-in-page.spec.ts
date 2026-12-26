@@ -43,7 +43,8 @@ const session = {
   logIn: vi.fn(),
 };
 
-const settle = () => new Promise((done) => setTimeout(done, 20));
+/** Lets the pending promises, effects and renders finish. */
+const settle = () => vi.advanceTimersByTimeAsync(20);
 const http = () => TestBed.inject(HttpTestingController);
 const codeBox = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Ticket code' });
 /** What each result says, one block after another. */
@@ -90,6 +91,7 @@ async function openShow(): Promise<void> {
 
 describe('CheckInPage', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     session.status.set('signed-in');
     session.roles.set(['gate-staff']);
     session.logIn.mockReset();
@@ -108,6 +110,7 @@ describe('CheckInPage', () => {
       http().verify();
     } finally {
       TestBed.resetTestingModule();
+      vi.useRealTimers();
     }
   });
 
@@ -300,7 +303,9 @@ describe('CheckInPage', () => {
       scan('another');
       await reject(nextCheck(), 403);
 
-      expect(screen.getByRole('heading', { name: 'You cannot open this page' })).toBeTruthy();
+      await vi.waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'You cannot open this page' })).toBeTruthy(),
+      );
       expect(TestBed.inject(Location).path()).toBe('/check-in/show-1');
     });
   });
@@ -331,11 +336,12 @@ describe('CheckInPage', () => {
     it('is not sent when the API would reject its length', async () => {
       fireEvent.input(codeBox(), { target: { value: 'x'.repeat(7090) } });
       screen.getByRole('button', { name: 'Check' }).click();
-      fireEvent.blur(codeBox());
       await settle();
 
       http().expectNone('/api/v1/check-ins');
       expect(screen.getByText('Use 7089 characters or fewer.')).toBeTruthy();
+      // The next code replaces it instead of being added to it
+      expect([codeBox().selectionStart, codeBox().selectionEnd]).toEqual([0, 7090]);
     });
 
     it('leaves the field empty and with the focus, without moving the page', async () => {
@@ -437,6 +443,44 @@ describe('CheckInPage', () => {
       }
 
       expect(words()).toHaveLength(MAX_WAITING + 2);
+    });
+
+    it('do not take the person out of the page where they went', async () => {
+      scan('first');
+      const first = nextCheck();
+      await TestBed.inject(Router).navigateByUrl('/login-failed');
+
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+      await reject(first, 403);
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'We could not log you in' })).toBeTruthy();
+    });
+
+    it('stay in their show when the address changes to another one', async () => {
+      scan('first');
+      await accept(nextCheck());
+      scan('second');
+      scan('third');
+      const second = nextCheck();
+      fireEvent.input(codeBox(), { target: { value: 'half a co' } });
+
+      await TestBed.inject(Router).navigateByUrl('/check-in/show-2');
+      await settle();
+      http()
+        .expectOne('/api/v1/shows/show-2')
+        .flush({ ...SHOW, showId: 'show-2' });
+      await settle();
+      expect(words()).toEqual([]);
+      expect(codeBox().value).toBe('');
+
+      scan('fourth');
+      const fourth = nextCheck();
+      expect(fourth.request.body).toMatchObject({ credential: 'fourth', showId: 'show-2' });
+      await accept(second);
+      expect(words()).toEqual([]);
+      await reject(fourth, 422, NOT_VALID);
+      expect(words()).toEqual(['Not valid']);
     });
 
     it('are not sent after leaving the page', async () => {

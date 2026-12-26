@@ -5,6 +5,11 @@ import { CheckInResult, TicketCheck } from './ticket-check';
 /** Far more than anyone reads while one answer arrives. */
 export const MAX_WAITING = 20;
 
+interface Scan {
+  readonly code: string;
+  readonly showId: string;
+}
+
 interface Reading {
   readonly id: number;
   readonly result: CheckInResult;
@@ -16,9 +21,10 @@ export class CodeReader implements OnDestroy {
   private readonly ticketCheck = inject(TicketCheck);
   private readonly router = inject(Router);
 
-  private readonly waiting: string[] = [];
   private readonly shown = signal<readonly Reading[]>([]);
   private readonly busy = signal(false);
+  /** A new list after each reset, so an answer that arrives late knows that nobody waits for it. */
+  private waiting: Scan[] = [];
   private startsAgain = true;
   private lastId = 0;
 
@@ -30,36 +36,43 @@ export class CodeReader implements OnDestroy {
   readonly checking = this.busy.asReadonly();
 
   read(code: string, showId: string): void {
+    const scan = { code, showId };
     if (!this.busy()) {
       this.startsAgain = true;
-      void this.checkAll(code, showId);
+      void this.checkAll(scan, this.waiting);
     } else if (this.waiting.length < MAX_WAITING) {
-      this.waiting.push(code);
+      this.waiting.push(scan);
     } else {
       this.show({ kind: 'unknown' });
     }
   }
 
-  /** Nobody would see the results of the codes that are still waiting. */
-  ngOnDestroy(): void {
-    this.waiting.length = 0;
+  /** Forgets the results and the codes that wait. The answer on its way is ignored. */
+  reset(): void {
+    this.waiting = [];
+    this.shown.set([]);
+    this.busy.set(false);
   }
 
-  private async checkAll(first: string, showId: string): Promise<void> {
+  ngOnDestroy(): void {
+    this.reset();
+  }
+
+  private async checkAll(first: Scan, waiting: Scan[]): Promise<void> {
     this.busy.set(true);
-    try {
-      for (let code: string | undefined = first; code; code = this.waiting.shift()) {
-        const result = await this.ticketCheck.check(code, showId);
-        if (result === 'forbidden') {
-          this.waiting.length = 0;
-          await this.router.navigateByUrl('/forbidden', { skipLocationChange: true });
-          return;
-        }
-        this.show(result);
+    for (let scan: Scan | undefined = first; scan; scan = waiting.shift()) {
+      const result = await this.ticketCheck.check(scan.code, scan.showId);
+      if (waiting !== this.waiting) {
+        return;
       }
-    } finally {
-      this.busy.set(false);
+      if (result === 'forbidden') {
+        this.reset();
+        await this.router.navigateByUrl('/forbidden', { skipLocationChange: true });
+        return;
+      }
+      this.show(result);
     }
+    this.busy.set(false);
   }
 
   private show(result: CheckInResult): void {

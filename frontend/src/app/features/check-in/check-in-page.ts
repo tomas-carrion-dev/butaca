@@ -8,6 +8,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { form, FormField, maxLength } from '@angular/forms/signals';
@@ -118,6 +119,14 @@ export class CheckInPage {
 
   constructor() {
     effect(() => this.focusCode());
+    // The router keeps this page when only the show of the address changes
+    effect(() => {
+      this.showId();
+      untracked(() => {
+        this.reader.reset();
+        this.code.set('');
+      });
+    });
   }
 
   protected read(submission: Event): void {
@@ -125,6 +134,9 @@ export class CheckInPage {
     this.focusCode();
     const code = this.code().trim();
     if (!this.codeForm().valid()) {
+      this.codeForm().markAsTouched();
+      // So the next code replaces it
+      this.codeBox()?.nativeElement.select();
       return;
     }
     this.emptyCode();

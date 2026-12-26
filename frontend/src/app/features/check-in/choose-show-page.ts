@@ -8,13 +8,14 @@ import { MAX_SEARCH_LENGTH, showList } from '../../core/api/show-queries';
 import { Button } from '../../shared/button/button';
 import { Field, Input } from '../../shared/field/field';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
+import { Message } from '../../shared/message/message';
 import { ZonePipe } from '../../shared/zone/zone-pipe';
 
 const PAUSE_BEFORE_SEARCH_MS = 300;
 
 @Component({
   selector: 'butaca-choose-show-page',
-  imports: [Button, DatePipe, Field, FormField, Input, LoadFailure, RouterLink, ZonePipe],
+  imports: [Button, DatePipe, Field, FormField, Input, LoadFailure, Message, RouterLink, ZonePipe],
   styleUrl: './choose-show-page.css',
   template: `
     <h1>Check-in</h1>
@@ -40,11 +41,13 @@ const PAUSE_BEFORE_SEARCH_MS = 300;
         </li>
       }
     </ul>
-    @if (list.failed()) {
-      <butaca-load-failure [retrying]="list.loading()" (retry)="list.loadMore()">
-        We could not load the shows. It can be your connection or our server.
-      </butaca-load-failure>
-    } @else if (list.shown().nextCursor) {
+    @if (list.shown().nextCursor) {
+      @if (list.failed() && !list.loading()) {
+        <butaca-message kind="error">
+          We could not load more shows. It can be your connection or our server.
+        </butaca-message>
+      }
+      <!-- One button for the three cases, so it keeps the focus -->
       <button
         type="button"
         butacaButton
@@ -52,8 +55,12 @@ const PAUSE_BEFORE_SEARCH_MS = 300;
         [sending]="list.loading()"
         (click)="list.loadMore()"
       >
-        {{ list.loading() ? 'Loading more shows' : 'Show more shows' }}
+        {{ moreLabel() }}
       </button>
+    } @else if (list.failed()) {
+      <butaca-load-failure [retrying]="list.loading()" (retry)="list.loadMore()">
+        We could not load the shows. It can be your connection or our server.
+      </butaca-load-failure>
     }
   `,
 })
@@ -75,6 +82,13 @@ export class ChooseShowPage {
 
   protected readonly list = showList(this.search);
   protected readonly shows = computed(() => this.list.shown().items);
+
+  protected readonly moreLabel = computed(() => {
+    if (this.list.loading()) {
+      return 'Loading more shows';
+    }
+    return this.list.failed() ? 'Try again' : 'Show more shows';
+  });
 
   protected readonly summary = computed(() => {
     const count = this.shows().length;
