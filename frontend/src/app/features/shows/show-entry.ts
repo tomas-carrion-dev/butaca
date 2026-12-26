@@ -3,9 +3,9 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ShowSummary } from '../../core/api/butaca-v1';
 import { TicketCard } from '../../shared/ticket-card/ticket-card';
-import { PricePipe } from './price-pipe';
+import { PricePipe } from '../../shared/price/price-pipe';
 import { salesStatus } from './sales-status';
-import { ZonePipe } from './zone-pipe';
+import { ZonePipe } from '../../shared/zone/zone-pipe';
 
 /** One show of the list. The link of the title covers the whole ticket. */
 @Component({

@@ -14,10 +14,10 @@ import { debounceTime, filter, map } from 'rxjs';
 import { Button } from '../../shared/button/button';
 import { Field, Input } from '../../shared/field/field';
 import { Message } from '../../shared/message/message';
-import { LoadFailure } from './load-failure';
-import { LoadingTickets } from './loading-tickets';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
+import { LoadingTickets } from '../../shared/loading-tickets/loading-tickets';
 import { ShowEntry } from './show-entry';
-import { MAX_SEARCH_LENGTH, showList } from './show-queries';
+import { MAX_SEARCH_LENGTH, showList } from '../../core/api/show-queries';
 
 const PAUSE_BEFORE_SEARCH_MS = 300;
 
