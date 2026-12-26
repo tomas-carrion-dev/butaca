@@ -54,7 +54,7 @@ import { StepFocus } from './step-focus';
           <butaca-ticket-card [state]="soldOut() ? 'sold-out' : 'available'">
             <p>Standing, no assigned place</p>
             <p class="left" aria-live="polite">
-              @if (available() !== undefined) {
+              @if (available() !== undefined && !soldOut()) {
                 {{ available() }} of {{ section.capacity }} left
               }
             </p>

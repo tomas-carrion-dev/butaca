@@ -44,9 +44,14 @@ h2 + p {
   margin-block-start: var(--space-2);
 }
 
-.places,
-.names,
 .payment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.places,
+.names {
   display: grid;
   align-content: start;
   gap: var(--space-4);

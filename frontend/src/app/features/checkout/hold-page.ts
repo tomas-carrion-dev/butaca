@@ -26,7 +26,7 @@ const TITLES: Record<Step, string> = {
   paying: 'Pay for your places',
   started: 'Payment already started',
   expired: 'Time ran out',
-  released: 'Places given up',
+  released: 'Places no longer yours',
 };
 
 @Component({
