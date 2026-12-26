@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { fireEvent, screen } from '@testing-library/angular';
 import type { HoldDetails, OrderDetails } from '../../core/api/butaca-v1';
 import { HoldPage } from './hold-page';
@@ -398,6 +399,32 @@ describe('HoldPage', () => {
       leave();
 
       expect(request.cancelled).toBe(true);
+    });
+
+    it('writes nothing in the console when the purchase takes the place of the form', async () => {
+      const written = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')];
+      await openAndPay();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(() => {
+        leave();
+        return Promise.resolve(true);
+      });
+
+      payment().flush(anOrder());
+      await settle();
+
+      written.forEach((write) => expect(write).not.toHaveBeenCalled());
+      vi.restoreAllMocks();
+    });
+
+    it('lets the buyer pay again when the purchase does not open', async () => {
+      await openAndPay();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(false);
+
+      payment().flush(anOrder());
+      await settle();
+
+      expect(button('Pay €76.00').hasAttribute('aria-disabled')).toBe(false);
+      vi.restoreAllMocks();
     });
 
     it('explains that the time ran out', async () => {

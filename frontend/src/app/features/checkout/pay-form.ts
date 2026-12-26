@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -73,6 +74,7 @@ export class PayForm {
 
   private readonly purchases = inject(Purchases);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly hold = computed(() => this.received().hold);
   protected readonly clock = holdClock(this.received);
@@ -141,7 +143,10 @@ export class PayForm {
         this.paying.set(true);
         this.notice.set(undefined);
         await this.finish(await this.send());
-        this.paying.set(false);
+        // The page of the purchase can have taken its place
+        if (!this.destroyRef.destroyed) {
+          this.paying.set(false);
+        }
       },
       onInvalid: (payment) => payment().errorSummary()[0]?.fieldTree().focusBoundControl(),
     });
