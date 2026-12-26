@@ -1,11 +1,6 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { computed, linkedSignal, Signal } from '@angular/core';
-import type {
-  ShowAvailability,
-  ShowDetails,
-  ShowPage,
-  ShowSummary,
-} from '../../core/api/butaca-v1';
+import type { ShowAvailability, ShowDetails, ShowPage, ShowSummary } from './butaca-v1';
 
 const SHOWS = '/api/v1/shows';
 

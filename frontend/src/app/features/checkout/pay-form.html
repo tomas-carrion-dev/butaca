@@ -1,0 +1,135 @@
+<div class="bar">
+  <p>
+    <span class="time" role="timer">{{ clock.timeLeft() }}</span> left to pay
+  </p>
+  <p>{{ hold().totalPrice | butacaPrice }}</p>
+</div>
+<p class="only-heard" role="status">{{ clock.warning() }}</p>
+
+<h1 butacaStepFocus>{{ heading() }} {{ hold().expiresAt | date: 'HH:mm' }}</h1>
+@if (show(); as show) {
+  <p><butaca-show-line [show]="show" /></p>
+} @else if (details.error()) {
+  <butaca-load-failure [retrying]="details.isLoading()" (retry)="details.reload()">
+    The name and the date of the show did not load. You can still pay.
+  </butaca-load-failure>
+}
+@if (checkFailed()) {
+  <butaca-load-failure [retrying]="checking()" (retry)="check.emit()">
+    We could not check if the time to pay has ended.
+  </butaca-load-failure>
+}
+
+<form [formRoot]="payment" (submit)="pay($event)">
+  <butaca-ticket-card state="mine">
+    <div class="places">
+      <div>
+        @if (section(); as section) {
+          <h2>{{ section }}</h2>
+        }
+        <p>{{ count() }}. Standing, no assigned place</p>
+      </div>
+      <div class="names">
+        @for (attendee of payment.attendees; track attendee.place().value()) {
+          <butaca-field
+            [controlId]="'attendee-' + attendee.place().value()"
+            [label]="'Name of the person in place ' + attendee.place().value()"
+          >
+            <input butacaInput type="text" autocomplete="off" [formField]="attendee.name" />
+          </butaca-field>
+        }
+      </div>
+    </div>
+
+    <div stub class="payment">
+      <div class="clock">
+        <p>Time left to pay</p>
+        <p class="time" role="timer">{{ clock.timeLeft() }}</p>
+      </div>
+      <fieldset>
+        <legend>Test card</legend>
+        <p>This is a demonstration: no real money is charged.</p>
+        @for (card of cards; track card.token) {
+          <label>
+            <input type="radio" [value]="card.token" [formField]="payment.card" />
+            {{ card.result }}
+          </label>
+        }
+      </fieldset>
+      <div class="total">
+        <p>{{ count() }} at {{ hold().unitPrice | butacaPrice }}</p>
+        <p>
+          <strong>Total</strong>
+          <span class="amount">{{ hold().totalPrice | butacaPrice }}</span>
+        </p>
+      </div>
+      <div aria-live="polite">
+        @if (uncertain() && !paying()) {
+          <butaca-message kind="info">
+            We do not know if your payment started. Trying again never charges you twice.
+          </butaca-message>
+        }
+        @if (notice() === 'release-unknown') {
+          <butaca-message kind="info">
+            No answer arrived, so we do not know if you gave up {{ these() }}. You can try again.
+          </butaca-message>
+        }
+      </div>
+      @switch (notice()) {
+        @case ('signed-out') {
+          <butaca-message kind="error">Your session ended. <butaca-signed-out /></butaca-message>
+        }
+        @case ('not-accepted') {
+          <butaca-message kind="error">
+            The names or the card were not accepted. Check them and try again.
+          </butaca-message>
+        }
+        @case ('changed') {
+          <butaca-message kind="error">
+            Something changed in {{ these() }}, so the payment did not start.
+          </butaca-message>
+        }
+      }
+      <button butacaButton [sending]="paying() || releasing()">
+        @if (paying()) {
+          Paying {{ hold().totalPrice | butacaPrice }}
+        } @else if (uncertain()) {
+          Try again
+        } @else {
+          Pay {{ hold().totalPrice | butacaPrice }}
+        }
+      </button>
+      @if (!uncertain()) {
+        <button
+          type="button"
+          butacaButton
+          variant="quiet"
+          [sending]="paying() || releasing()"
+          (click)="dialog.open()"
+        >
+          {{ releasing() ? 'Giving up' : 'Give up' }} {{ these() }}
+        </button>
+      }
+    </div>
+  </butaca-ticket-card>
+</form>
+
+<butaca-dialog
+  #dialog
+  dialogId="give-up"
+  [heading]="'Give up ' + these() + (section() ? ' in ' + section() : '') + '?'"
+  tone="mine"
+  (closed)="giveUp($event)"
+>
+  @if (one()) {
+    It goes back on sale at once, and someone else can take it.
+  } @else {
+    They go back on sale at once, and someone else can take them.
+  }
+  <ng-container actions>
+    <button butacaButton value="keep">{{ one() ? 'Keep my place' : 'Keep my places' }}</button>
+    <button butacaButton variant="quiet" value="give-up">
+      {{ one() ? 'Give it up' : 'Give them up' }}
+    </button>
+  </ng-container>
+</butaca-dialog>

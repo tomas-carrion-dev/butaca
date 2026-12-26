@@ -28,6 +28,7 @@
   --text-date: 3.5rem;
   --text-page-title: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
   --text-figure: min(clamp(5rem, 4rem + 3vw, 6.25rem), 30vw); /* Fits with enlarged text */
+  --text-result: min(clamp(3.5rem, 2.5rem + 4vw, 6rem), 19vw); /* Read at arm's length */
   --weight-body: 400;
   --weight-strong: 700;
   --weight-display: 800;
@@ -60,8 +61,13 @@
   --size-date: 5rem;
   --size-entry-text: 10rem; /* Narrower than this, the text goes below the date */
   --size-ticket: 8rem;
+  --size-quantity: 6rem;
+  --size-bar: 5rem; /* Room for the bar that stays in view while paying */
+  --size-only-heard: 1px; /* A text only for screen readers */
   --size-field: 30rem;
   --size-dialog: 30rem;
+  --size-code: 12rem; /* Narrower than this, the button goes below the field */
+  --size-result-mark: 0.72em;
   --size-page: 66rem; /* 64rem of content and its margins */
 
   /* The seat, relative to the size of its number */
@@ -74,6 +80,8 @@
   --seat-back-height: 0.42em;
   --seat-back-line: 0.045em;
   --seat-back-radius: 0 0 0.37em 0.37em;
+
+  --layer-bar: 1; /* Over the holes of the tickets */
 
   --duration-short: 150ms;
 }

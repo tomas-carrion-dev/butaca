@@ -3,12 +3,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { LoadFailure } from './load-failure';
-import { LoadingTickets } from './loading-tickets';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
+import { LoadingTickets } from '../../shared/loading-tickets/loading-tickets';
 import { salesStatus } from './sales-status';
 import { SectionTicket } from './section-ticket';
-import { showAvailability, showDetails } from './show-queries';
-import { ZonePipe } from './zone-pipe';
+import { showAvailability, showDetails } from '../../core/api/show-queries';
+import { ZonePipe } from '../../shared/zone/zone-pipe';
 
 // 400 is the answer to an address whose id is not even an id
 const NOT_FOUND = [400, 404];
@@ -59,6 +59,8 @@ const NOT_FOUND = [400, 404];
             <butaca-section-ticket
               [section]="section"
               [available]="left().get(section.sectionId)"
+              [showId]="show.showId"
+              [onSale]="sales() === 'open'"
             />
           </li>
         }
