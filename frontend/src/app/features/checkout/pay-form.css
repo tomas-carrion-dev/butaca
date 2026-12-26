@@ -57,6 +57,33 @@ h2 + p {
   gap: var(--space-4);
 }
 
+.places + .places {
+  padding-block-start: var(--space-4);
+  margin-block-start: var(--space-4);
+  border-block-start: var(--tear-mine);
+}
+
+/* The seat, and its section on the same line as the figures */
+.ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-6);
+}
+
+dl,
+dd {
+  margin: 0;
+}
+
+dt {
+  font-size: var(--text-small);
+}
+
+dd {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
 fieldset {
   display: grid;
   min-inline-size: 0;
