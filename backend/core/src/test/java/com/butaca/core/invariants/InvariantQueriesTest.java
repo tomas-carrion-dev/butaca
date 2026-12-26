@@ -1,5 +1,6 @@
 package com.butaca.core.invariants;
 
+import static com.butaca.core.invariants.InvariantQuery.ALWAYS_1_HOLDS_OF_ORDERS;
 import static com.butaca.core.invariants.InvariantQuery.ALWAYS_1_SEATS_OF_EACH_HOLD;
 import static com.butaca.core.invariants.InvariantQuery.ALWAYS_1_SEAT_HOLDERS;
 import static com.butaca.core.invariants.InvariantQuery.ALWAYS_1_SECTION_COUNTERS;
@@ -94,6 +95,10 @@ class InvariantQueriesTest {
                 INSERT INTO booking.held_seat (hold_id, seat_id) VALUES ('%s', '%s');
                 UPDATE booking.seat SET hold_id = '%s' WHERE id = '%s'
                 """.formatted(id(32), id(24), id(32), id(24)), ALWAYS_1_SEATS_OF_EACH_HOLD, SETTLED_5_STOCK),
+        A_COMPLETED_ORDER_WHOSE_PLACES_ARE_ONLY_LOCKED("""
+                UPDATE booking.seat_hold SET status = 'LOCKED' WHERE id = '%s';
+                UPDATE booking.section SET held = held + 2, sold = sold - 2 WHERE id = '%s'
+                """.formatted(id(31), id(11)), ALWAYS_1_HOLDS_OF_ORDERS),
         TWO_CHARGES("""
                 ALTER TABLE payments.attempt DROP CONSTRAINT attempt_payment_operation;
                 INSERT INTO payments.attempt (payment_id, operation, status, next_check_at)
@@ -166,7 +171,8 @@ class InvariantQueriesTest {
                 """.formatted(id(33), id(11), id(51)), ALWAYS_8_PURCHASE_LIMIT),
         AN_ORDER_THAT_NEVER_ENDED(
                 "UPDATE booking.order_process SET status = 'VOIDING' WHERE id = '%s'".formatted(id(45)),
-                SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT),
+                SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT,
+                ALWAYS_1_HOLDS_OF_ORDERS),
         A_CHARGE_WITHOUT_TICKETS_OR_REFUND(
                 "UPDATE payments.payment SET status = 'CAPTURED' WHERE id = '%s'".formatted(id(64)),
                 SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT),
@@ -182,11 +188,12 @@ class InvariantQueriesTest {
                 "UPDATE booking.seat_hold SET expires_at = now() WHERE id = '%s'".formatted(id(33)),
                 SETTLED_5_NO_OVERDUE_HOLDS,
                 SETTLED_5_STOCK),
-        PLACES_LOCKED_BY_A_CANCELLED_ORDER("""
+        PLACES_LOCKED_BY_A_CANCELLED_ORDER(
+                """
                 UPDATE booking.seat_hold SET status = 'LOCKED' WHERE id = '%s';
                 UPDATE booking.section SET held = held + 1 WHERE id = '%s';
                 UPDATE booking.buyer_allowance SET tickets = 1 WHERE buyer_id = '%s'
-                """.formatted(id(36), id(11), id(53)), SETTLED_5_STOCK);
+                """.formatted(id(36), id(11), id(53)), SETTLED_5_STOCK, ALWAYS_1_HOLDS_OF_ORDERS);
 
         private final String sql;
         private final List<InvariantQuery> found;
