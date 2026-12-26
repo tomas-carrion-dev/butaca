@@ -53,16 +53,17 @@ They are ready to deploy, but this environment is not: see [development mode](#h
 
 Only when the maintainer asks for it. [`release.yml`](../.github/workflows/release.yml) follows [ADR 0009](../docs/adr/0009-git-flow-and-build-once.md): the images are built once, in the PR to `main`, and the merge gives the version to the ones that passed.
 
-1. Create `release/0.1.0` from `develop`, and change the version in the whole repo in one commit:
+1. Create `release/0.1.0` from `develop`, and change the version of the backend and of the frontend in one commit:
 
    ```shell
    version=0.1.0
-   git grep -lF "$version-SNAPSHOT" | xargs sed -i "s/$version-SNAPSHOT/$version/g"
+   (cd backend && ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$version" -DgenerateBackupPoms=false)
+   (cd frontend && npm version "$version" --no-git-tag-version)
    ```
 
 2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them on another machine by digest, scans them and runs `verify.sh`. A fix goes to the same branch and makes another candidate.
 3. The maintainer decides the merge, with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
-4. Bring `main` back to `develop` with a PR. In it, revert the commit of the version, and then change the version to `0.2.0-SNAPSHOT` in the same way.
+4. Bring `main` back to `develop` with a PR, and change the version to `0.2.0-SNAPSHOT` in it, in the same way.
 
 An urgent fix does the same from `main`, as `hotfix/0.1.1`.
 
@@ -87,11 +88,11 @@ It is a separate file because of what it costs. With Docker Desktop, a container
 In Bash, from the root. Git Bash on Windows. `java` must be version 25.
 
 ```shell
-(cd backend && ./mvnw -pl core -am package -DskipTests)
+(cd backend && ./mvnw -pl core -am clean package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
 BUTACA_SAMPLE_DATA=true \
-  java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
+  java -jar backend/core/target/core-*.jar
 ```
 
 It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it. It also needs `BUTACA_TICKET_SIGNING_KEY`, which signs the QR codes. The command creates another key on each start, so the codes from before stop being valid. `BUTACA_SAMPLE_DATA=true` publishes fictional shows, only if the database has none.

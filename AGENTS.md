@@ -81,11 +81,11 @@ To run `core` outside Docker against the local database, from the root in Bash (
 
 ```shell
 docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
-(cd backend && ./mvnw -pl core -am package -DskipTests)
+(cd backend && ./mvnw -pl core -am clean package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
 BUTACA_SAMPLE_DATA=true \
-  java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
+  java -jar backend/core/target/core-*.jar
 ```
 
 `BUTACA_TICKET_SIGNING_KEY` signs the QR codes. This command creates another key on each start, so the codes from before stop being valid. `BUTACA_SAMPLE_DATA` publishes fictional shows if there are none.
