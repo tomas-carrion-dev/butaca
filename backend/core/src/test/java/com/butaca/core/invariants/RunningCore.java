@@ -94,6 +94,18 @@ final class RunningCore implements AutoCloseable {
     int restart(IntSupplier whileStopped) {
         var stopping = current.join();
         var next = new CompletableFuture<ConfigurableApplicationContext>();
+        try {
+            cut(stopping, next);
+            int read = whileStopped.getAsInt();
+            next.complete(start());
+            return read;
+        } finally {
+            // Only after a failure is it not complete yet. Then nobody must wait for a process that never comes
+            next.completeExceptionally(new IllegalStateException("The next process never started"));
+        }
+    }
+
+    private void cut(ConfigurableApplicationContext stopping, CompletableFuture<ConfigurableApplicationContext> next) {
         var cut = stopping.getBean(MessageFaults.class).holdEverything();
         try {
             await().atMost(Duration.ofSeconds(LIMIT_IN_SECONDS)).until(() -> cut.size() >= LISTENERS_CUT_SHORT);
@@ -103,9 +115,6 @@ final class RunningCore implements AutoCloseable {
             stopping.close();
             cut.stopProcess();
         }
-        int read = whileStopped.getAsInt();
-        next.completeAsync(this::start).join();
-        return read;
     }
 
     private void count(ApplicationContext application) {

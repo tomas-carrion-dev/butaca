@@ -10,7 +10,9 @@ import com.butaca.core.payments.ProviderSimulator;
 import com.butaca.shared.OrderId;
 import com.zaxxer.hikari.HikariDataSource;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
@@ -54,6 +56,9 @@ final class Market implements AutoCloseable {
     private final AtomicInteger visits = new AtomicInteger();
     private final AtomicInteger checks = new AtomicInteger();
     private final CountDownLatch over = new CountDownLatch(1);
+    /** How to close what started, also when the rest could not. The last one goes first. */
+    private final Deque<Runnable> opened = new ArrayDeque<>(List.<Runnable>of(connections::close, postgres::stop));
+
     private final ProviderSimulator simulator;
     private final RunningCore core;
     private final MarketShows shows;
@@ -61,14 +66,21 @@ final class Market implements AutoCloseable {
 
     Market(long seed) throws Exception {
         this.seed = seed;
-        postgres.start();
-        connections.setJdbcUrl(postgres.getJdbcUrl());
-        connections.setUsername(postgres.getUsername());
-        connections.setPassword(postgres.getPassword());
-        this.simulator = new ProviderSimulator(postgres);
-        this.core = new RunningCore(postgres, simulator, new Random(seed));
-        this.shows = new MarketShows(core, SHOWS);
-        this.door = new Door(core, jdbc);
+        try {
+            postgres.start();
+            connections.setJdbcUrl(postgres.getJdbcUrl());
+            connections.setUsername(postgres.getUsername());
+            connections.setPassword(postgres.getPassword());
+            this.simulator = new ProviderSimulator(postgres);
+            opened.addFirst(simulator::close);
+            this.core = new RunningCore(postgres, simulator, new Random(seed));
+            opened.addFirst(core::close);
+            this.shows = new MarketShows(core, SHOWS);
+            this.door = new Door(core, jdbc);
+        } catch (Exception | Error e) {
+            close();
+            throw e;
+        }
     }
 
     /** Fails if anything is wrong. Returns what happened, to print it. */
@@ -83,6 +95,7 @@ final class Market implements AutoCloseable {
                 var buyers = startBuyers(threads);
                 for (int restart = 1; restart <= RESTARTS; restart++) {
                     awaitVisits(BUYERS * VISITS * restart / (RESTARTS + 1), buyers);
+                    throwIfAnyFailed(buyers);
                     halfway.add(core.restart(this::unfinishedOrders));
                 }
                 for (var buyer : buyers) {
@@ -139,6 +152,15 @@ final class Market implements AutoCloseable {
     private void awaitVisits(int number, List<Future<List<OrderId>>> buyers) {
         await().atMost(LIMIT)
                 .until(() -> visits.get() >= number || buyers.stream().anyMatch(Future::isDone));
+    }
+
+    /** Before a restart, which would hide the cause. */
+    private static void throwIfAnyFailed(List<Future<List<OrderId>>> buyers) throws Exception {
+        for (var buyer : buyers) {
+            if (buyer.state() == Future.State.FAILED) {
+                buyer.get();
+            }
+        }
     }
 
     private Callable<Boolean> repeatUntilOver(Runnable task) {
@@ -245,9 +267,6 @@ final class Market implements AutoCloseable {
     @Override
     public void close() {
         over.countDown();
-        core.close();
-        simulator.close();
-        connections.close();
-        postgres.stop();
+        opened.forEach(Runnable::run);
     }
 }

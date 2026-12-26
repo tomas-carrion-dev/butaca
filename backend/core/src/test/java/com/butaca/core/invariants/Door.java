@@ -42,17 +42,19 @@ final class Door {
         waiting.add(paid);
     }
 
-    /** Everyone who already has tickets enters. The rest keep waiting. */
+    /** Everyone who already has tickets enters. The rest keep waiting, unless their order ended without any. */
     void open() {
         for (int turn = waiting.size(); turn > 0; turn--) {
             var paid = waiting.poll();
             if (paid == null) {
                 return;
             }
-            var tickets = ticketsOf(paid.order());
-            tickets.forEach(ticket -> show(ticket, paid));
-            if (tickets.isEmpty()) {
-                waiting.add(paid);
+            switch (statusOf(paid.order())) {
+                case "COMPLETED" -> ticketsOf(paid.order()).forEach(ticket -> show(ticket, paid));
+                case "CANCELLED", "REFUNDED" -> {
+                    // There will never be a ticket
+                }
+                default -> waiting.add(paid);
             }
         }
     }
@@ -84,11 +86,15 @@ final class Door {
         return entered;
     }
 
+    private String statusOf(OrderId order) {
+        return jdbc.sql("SELECT status FROM booking.order_process WHERE id = ?")
+                .param(order.value())
+                .query(String.class)
+                .single();
+    }
+
     private List<TicketId> ticketsOf(OrderId order) {
-        return jdbc.sql("""
-                        SELECT t.id FROM ticketing.ticket t JOIN booking.order_process o ON o.id = t.order_id
-                        WHERE o.id = ? AND o.status = 'COMPLETED'
-                        """)
+        return jdbc.sql("SELECT id FROM ticketing.ticket WHERE order_id = ?")
                 .param(order.value())
                 .query((row, _) -> new TicketId(row.getObject("id", UUID.class)))
                 .list();

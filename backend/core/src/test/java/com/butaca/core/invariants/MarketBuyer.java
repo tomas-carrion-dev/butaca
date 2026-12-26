@@ -138,7 +138,7 @@ final class MarketBuyer {
             case EXPIRY -> tasks.add(() -> endTimeOf(hold));
             case RELEASE -> tasks.add(() -> release(hold));
         }
-        var started = orderIn(Race.run(tasks), pay.rival());
+        var started = orderIn(Race.run(tasks), pay.rival(), hold);
         started.ifPresent(order -> {
             orders.add(order);
             pay.deadlineInMilliseconds().ifPresent(time -> endDeadline(order, time));
@@ -158,13 +158,13 @@ final class MarketBuyer {
     }
 
     /** One order at most. None only if something else ended the hold, and then never both. */
-    private static Optional<OrderId> orderIn(List<Object> results, Rival rival) {
+    private Optional<OrderId> orderIn(List<Object> results, Rival rival, HoldId hold) {
         var started = results.stream()
                 .filter(Started.class::isInstance)
                 .map(result -> ((Started) result).order().id())
                 .distinct()
                 .toList();
-        boolean released = rival == Rival.RELEASE && results.getLast().equals(true);
+        boolean released = rival == Rival.RELEASE && results.getLast().equals(true) && !releasedByItsOrder(hold);
         boolean right = switch (rival) {
             case NONE -> started.size() == 1;
             case EXPIRY -> started.size() <= 1;
@@ -175,6 +175,14 @@ final class MarketBuyer {
                     "One hold got " + started.size() + " orders against " + rival + ": " + results);
         }
         return started.stream().findFirst();
+    }
+
+    /** A late release gets the same answer when the order already returned the places. */
+    private boolean releasedByItsOrder(HoldId hold) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT FROM booking.order_process
+                                       WHERE hold_id = ? AND status IN ('CANCELLED', 'REFUNDED'))
+                        """).param(hold.value()).query(Boolean.class).single();
     }
 
     /** Often just when the authorization arrives. */
