@@ -27,6 +27,7 @@ Ticketing platform for high-demand shows. Portfolio project. Current state and o
 - Never run load tests on your own initiative. See [`load-testing.md`](docs/planning/load-testing.md).
 - Never publish a number that was not measured.
 - Branch from `develop` as `feature/` or `fix/`. Never push to `main` or `develop`.
+- Only the maintainer decides to publish a version and to merge into `main`. [The steps](infra/README.md#publish-a-version).
 - Conventional Commits in English, small and on one topic. No co-author lines or tool attribution.
 - When a task is finished, mark it in `stage-1.md` and add an entry to `progress.md`, in the same PR.
 - Say what you did not do or could not verify.
@@ -65,6 +66,8 @@ Local hooks, from the root. They need [Gitleaks](https://github.com/gitleaks/git
 | `git config core.hooksPath .githooks` | Checks secrets and the commit message on every commit |
 
 [CI](.github/workflows/ci.yml) runs both `verify` checks for the areas that changed. It also checks the coverage of changed lines, known vulnerabilities, SAST, secrets and commit messages.
+
+[Continuous delivery](.github/workflows/release.yml) runs only for `main`: a PR builds and tests the images of a version, and the merge publishes them.
 
 Local environment, from the root. Requires Docker. Accounts, passwords and design are in [`infra/README.md`](infra/README.md).
 

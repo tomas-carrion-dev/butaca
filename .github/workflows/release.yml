@@ -1,0 +1,195 @@
+# Continuous delivery: ADR 0009. How to publish a version: infra/README.md
+name: Release
+
+on:
+  # Builds and tests the candidate
+  pull_request:
+    branches: [main]
+  # Publishes it. It never builds
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REGISTRY: ghcr.io/tomas-carrion-dev
+
+jobs:
+  build:
+    name: Build the candidate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      images: ${{ steps.push.outputs.images }}
+      tree: ${{ steps.check.outputs.tree }}
+    steps:
+      # The merge commit: what main will have
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the version and the content
+        id: check
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ $BRANCH =~ ^(release|hotfix)/([0-9]+\.[0-9]+\.[0-9]+)$ ]] ||
+            fail "Only release/x.y.z and hotfix/x.y.z go to main, not $BRANCH"
+          version=${BASH_REMATCH[2]}
+          grep -qF "<version>$version</version>" backend/pom.xml || fail "backend/pom.xml is not version $version"
+          [ "$(jq -r .version frontend/package.json)" = "$version" ] ||
+            fail "frontend/package.json is not version $version"
+          published=$(git ls-remote origin "refs/tags/v$version")
+          [ -z "$published" ] || fail "v$version is already published"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          [ "$tree" = "$(git rev-parse 'HEAD^2^{tree}')" ] ||
+            fail "main has changes that $BRANCH does not have. Merge main into it"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+      - run: docker compose -f infra/compose.yaml build
+      - name: Push the candidate
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREE: ${{ steps.check.outputs.tree }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          images=()
+          for image in butaca-core butaca-provider-simulator butaca-nginx; do
+            name=$REGISTRY/$image
+            docker tag "$image:latest" "$name:candidate-$TREE"
+            docker push --quiet "$name:candidate-$TREE"
+            images+=("$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$name:candidate-$TREE" |
+              grep -m 1 "^$name@sha256:")")
+          done
+          echo "images=${images[*]}" | tee -a "$GITHUB_OUTPUT"
+
+  # On another machine, so it can only use what the registry has
+  test:
+    name: Test the candidate
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/workflows/install-osv-scanner.sh
+      - name: Download the images by digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGES: ${{ needs.build.outputs.images }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          for image in $IMAGES; do
+            docker pull --quiet "$image"
+            docker tag "$image" "${image%@*}:candidate"
+          done
+      - name: Scan the images
+        env:
+          IMAGES: ${{ needs.build.outputs.images }}
+        run: |
+          failed=0
+          for image in $IMAGES; do
+            bash infra/scan-image.sh "${image%@*}:candidate" || failed=1
+          done
+          exit "$failed"
+      - run: bash infra/verify.sh
+        env:
+          BUTACA_VERSION: candidate
+
+  # The rules of main require this check. It always runs, because GitHub accepts a skipped one
+  candidate:
+    name: Release candidate
+    if: always() && github.event_name == 'pull_request'
+    needs: [build, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - name: Require every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
+      # The tag has the hash of the content, so main finds the images that were tested with its same content
+      - name: Mark the images as tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGES: ${{ needs.build.outputs.images }}
+          TREE: ${{ needs.build.outputs.tree }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          for image in $IMAGES; do
+            docker buildx imagetools create --prefer-index=false --tag "${image%@*}:tested-$TREE" "$image"
+          done
+
+  publish:
+    name: Publish the version
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # It can run again after a failure halfway: it repeats the same tags
+      - name: Give the version to the tested images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          digest() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'; }
+
+          version=$(jq -r .version frontend/package.json)
+          published=$(git ls-remote origin "refs/tags/v$version" | cut -f 1)
+          [ -z "$published" ] || [ "$published" = "$GITHUB_SHA" ] ||
+            fail "v$version is already published from $published"
+
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          images=()
+          for image in butaca-core butaca-provider-simulator butaca-nginx; do
+            tested=$(digest "$REGISTRY/$image:tested-$tree") || fail "No tested $image has the content of main"
+            images+=("$REGISTRY/$image@$tested")
+          done
+
+          for image in "${images[@]}"; do
+            tag=${image%@*}:$version
+            # Without the option, Docker can wrap the image in an index, which has another digest
+            docker buildx imagetools create --prefer-index=false --tag "$tag" "$image"
+            [ "$(digest "$tag")" = "${image#*@}" ] || fail "$tag is not the image that was tested"
+          done
+
+          if [ -z "$published" ]; then
+            {
+              echo 'The images that passed the tests of the release, without building them again:'
+              echo
+              printf -- '- `%s`\n' "${images[@]}"
+              echo
+              echo "How to run them: [infra/README.md](https://github.com/$GITHUB_REPOSITORY/blob/v$version/infra/README.md#run-a-published-version)"
+            } > "$RUNNER_TEMP/notes.md"
+            gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "v$version" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

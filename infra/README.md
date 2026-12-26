@@ -10,7 +10,7 @@ It needs Docker with Compose. Run every command from the root of the repo.
 | `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
 | `docker compose -f infra/compose.yaml down --volumes` | Also deletes the data and the passwords |
 | `docker compose -f infra/compose.yaml logs core` | Shows the logs of the API |
-| `bash infra/verify.sh` | Checks the environment on a disposable copy, in about two minutes. On Windows, use Git Bash |
+| `bash infra/verify.sh` | Checks the environment on a disposable copy, in about two minutes. On Windows, use Git Bash. With `BUTACA_VERSION=0.1.0` before it, checks that published version |
 
 ## Addresses and accounts
 
@@ -34,6 +34,39 @@ docker compose -f infra/compose.yaml exec postgres sh -c 'cat /run/butaca/core-p
 The website logs in with the client `butaca-web`: public, with PKCE. Keycloak only returns to `/signed-in`, `/silent-login` and, after a logout, `/`. They must be of this website or of `http://localhost:4200`, where `npm start` listens. Its access tokens last 5 minutes and are for the audience `butaca-api`.
 
 To change a port, copy [`.env.example`](../.env.example) to `infra/.env`.
+
+## Run a published version
+
+It downloads the images instead of building them. In Bash, with a version from the [releases](https://github.com/tomas-carrion-dev/butaca/releases) and the repo at its tag:
+
+```shell
+git checkout v0.1.0
+export BUTACA_VERSION=0.1.0
+docker compose -f infra/compose.yaml -f infra/compose.published.yaml up -d --wait
+```
+
+Use both files with `down` too. It has the same name, port and volumes as the environment built from the sources, so it replaces it and uses its data. The images are only for `amd64`.
+
+They are ready to deploy, but this environment is not: see [development mode](#how-it-is-built).
+
+## Publish a version
+
+Only when the maintainer asks for it. [`release.yml`](../.github/workflows/release.yml) follows [ADR 0009](../docs/adr/0009-git-flow-and-build-once.md): the images are built once, in the PR to `main`, and the merge gives the version to the ones that passed.
+
+1. Create `release/0.1.0` from `develop`, and change the version in the whole repo in one commit:
+
+   ```shell
+   version=0.1.0
+   git grep -lF "$version-SNAPSHOT" | xargs sed -i "s/$version-SNAPSHOT/$version/g"
+   ```
+
+2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them on another machine by digest, scans them and runs `verify.sh`. A fix goes to the same branch and makes another candidate.
+3. The maintainer decides the merge, with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
+4. Bring `main` back to `develop` with a PR. In it, revert the commit of the version, and then change the version to `0.2.0-SNAPSHOT` in the same way.
+
+An urgent fix does the same from `main`, as `hotfix/0.1.1`.
+
+In the registry, `candidate-` images were only built and `tested-` ones passed. Both end with the hash of the content of the repo, which is how `main` finds the images of its own content. If the last step fails halfway, run it again: it repeats the same tags.
 
 ## PostgreSQL from outside Docker
 
