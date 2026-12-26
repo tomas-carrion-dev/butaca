@@ -63,7 +63,7 @@ Only when the maintainer asks for it. [`release.yml`](../.github/workflows/relea
 
 2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them on another machine by digest, scans them and runs `verify.sh`. A fix goes to the same branch and makes another candidate.
 3. The maintainer decides the merge, with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
-4. Bring `main` back to `develop` with a PR, and change the version to `0.2.0-SNAPSHOT` in it, in the same way.
+4. Bring `main` back to `develop` with a PR from `backport/0.1.0`, and change the version to `0.2.0-SNAPSHOT` in it, in the same way. With that name, CI skips what is the same as in `main`, because it was already tested.
 
 An urgent fix does the same from `main`, as `hotfix/0.1.1`.
 

@@ -32,6 +32,16 @@ The current state of the project and how it got here. Read it first when resumin
 
 Newest first.
 
+### 2026-12-26. CI skips what a backport did not change
+
+[PR #39](https://github.com/tomas-carrion-dev/butaca/pull/39)
+
+- **Done:** in a PR from `backport/`, CI compares with `main` instead of `develop`, without counting the next version, which must be right in every file. Only the areas that are different run. Secrets, commit messages and the analysis of the workflows always run, and so does all of CI after the merge.
+- **Evidence:** the script ran on shallow copies of the real history. [The backport of `v0.1.0`](https://github.com/tomas-carrion-dev/butaca/pull/38), which had run everything, skips the four long jobs. In 19 more cases, such as a change in the code, in a dependency or in a workflow, a file that kept the old version, or new code in `develop`, the right areas run.
+- **Learned:** the first way put the old version back and compared. A module that kept it by mistake was the same as `main`, so CI skipped a build that did not work. The automatic review found it. Now each file must be the one of `main` with the next version.
+- **Decided by the maintainer:** this change, and that `v0.1.1` closes stage 1. The numbers of the other stages do not move.
+- **Not verified:** a backport that skips the jobs on GitHub. It needs this change in `main`, so it is first seen after `v0.1.1`.
+
 ### 2026-12-26. Version 0.1.0
 
 [Release](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0), [PR #37](https://github.com/tomas-carrion-dev/butaca/pull/37)

@@ -363,7 +363,7 @@ flowchart LR
 ### S1-25. Stage close
 - **Depends on:** all
 - **Files:** `README.md`, `docs/`
-- **Do:** first baseline at load steps 1 and 2 with the maintainer present; update the README, concept matrix, risks and ADR; the version that closes the stage, because `v0.1.0` came out before; summary and interview questions in chat.
+- **Do:** first baseline at load steps 1 and 2 with the maintainer present; update the README, concept matrix, risks and ADR; publish `v0.1.1`, which closes the stage; summary and interview questions in chat.
 - **Accept when:**
   - Every stage 1 exit criterion has a link to its evidence.
   - Someone who does not know the project starts it by following only the README.
