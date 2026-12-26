@@ -196,11 +196,13 @@ class PaymentsScenario {
                         """).params(time.toMillis(), order.value()).update();
     }
 
+    /** Only the unresolved attempt: several at once would lock the attempts of a payment in a different order. */
     void makeDue(OrderId order) {
         jdbc.sql("""
                         UPDATE payments.attempt
                         SET next_check_at = now()
                         WHERE payment_id = (SELECT id FROM payments.payment WHERE order_id = ?)
+                          AND status IN ('REQUESTED', 'UNKNOWN')
                         """).param(order.value()).update();
     }
 
