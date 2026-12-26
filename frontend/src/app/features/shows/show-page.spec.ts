@@ -119,7 +119,7 @@ describe('ShowPage', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Los Faroles | Butaca');
   });
 
-  it('leads to the tickets only where there is something to buy without choosing a seat', async () => {
+  it('leads to the seats and to the tickets only where there is something to buy', async () => {
     const terrace = { ...floor, sectionId: 'terrace', name: 'Terrace' };
     await open();
     await answer(SHOW, aShow({ sections: [circle, floor, terrace] }));
@@ -127,9 +127,13 @@ describe('ShowPage', () => {
 
     await answerLeft({ circle: 47, floor: 212, terrace: 0 });
 
-    const link = screen.getByRole('link', { name: 'Get tickets for Floor' });
-    expect(link.getAttribute('href')).toBe('/shows/show-1/sections/floor');
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    const links = screen
+      .getAllByRole('link')
+      .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
+    expect(links).toEqual([
+      ['Choose seats in Circle', '/shows/show-1/sections/circle'],
+      ['Get tickets for Floor', '/shows/show-1/sections/floor'],
+    ]);
   });
 
   it('counts one row and one ticket in singular', async () => {

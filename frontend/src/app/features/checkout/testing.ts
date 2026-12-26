@@ -5,7 +5,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { Component, Type } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { vi } from 'vitest';
@@ -37,6 +37,10 @@ export function aShow(changes: Partial<ShowDetails> = {}): ShowDetails {
     ...changes,
   };
 }
+
+/** `seats('E', 12, 13)`. The id of each one is like "E12". */
+export const seats = (row: string, ...numbers: number[]) =>
+  numbers.map((number) => ({ seatId: `${row}${number}`, row, number }));
 
 /** The clock of the server says that 7 minutes and 42 seconds are left. */
 export function aHold(changes: Partial<HoldDetails> = {}): HoldDetails {
@@ -75,9 +79,14 @@ class OtherPage {}
 
 export const logIn = vi.fn();
 
-export async function openStep(step: Type<unknown>, inputs: Record<string, string>): Promise<void> {
+export async function openStep(
+  step: Type<unknown>,
+  inputs: Record<string, string>,
+  { deferred = DeferBlockBehavior.Playthrough } = {},
+): Promise<void> {
   const { fixture } = await render(step, {
     inputs,
+    deferBlockBehavior: deferred,
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
@@ -90,8 +99,16 @@ export async function openStep(step: Type<unknown>, inputs: Record<string, strin
     Object.entries(other).forEach(([name, id]) => fixture.componentRef.setInput(name, id));
     await settle();
   };
+  failDeferred = async () => {
+    const [block] = await fixture.getDeferBlocks();
+    await block.render(DeferBlockState.Error);
+    await settle();
+  };
   await settle();
 }
+
+/** The code of the `@defer` block does not arrive. Only with `DeferBlockBehavior.Manual`. */
+export let failDeferred: () => Promise<void>;
 
 /** Closes the page of the last `openStep`. */
 export let leave: () => void;

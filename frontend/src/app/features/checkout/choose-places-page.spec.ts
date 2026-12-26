@@ -113,7 +113,7 @@ describe('ChoosePlacesPage', () => {
       await answerAllowance(1);
 
       await write('3');
-      expect(text()).toContain('You already have 3 of the 4 tickets');
+      expect(text()).toContain('You have bought or are holding 3 of the 4 tickets');
       expect(text()).toContain('Choose 1.');
       await press(/Hold 3 places/);
 
@@ -141,7 +141,9 @@ describe('ChoosePlacesPage', () => {
         remaining: 2,
       });
 
-      expect(text()).toContain('You already have 2 of the 4 tickets that each buyer can have.');
+      expect(text()).toContain(
+        'You have bought or are holding 2 of the 4 tickets that each buyer can have.',
+      );
       expect(text()).toContain('Choose 2 or fewer.');
       expect(quantity().getAttribute('aria-invalid')).toBe('true');
       http().match(`${SHOW}/allowance`);
@@ -151,7 +153,8 @@ describe('ChoosePlacesPage', () => {
       await openFloor();
       await answerAllowance(0);
 
-      expect(text()).toContain('You already have the most tickets');
+      expect(text()).toContain('You have reached the limit of 4 tickets for this show');
+      expect(text()).toContain('what you are holding and have not paid yet');
       expect(screen.queryByRole('spinbutton')).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
     });
@@ -166,7 +169,8 @@ describe('ChoosePlacesPage', () => {
         remaining: 0,
       });
 
-      expect(text()).toContain('You already have the most tickets');
+      expect(text()).toContain('You have reached the limit of 4 tickets for this show');
+      expect(text()).toContain('what you are holding and have not paid yet');
       http().match(`${SHOW}/allowance`);
     });
   });
@@ -297,16 +301,14 @@ describe('ChoosePlacesPage', () => {
     expect(text()).toContain('212 of 900 left');
   });
 
-  it.each([
-    ['circle', 'Circle has numbered seats', 'Back to the show'],
-    ['other', 'We could not find this section', 'See the sections of Los Faroles'],
-  ])('has no form for the section "%s"', async (sectionId, title, link) => {
-    await openStep(ChoosePlacesPage, { showId: 'show-1', sectionId });
+  it('has no form for a section that does not exist', async () => {
+    await openStep(ChoosePlacesPage, { showId: 'show-1', sectionId: 'other' });
     await answer(SHOW, aShow());
     await answerLeft(212);
 
-    expect(heading()).toBe(title);
-    expect(screen.getByRole('link', { name: link }).getAttribute('href')).toBe('/shows/show-1');
+    expect(heading()).toBe('We could not find this section');
+    const link = screen.getByRole('link', { name: 'See the sections of Los Faroles' });
+    expect(link.getAttribute('href')).toBe('/shows/show-1');
     expect(screen.queryByRole('spinbutton')).toBeNull();
   });
 

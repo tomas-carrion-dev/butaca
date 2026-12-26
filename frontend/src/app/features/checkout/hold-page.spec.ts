@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { fireEvent, screen } from '@testing-library/angular';
 import type { HoldDetails, OrderDetails } from '../../core/api/butaca-v1';
 import { HoldPage } from './hold-page';
@@ -21,6 +22,7 @@ import {
   press,
   refuse,
   requestTo,
+  seats,
   settle,
   SHOW,
   text,
@@ -399,6 +401,32 @@ describe('HoldPage', () => {
       expect(request.cancelled).toBe(true);
     });
 
+    it('writes nothing in the console when the purchase takes the place of the form', async () => {
+      const written = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')];
+      await openAndPay();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(() => {
+        leave();
+        return Promise.resolve(true);
+      });
+
+      payment().flush(anOrder());
+      await settle();
+
+      written.forEach((write) => expect(write).not.toHaveBeenCalled());
+      vi.restoreAllMocks();
+    });
+
+    it('lets the buyer pay again when the purchase does not open', async () => {
+      await openAndPay();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(false);
+
+      payment().flush(anOrder());
+      await settle();
+
+      expect(button('Pay €76.00').hasAttribute('aria-disabled')).toBe(false);
+      vi.restoreAllMocks();
+    });
+
     it('explains that the time ran out', async () => {
       await openAndPay();
       await refuse(payment(), 409, { type: '/problems/hold-expired' });
@@ -529,6 +557,103 @@ describe('HoldPage', () => {
       await refuse(requestTo('DELETE', HOLD), 401);
 
       expect(screen.getByRole('alert').textContent).toContain('Your session ended');
+    });
+  });
+
+  describe('numbered seats', () => {
+    const inSeat = (place: string) =>
+      screen.getByLabelText<HTMLInputElement>(`Name of the person in ${place}`);
+    const writeIn = async (place: string, value: string) => {
+      fireEvent.input(inSeat(place), { target: { value } });
+      fireEvent.blur(inSeat(place));
+      await settle();
+    };
+    const openSeats = (...held: HoldDetails['seats']) =>
+      openHold({
+        sectionId: 'circle',
+        quantity: held.length,
+        seats: held,
+        unitPrice: { currency: 'EUR', minorUnits: 6400 },
+      });
+
+    it('shows the row, the seat and the section of each one', async () => {
+      await openSeats(...seats('E', 12, 13));
+
+      expect(heading()).toBe('These two seats are yours until 20:52');
+      expect(text()).toContain('2 seats at €64.00');
+      const terms = screen
+        .getAllByRole('term')
+        .map((term) => `${term.textContent} ${term.nextElementSibling?.textContent}`);
+      expect(terms).toEqual([
+        ...['Row E', 'Seat 12', 'Section Circle'],
+        ...['Row E', 'Seat 13', 'Section Circle'],
+      ]);
+    });
+
+    it('sends each name in the place of its seat', async () => {
+      const held = [...seats('F', 12), ...seats('E', 13, 12)];
+      await openSeats(...held);
+
+      await writeIn('row E, seat 12', 'Lucía Ferrer');
+      await writeIn('row F, seat 12', 'Bruno Ferrer');
+      await writeIn('row E, seat 13', 'Ada Ferrer');
+      await press(/^Pay/);
+
+      const request = payment();
+      expect(request.request.body).toMatchObject({
+        attendees: [{ name: 'Bruno Ferrer' }, { name: 'Ada Ferrer' }, { name: 'Lucía Ferrer' }],
+      });
+      request.flush(anOrder());
+    });
+
+    it('says the row and the seat in every mistake', async () => {
+      await openSeats(...seats('E', 12), ...seats('F', 12));
+      await writeIn('row E, seat 12', 'Lucía Ferrer');
+      await writeIn('row F, seat 12', 'lucía ferrer');
+      expect(text()).toContain('Lucía Ferrer already has row E, seat 12. Enter someone else.');
+
+      await writeIn('row F, seat 12', '');
+
+      expect(text()).toContain('Enter the name of the person in row F, seat 12.');
+    });
+
+    it('keeps the names when the hold is checked', async () => {
+      await openSeats(...seats('E', 12));
+      await writeIn('row E, seat 12', 'Lucía Ferrer');
+
+      await returnToTab();
+      await answer(HOLD, aHold({ sectionId: 'circle', quantity: 1, seats: seats('E', 12) }));
+
+      expect(inSeat('row E, seat 12').value).toBe('Lucía Ferrer');
+    });
+
+    it.each([
+      [[...seats('E', 12)], 'this seat', 'Give up row E, seat 12?', 'Keep my seat'],
+      [
+        [...seats('E', 12, 13)],
+        'these two seats',
+        'Give up row E, seats 12 and 13?',
+        'Keep my seats',
+      ],
+      [
+        [...seats('E', 1, 2, 3), ...seats('F', 9)],
+        'these four seats',
+        'Give up row E, seats 1, 2 and 3, and row F, seat 9?',
+        'Keep my seats',
+      ],
+      [
+        [...seats('E', 1, 2, 3, 4, 5, 6)],
+        'these 6 seats',
+        'Give up these 6 seats?',
+        'Keep my seats',
+      ],
+    ])('names them before giving them up (%#)', async (held, these, question, keep) => {
+      await openSeats(...held);
+
+      await press(`Give up ${these}`);
+
+      expect(screen.getByRole('dialog', { name: question })).toBeTruthy();
+      expect(button(keep)).toBeTruthy();
     });
   });
 

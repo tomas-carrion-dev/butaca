@@ -1,0 +1,4 @@
+/* The zone, such as "GMT-3", would break at its hyphen */
+span {
+  white-space: nowrap;
+}

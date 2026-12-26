@@ -1,0 +1,110 @@
+@if (limit().remaining === 0 && !locked()) {
+  <p butacaStepFocus>{{ allUsed() }}</p>
+} @else {
+  <div class="choose">
+    <p>
+      <strong>{{ section().price | butacaPrice }}</strong> per seat
+    </p>
+    <p>{{ hint() }}</p>
+    <fieldset>
+      <legend class="only-heard">Choose from</legend>
+      <label>
+        <input type="radio" name="view" [checked]="view() === 'map'" (change)="view.set('map')" />
+        Map
+      </label>
+      <label>
+        <input type="radio" name="view" [checked]="view() === 'list'" (change)="view.set('list')" />
+        List
+      </label>
+    </fieldset>
+    @if (view() === 'list') {
+      <butaca-seat-list
+        [rows]="section().rows"
+        [chosen]="selection().chosen"
+        [taken]="taken()"
+        [locked]="locked()"
+        (toggled)="toggle($event)"
+      />
+    } @else {
+      @defer (on immediate) {
+        <butaca-seat-legend />
+        <butaca-seat-map
+          [name]="section().name"
+          [rows]="section().rows"
+          [chosen]="selection().chosen"
+          [taken]="taken()"
+          [locked]="locked()"
+          (toggled)="toggle($event)"
+        />
+      } @placeholder {
+        <butaca-seat-legend />
+        <p class="only-heard" role="status">Loading the map</p>
+        <div class="blank-map" aria-hidden="true">
+          @for (row of section().rows; track row.label) {
+            <div class="blank-row"></div>
+          }
+        </div>
+      } @error {
+        <butaca-message kind="error">
+          The map did not load. You can choose the same seats from the list.
+        </butaca-message>
+        <button type="button" butacaButton variant="quiet" (click)="view.set('list')">
+          Choose from the list
+        </button>
+      }
+    }
+  </div>
+
+  <section #summary class="summary" aria-label="Chosen seats">
+    @if (lostNews(); as news) {
+      <butaca-message kind="error">{{ news }}</butaca-message>
+    }
+    <!-- A new one each time, so it is announced again -->
+    @for (notice of notices(); track notice) {
+      <butaca-message kind="error">{{ notice.text }}</butaca-message>
+    }
+    <butaca-hold-answer [answer]="answer()" />
+    <div aria-live="polite">
+      @if (uncertain() && answer()?.kind === 'unknown') {
+        <butaca-message kind="info">
+          No answer arrived, so we do not know if the seats are held. Try again: they are never held
+          twice.
+        </butaca-message>
+      }
+    </div>
+    <p #count class="count" tabindex="-1" aria-live="polite">
+      @if (seats().length > 0) {
+        {{ quantity() }} <span class="amount">{{ total() | butacaPrice }}</span>
+      } @else {
+        No seats chosen
+      }
+    </p>
+    @if (seats().length > 0) {
+      <ul class="chosen">
+        @for (seat of seats(); track seat.seatId) {
+          <li>
+            <button
+              #remove
+              type="button"
+              [attr.aria-label]="'Remove row ' + seat.row + ', seat ' + seat.number"
+              [attr.aria-disabled]="locked() || null"
+              (click)="takeOut(seat.seatId, $index)"
+            >
+              Row {{ seat.row }}, seat {{ seat.number }}
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" /></svg>
+            </button>
+          </li>
+        }
+      </ul>
+      <button type="button" butacaButton [sending]="sending()" (click)="hold()">
+        @if (sending()) {
+          Holding {{ quantity() }}
+        } @else if (uncertain()) {
+          Try again
+        } @else {
+          Hold {{ quantity() }} for {{ total() | butacaPrice }}
+        }
+      </button>
+    }
+  </section>
+}

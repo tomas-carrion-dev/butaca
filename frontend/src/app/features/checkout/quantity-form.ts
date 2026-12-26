@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { form, FormField, FormRoot, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
@@ -7,30 +6,17 @@ import { Button } from '../../shared/button/button';
 import { Field, Input } from '../../shared/field/field';
 import { Message } from '../../shared/message/message';
 import { PricePipe } from '../../shared/price/price-pipe';
-import { ZonePipe } from '../../shared/zone/zone-pipe';
 import type { Answer } from './answers';
+import { HoldAnswer } from './hold-answer';
 import { countPlaces } from './places';
 import { Purchases } from './purchases';
-import { limitError, NONE_LEFT, quantityRules } from './quantity-rules';
-import { SignedOut } from '../../core/auth/signed-out';
+import { limitError, limitReached, NONE_LEFT, quantityRules } from './quantity-rules';
 import { StepFocus } from '../../shared/step-focus/step-focus';
 
 /** How many places of a section without numbers, and the button that holds them. */
 @Component({
   selector: 'butaca-quantity-form',
-  imports: [
-    Button,
-    DatePipe,
-    Field,
-    FormField,
-    FormRoot,
-    Input,
-    Message,
-    PricePipe,
-    SignedOut,
-    StepFocus,
-    ZonePipe,
-  ],
+  imports: [Button, Field, FormField, FormRoot, HoldAnswer, Input, Message, PricePipe, StepFocus],
   providers: [Purchases],
   styleUrl: './quantity-form.css',
   template: `
@@ -38,10 +24,7 @@ import { StepFocus } from '../../shared/step-focus/step-focus';
       <strong>{{ section().price | butacaPrice }}</strong> per place
     </p>
     @if (noneLeft()) {
-      <p butacaStepFocus>
-        You already have the most tickets that each buyer can get for this show:
-        {{ show().salesPolicy.maxTicketsPerBuyer }}.
-      </p>
+      <p butacaStepFocus>{{ allUsed() }}</p>
     } @else {
       <form [formRoot]="places" (submit)="hold($event)">
         <butaca-field controlId="quantity" label="How many places" [hint]="hint()">
@@ -90,37 +73,7 @@ import { StepFocus } from '../../shared/step-focus/step-focus';
             </butaca-message>
           }
         </div>
-        @switch (answer()?.kind) {
-          @case ('signed-out') {
-            <butaca-message kind="error">Your session ended. <butaca-signed-out /></butaca-message>
-          }
-          @case ('not-found') {
-            <butaca-message kind="error">This section is no longer on sale.</butaca-message>
-          }
-        }
-        @if (problem(); as problem) {
-          <butaca-message kind="error">
-            @switch (problem.type) {
-              @case ('/problems/not-enough-stock') {
-                There are not enough places left. Choose fewer.
-              }
-              @case ('/problems/show-not-on-sale') {
-                Sales are not open yet. Come back on
-                {{ problem.salesOpenAt | date: 'EEEE d MMMM, HH:mm' }}
-                {{ problem.salesOpenAt | butacaZone }}.
-              }
-              @case ('/problems/sales-closed') {
-                Sales are closed because the show has started.
-              }
-              @case ('/problems/request-in-progress') {
-                We are still working on your previous request. Wait a few seconds and try again.
-              }
-              @default {
-                The places could not be held. Reload the page and choose again.
-              }
-            }
-          </butaca-message>
-        }
+        <butaca-hold-answer [answer]="answer()" />
       </form>
     }
   `,
@@ -159,19 +112,14 @@ export class QuantityForm {
     computation: () => undefined,
   });
 
-  protected readonly problem = computed(() => {
-    const answer = this.answer();
-    // The limit belongs to its field
-    return answer?.kind === 'rejected' &&
-      answer.problem.type !== '/problems/purchase-limit-exceeded'
-      ? answer.problem
-      : undefined;
-  });
   protected readonly noneLeft = computed(() =>
     this.places
       .quantity()
       .errors()
       .some(({ kind }) => kind === NONE_LEFT),
+  );
+  protected readonly allUsed = computed(() =>
+    limitReached(this.show().salesPolicy.maxTicketsPerBuyer),
   );
   protected readonly hint = computed(
     () => `Up to ${this.show().salesPolicy.maxTicketsPerBuyer} per buyer, counting all sections.`,

@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-21, S1-22, S1-23, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) and S1-23 (invariants suite) are done. S1-18 (checkout) and S1-19 (orders and tickets) are done, so the seat map (S1-20) can start. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) and S1-23 (invariants suite) are done. S1-18 (checkout), S1-19 (orders and tickets), S1-20 (seat map) and S1-21 (check-in) are done, so the end to end tests (S1-24) can start. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -43,7 +43,22 @@ Newest first.
   - `makeDue`, in the tests of Payments, locked every attempt of a payment in any order, and CI failed once with a deadlock. It now touches only the unresolved attempt.
 - **Known limits:** a refund or a void that the provider rejects waits for a person for ever. Those purchases go to a show of their own, where only the rules that always hold are checked, and the charges in the ledger.
 - **Pending:** the guided code review by the maintainer.
-- **Next:** S1-24, end to end, after S1-20.
+- **Next:** the end to end tests (S1-24).
+
+### 2026-12-26. S1-20, seat map
+
+[PR #31](https://github.com/tomas-carrion-dev/butaca/pull/31)
+
+- **Done:** a buyer chooses numbered seats on a map or in a list, with one selection for both. The seats, the total and the button to hold them stay in view. Losing a seat takes out only that one and explains it. While we do not know if the seats are held, the page only offers to try the same again, and does not ask which seats are free: its own would look taken. Then each name is written next to its seat. The limit message now says that tickets held and not paid count too, in both kinds of section.
+- **Evidence:** lint, 341 tests and the build pass. The initial bundle has 399.73 kB, so its warning went from 400 to 410 kB. In Chrome against the real containers, four purchases only with the keyboard, on the map and in the list, at 360 and 1280 px: in `GET /tickets`, each name was in its seat, with seats of two rows chosen out of order. With two buyers, the one who lost a seat held the other one. After a lost answer, the database had one hold. axe found nothing in any state, and nothing scrolls sideways, also with the text at 200% at 360 px. In disposable copies, six protections were removed one at a time and a test failed each time.
+- **Measured:** in headless Chrome at 360 px with the CPU slowed 4 times, on a Ryzen 7 8845HS with 28 GB. With 1,000 seats, the slowest key or click took 88 ms, and the target is 200. With 5,000, the medians were between 24 and 144 ms, and the slowest was 408 ms.
+- **Learned:**
+  - `minmax(100%, max-content)` never grows, so the map could not scroll sideways and most seats could not be reached. The tests and axe passed. Only moving through the map in a real browser showed it.
+  - An availability asked before the hold can arrive after it, with the buyer's own seats as taken. Not asking again is not enough: the page also keeps the last one while it waits.
+  - Chrome does not scroll to a focused seat that is already partly in view, so some stayed cut at the edge of the map. The map now asks for it, and at 360, 390 and 1280 px each seat of a row and its focus were whole, in both directions.
+- **Known limits:** the API does not say where the stage is, so the map does not either. A seat that was lost can be free again later.
+- **Not verified:** a real screen reader, a real phone, Firefox and Safari.
+- **Next:** the end to end tests (S1-24).
 
 ### 2026-12-26. S1-19, orders and tickets
 
