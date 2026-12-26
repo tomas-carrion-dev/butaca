@@ -10,6 +10,10 @@ import static org.awaitility.Awaitility.await;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.application.PlaceHold;
 import com.butaca.core.booking.application.StartOrder;
+import com.butaca.core.invariants.CheckedShow;
+import com.butaca.core.invariants.Invariants;
+import com.butaca.core.invariants.Invariants.Module;
+import com.butaca.core.invariants.LedgerCheck;
 import com.butaca.core.payments.ProviderSimulator;
 import com.butaca.core.payments.application.ReconcileAttempts;
 import com.butaca.core.ticketing.TicketingScenario;
@@ -20,9 +24,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Buys in an instance of the application, with the real modules and simulator, and checks how it ended. */
-final class WholePurchase {
+public final class WholePurchase {
 
-    static final List<Class<?>> TEST_BEANS =
+    public static final List<Class<?>> TEST_BEANS =
             List.of(MessageFaults.class, BookingScenario.class, OrderScenario.class, TicketingScenario.class);
 
     private static final Duration LIMIT = Duration.ofSeconds(30);
@@ -34,6 +38,8 @@ final class WholePurchase {
     private final OrderScenario orders;
     private final TicketingScenario ticketing;
     private final JdbcClient jdbc;
+    private final Invariants invariants;
+    private final LedgerCheck ledger;
 
     WholePurchase(ApplicationContext application, ProviderSimulator simulator) {
         this.application = application;
@@ -42,6 +48,8 @@ final class WholePurchase {
         this.orders = application.getBean(OrderScenario.class);
         this.ticketing = application.getBean(TicketingScenario.class);
         this.jdbc = application.getBean(JdbcClient.class);
+        this.invariants = Invariants.of(jdbc, Module.values());
+        this.ledger = new LedgerCheck(jdbc, simulator);
     }
 
     record Purchase(OrderId order, ShowInventory show, StartOrder.Request payment) {}
@@ -129,7 +137,7 @@ final class WholePurchase {
         assertThat(orders.statusOf(purchase.payment().hold())).isEqualTo("LOCKED");
         assertThat(booking.tickets(purchase.payment().buyer(), purchase.show().id()))
                 .isEqualTo(PLACES);
-        orders.assertEverythingAddsUp(purchase.show());
+        invariants.assertHold(CheckedShow.of(purchase.show()));
     }
 
     /** Waits until the order ends and all its messages are handled, and compares every module and the ledger. */
@@ -162,7 +170,8 @@ final class WholePurchase {
                 .filter(message -> !message.endsWith("ignored"))
                 .toList();
         assertThat(applied).doesNotHaveDuplicates().hasSize(orders.versionOf(order));
-        orders.assertEverythingAddsUp(purchase.show());
+        invariants.assertHoldOnceSettled(CheckedShow.of(purchase.show()));
+        ledger.assertOrdersMatch(purchase.show().id());
     }
 
     private static List<List<String>> ledgersOf(String status) {

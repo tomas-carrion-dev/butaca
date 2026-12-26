@@ -20,9 +20,11 @@ import com.butaca.core.booking.application.StartOrder;
 import com.butaca.core.booking.application.StartOrderResult.Started;
 import com.butaca.core.booking.domain.HoldId;
 import com.butaca.core.booking.domain.OrderMessage;
+import com.butaca.core.invariants.CheckedShow;
+import com.butaca.core.invariants.Invariants;
+import com.butaca.core.invariants.Invariants.Module;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.SectionId;
-import com.butaca.shared.ShowId;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -161,53 +163,22 @@ public class OrderScenario {
                 .single();
     }
 
-    /** Recalculates the inventory and the allowances of a show from its holds. */
+    /** Recalculates the invariants of a show from its data, without Payments, whose answers the tests give. */
     public void assertEverythingAddsUp(ShowInventory show) {
-        assertThat(wrongCounters(show.id())).as("Sections with wrong counters").isEmpty();
-        assertThat(wrongSeats(show.id())).as("Seats with a wrong hold").isEmpty();
-        assertThat(wrongAllowances(show.id()))
-                .as("Buyers with a wrong allowance")
-                .isEmpty();
+        assertEverythingAddsUp(CheckedShow.of(show));
     }
 
-    /** Only general admission has counters. */
-    private List<String> wrongCounters(ShowId show) {
-        return jdbc.sql("""
-                        SELECT concat(s.name, ': held ', s.held, ', sold ', s.sold, ', but the holds say ',
-                                      h.held, ' and ', h.sold)
-                        FROM booking.section s
-                        CROSS JOIN LATERAL (
-                          SELECT coalesce(sum(quantity) FILTER (WHERE status IN ('ACTIVE', 'LOCKED')), 0) AS held,
-                                 coalesce(sum(quantity) FILTER (WHERE status = 'SOLD'), 0) AS sold
-                          FROM booking.seat_hold WHERE section_id = s.id AND NOT s.numbered
-                        ) h
-                        WHERE s.show_id = ? AND (s.held <> h.held OR s.sold <> h.sold)
-                        """).param(show.value()).query(String.class).list();
+    /** For a show whose limit went up. */
+    public void assertEverythingAddsUp(CheckedShow show) {
+        invariants().assertHold(show);
     }
 
-    private List<String> wrongSeats(ShowId show) {
-        return jdbc.sql("""
-                        SELECT concat(s.id, ' has ', s.hold_id, ' and should have ', h.id)
-                        FROM booking.seat s
-                        JOIN booking.section c ON c.id = s.section_id
-                        LEFT JOIN (booking.held_seat a JOIN booking.seat_hold h
-                                   ON h.id = a.hold_id AND h.status IN ('ACTIVE', 'LOCKED', 'SOLD'))
-                          ON a.seat_id = s.id
-                        WHERE c.show_id = ? AND s.hold_id IS DISTINCT FROM h.id
-                        """).param(show.value()).query(String.class).list();
+    /** The same, and also that nothing is left halfway. */
+    public void assertEverythingIsOver(ShowInventory show) {
+        invariants().assertHoldOnceSettled(CheckedShow.of(show));
     }
 
-    private List<String> wrongAllowances(ShowId show) {
-        return jdbc.sql("""
-                        SELECT concat(a.buyer_id, ' has ', a.tickets, ' and should have ', h.tickets)
-                        FROM booking.buyer_allowance a
-                        CROSS JOIN LATERAL (
-                          SELECT coalesce(sum(quantity), 0) AS tickets
-                          FROM booking.seat_hold h JOIN booking.section s ON s.id = h.section_id
-                          WHERE s.show_id = a.show_id AND h.buyer_id = a.buyer_id
-                            AND h.status IN ('ACTIVE', 'LOCKED', 'SOLD')
-                        ) h
-                        WHERE a.show_id = ? AND a.tickets <> h.tickets
-                        """).param(show.value()).query(String.class).list();
+    private Invariants invariants() {
+        return Invariants.of(jdbc, Module.BOOKING, Module.TICKETING);
     }
 }

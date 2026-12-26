@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.butaca.core.payments.application.PaymentsProperties;
 import com.butaca.core.payments.domain.Operation;
 import com.butaca.core.payments.domain.PaymentResult;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -56,5 +57,6 @@ class ProviderDownTest {
         assertThat(simulator.ledger(captured)).containsExactly("HOLD", "CHARGE");
         assertThat(simulator.ledger(unresolved)).containsExactly("HOLD");
         assertThat(simulator.ledger(unavailable)).isEmpty();
+        List.of(captured, unresolved, unavailable).forEach(scenario::assertChargedOnce);
     }
 }

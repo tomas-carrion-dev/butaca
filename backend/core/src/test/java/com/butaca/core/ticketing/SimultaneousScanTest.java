@@ -57,6 +57,7 @@ class SimultaneousScanTest {
         assertThat(checkInTicket.checkIn(code, order.show().id(), winner.device()))
                 .isEqualTo(new AlreadyUsed(entry, true));
         assertThat(savedCheckIns(order.id().value())).containsExactly(new SavedCheckIn("USED", winner.device()));
+        scenario.assertTicketsAddUp(order.show().id());
     }
 
     private Callable<Scan> scan(String code, ShowId show, UUID device) {

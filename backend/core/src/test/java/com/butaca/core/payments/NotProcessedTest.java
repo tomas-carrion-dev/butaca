@@ -72,6 +72,7 @@ class NotProcessedTest {
                 .extracting(ProviderProbe.Call::sent)
                 .containsOnlyNulls();
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
     }
 
     /** The API accepts any text of up to 200 characters, and the provider does not. */
@@ -84,6 +85,7 @@ class NotProcessedTest {
 
         scenario.awaitResults(order, PaymentResult.DECLINED);
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
     }
 
     @Test

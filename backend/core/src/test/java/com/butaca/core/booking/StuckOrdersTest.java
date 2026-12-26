@@ -110,6 +110,7 @@ class StuckOrdersTest {
 
         assertThat(stuck)
                 .allSatisfy(order -> assertThat(reportsOf(order, output)).hasSize(1));
+        orders.assertEverythingAddsUp(show);
     }
 
     @Test

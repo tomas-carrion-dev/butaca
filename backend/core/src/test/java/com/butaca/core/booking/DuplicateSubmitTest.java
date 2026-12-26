@@ -68,6 +68,7 @@ class DuplicateSubmitTest {
                 .hasAtLeastOneElementOfType(HoldNotActive.class);
         assertThat(startedIn(results)).hasSize(1);
         assertThat(orders.ordersOf(request.hold())).isOne();
+        orders.assertEverythingAddsUp(show);
     }
 
     /** The two requests do not wait for the same hold, so only the key tells them apart. */

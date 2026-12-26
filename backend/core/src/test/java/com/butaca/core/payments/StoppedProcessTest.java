@@ -53,6 +53,7 @@ class StoppedProcessTest {
                         .extracting(ReceivedResults.Received::result)
                         .containsExactly(expected[expected.length - 1]);
                 assertThat(simulator.ledger(order)).isEqualTo(AmbiguousTimeoutTest.movementsAfter(operation));
+                scenario.assertChargedOnce(order);
             });
         }
     }
@@ -76,6 +77,7 @@ class StoppedProcessTest {
 
         scenario.awaitResults(order, AmbiguousTimeoutTest.resultsAfter(Operation.CAPTURE));
         assertThat(simulator.ledger(order)).containsExactly("HOLD", "CHARGE");
+        scenario.assertChargedOnce(order);
     }
 
     private OrderId stopAfter(Operation operation) {

@@ -34,6 +34,9 @@ class ParallelHoldsLimitTest {
     @Autowired
     private BookingScenario scenario;
 
+    @Autowired
+    private OrderScenario orders;
+
     private record Answer(int quantity, PlaceHoldResult result) {}
 
     @RepeatedTest(10)
@@ -64,6 +67,7 @@ class ParallelHoldsLimitTest {
                     assertThat(allowance.maxTicketsPerBuyer()).isEqualTo(LIMIT);
                     assertThat(rejected.quantity()).isGreaterThan(allowance.remaining());
                 });
+        orders.assertEverythingAddsUp(show);
     }
 
     private List<Callable<List<Answer>>> sessions(BuyerId buyer, ShowInventory show, Random random) {

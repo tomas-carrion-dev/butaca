@@ -108,6 +108,7 @@ class OrderConfirmedListenerTest {
             assertThat(scenario.ticketsOf(message.orderId())).hasSize(2);
             assertThat(results.issued(message.orderId())).hasSize(1);
             assertThat(results.failed(message.orderId())).isEmpty();
+            scenario.assertTicketsAddUp(message.showId());
         }
     }
 
