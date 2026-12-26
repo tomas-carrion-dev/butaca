@@ -244,6 +244,7 @@ describe('SeatsForm', () => {
       expect(text()).toContain('Loading the map');
       await failDeferred();
       expect(error()).toContain('The map did not load');
+      expect(text()).not.toContain('Taken');
 
       await press('Choose from the list');
       checkbox('Seat 12').click();

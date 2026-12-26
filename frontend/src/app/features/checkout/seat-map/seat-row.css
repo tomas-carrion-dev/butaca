@@ -4,7 +4,7 @@
   gap: var(--space-2);
   padding: var(--space-2);
   content-visibility: auto;
-  contain-intrinsic-block-size: auto var(--size-seat);
+  contain-intrinsic-size: auto none auto var(--size-seat);
 }
 
 .label {

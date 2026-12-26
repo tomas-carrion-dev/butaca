@@ -31,6 +31,7 @@ import { HoldAnswer } from '../hold-answer';
 import { countPlaces } from '../places';
 import { allowanceRequest, Purchases } from '../purchases';
 import { limitError, limitReached } from '../quantity-rules';
+import { SeatLegend } from './seat-legend';
 import { SeatList } from './seat-list';
 import { SeatMap } from './seat-map';
 import { SeatIds, seatSelection, withoutTaken } from './seat-selection';
@@ -39,9 +40,9 @@ import { capitalized, PlacedSeat, seatsName } from './seat-words';
 /** Which seats of a numbered section, on the map or in the list, and the button that holds them. */
 @Component({
   selector: 'butaca-seats-form',
-  imports: [Button, HoldAnswer, Message, PricePipe, SeatList, SeatMap, StepFocus],
+  imports: [Button, HoldAnswer, Message, PricePipe, SeatLegend, SeatList, SeatMap, StepFocus],
   providers: [Purchases],
-  styleUrls: ['./seat-shape.css', './seats-form.css'],
+  styleUrl: './seats-form.css',
   templateUrl: './seats-form.html',
   host: {
     '(document:visibilitychange)': 'checkWhenVisible()',

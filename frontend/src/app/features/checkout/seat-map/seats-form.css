@@ -57,20 +57,6 @@ label {
   accent-color: var(--color-action);
 }
 
-.legend {
-  gap: var(--space-2) var(--space-4);
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.legend .seat {
-  cursor: default;
-}
-
 /* As high as the rows of the map */
 .blank-row {
   block-size: calc(var(--size-seat) + var(--space-2));

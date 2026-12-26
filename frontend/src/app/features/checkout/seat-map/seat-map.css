@@ -1,7 +1,7 @@
 /* It scrolls sideways here, so the page never does */
 :host {
   display: grid;
-  grid-template-columns: minmax(100%, max-content);
+  grid-template-columns: minmax(max-content, 1fr);
   overflow-x: auto;
   scroll-padding-inline-start: calc(var(--size-seat) + var(--space-4));
 }

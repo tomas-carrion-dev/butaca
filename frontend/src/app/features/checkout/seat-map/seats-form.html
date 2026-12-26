@@ -26,12 +26,8 @@
         (toggled)="toggle($event)"
       />
     } @else {
-      <ul class="legend">
-        <li><span class="seat" aria-hidden="true">1</span>Free</li>
-        <li><span class="seat" aria-selected="true" aria-hidden="true">2</span>Chosen</li>
-        <li><span class="seat" aria-disabled="true" aria-hidden="true">3</span>Taken</li>
-      </ul>
       @defer (on immediate) {
+        <butaca-seat-legend />
         <butaca-seat-map
           [name]="section().name"
           [rows]="section().rows"
@@ -41,6 +37,7 @@
           (toggled)="toggle($event)"
         />
       } @placeholder {
+        <butaca-seat-legend />
         <p class="only-heard" role="status">Loading the map</p>
         <div class="blank-map" aria-hidden="true">
           @for (row of section().rows; track row.label) {
