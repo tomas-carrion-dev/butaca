@@ -86,7 +86,7 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - Publish with `ApplicationEventPublisher` in the same transaction as the state change. The Modulith registry persists the publication.
 - Delivery is at least once, so listeners are idempotent.
 - `@ApplicationModuleListener` opens a transaction around the whole method. **Do not use it when the listener calls a provider.** Use `@Async` with `@TransactionalEventListener`, and open short transactions before and after the call.
-- Enable `spring.modulith.events.republish-outstanding-events-on-restart`.
+- Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob` delivers the failed ones again.
 - A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
 
 ## HTTP

@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import;
 /** The whole application, with one context for every test that uses this annotation. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(properties = "butaca.events.resubmission-interval=1h")
 @AutoConfigureMockMvc
 @Import({PostgresTestConfiguration.class, CatalogScenario.class, PublishedMessages.class})
 public @interface CatalogTest {}

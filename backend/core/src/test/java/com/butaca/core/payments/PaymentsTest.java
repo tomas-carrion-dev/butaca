@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Import;
 
 /**
  * The whole application against the real simulator, with one context for every test that uses this
- * annotation. The reconciliation only runs when a test asks for it. The dispatch margin is long, so a
+ * annotation. The jobs only run when a test asks for them. The dispatch margin is long, so a
  * slow computer does not change the result of a test.
  */
 @Target(ElementType.TYPE)
@@ -20,7 +20,10 @@ import org.springframework.context.annotation.Import;
             "butaca.payments.read-timeout=1s",
             "butaca.payments.dispatch-margin=10s",
             "butaca.payments.max-concurrent-calls=" + PaymentsTest.MAX_CONCURRENT_CALLS,
-            "butaca.payments.reconciliation-interval=1h"
+            "butaca.payments.reconciliation-interval=1h",
+            "butaca.booking.deadline-interval=1h",
+            "butaca.booking.stuck-interval=1h",
+            "butaca.events.resubmission-interval=1h"
         })
 @Import({PostgresTestConfiguration.class, SimulatorConfiguration.class, PaymentsScenario.class, ReceivedResults.class})
 public @interface PaymentsTest {

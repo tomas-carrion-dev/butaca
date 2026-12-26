@@ -36,6 +36,12 @@ spring:
       republish-outstanding-events-on-restart: true
       # A completed publication is deleted: AuthorizePayment carries the payment token
       completion-mode: delete
+      # What a stopped process left halfway counts as failed after this time, and is delivered again.
+      # Longer than the longest call to the provider, or a message would be delivered while it is handled
+      staleness:
+        published: 2m
+        processing: 2m
+        resubmitted: 2m
       jdbc:
         schema: events
         schema-initialization:
@@ -71,11 +77,28 @@ butaca:
     # How late an expired hold can return its places
     sweep-interval: 5s
     sweep-batch-size: 100
-    # How long an order waits for the authorization of its payment
+    # How long an order waits for the authorization of its payment. Longer than the time after which
+    # Payments knows that nobody processed it: dispatch-margin, connect-timeout, read-timeout and
+    # max-processing-time together, plus one check
     order-deadline: 2m
+    deadline-interval: 5s
+    # An order that waits for Payments or Ticketing for this long is logged as an error, once
+    stuck-after: 5m
+    stuck-interval: 1m
+    order-batch-size: 100
   catalog:
     # Creates and publishes fictional shows when the application starts and there are none
     sample-data: ${BUTACA_SAMPLE_DATA:false}
+  events:
+    # Messages whose listener failed. The wait before each delivery doubles, between these two
+    resubmission-interval: 5s
+    # Reads many and delivers fewer. With a small batch, the ones that always fail would hide the rest
+    batch-size: 1000
+    deliveries-per-run: 100
+    shortest-wait: 2s
+    longest-wait: 5m
+    # From this attempt, each failure is logged as an error
+    attempts-before-alert: 10
   payments:
     # The provider simulator
     provider-url: http://localhost:8092

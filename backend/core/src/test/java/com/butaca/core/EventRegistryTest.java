@@ -18,12 +18,15 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.filter.annotation.TypeExcludeFilters;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.type.classreading.MetadataReader;
@@ -33,9 +36,10 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest
+@SpringBootTest(properties = "butaca.events.resubmission-interval=1h")
 @TypeExcludeFilters(WithoutPayments.class)
 @Import({PostgresTestConfiguration.class, EventRegistryTest.Listener.class})
+@ExtendWith(OutputCaptureExtension.class)
 class EventRegistryTest {
 
     private static final Duration LIMIT = Duration.ofSeconds(10);
@@ -93,6 +97,63 @@ class EventRegistryTest {
             await().atMost(LIMIT).untilAsserted(() -> assertThat(publications()).isZero());
             assertThat(redelivered).containsExactly(message);
         }
+    }
+
+    /** More messages than the limit: one run delivers up to it, and the next one the rest. */
+    @Test
+    void aRunDoesNotDeliverEverythingAtOnce(@Autowired FailedMessagesJob job) {
+        listener.fail(true);
+        for (int index = 0; index < 130; index++) {
+            publish(message());
+        }
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(statuses()).hasSize(130).containsOnly("FAILED"));
+        jdbc.sql("UPDATE events.event_publication SET last_resubmission_date = now() - INTERVAL '1 hour'")
+                .update();
+        listener.fail(false);
+
+        job.run();
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(publications()).isEqualTo(30));
+        assertThat(statuses()).containsOnly("FAILED");
+        assertThat(listener.received()).hasSize(100);
+
+        job.run();
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(publications()).isZero());
+        assertThat(listener.received()).hasSize(130).doesNotHaveDuplicates();
+    }
+
+    /** Such as one that an older version saved in another format. It is older, so Modulith takes it first. */
+    @Test
+    void anUnreadableMessageDoesNotStopTheRest(@Autowired FailedMessagesJob job, CapturedOutput output) {
+        listener.fail(true);
+        publish(message());
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(statuses()).containsExactly("FAILED"));
+        // The message is cut, and still has the token
+        var unreadable = jdbc.sql("""
+                        UPDATE events.event_publication
+                        SET serialized_event = left(serialized_event, -1), publication_date = now() - INTERVAL '2 hours',
+                            last_resubmission_date = now() - INTERVAL '2 hours'
+                        RETURNING id
+                        """).query(String.class).single();
+        var healthy = message();
+        publish(healthy);
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(statuses()).containsExactly("FAILED", "FAILED"));
+        jdbc.sql("UPDATE events.event_publication SET last_resubmission_date = now() - INTERVAL '1 hour' WHERE id <> ?")
+                .param(UUID.fromString(unreadable))
+                .update();
+        listener.fail(false);
+
+        job.run();
+
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(listener.received()).containsExactly(healthy));
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(statuses()).containsExactly("FAILED"));
+        job.run();
+        assertThat(output.getAll().lines().filter(line -> line.contains(unreadable)))
+                .singleElement()
+                .asString()
+                .contains(" ERROR ");
+        assertThat(output.getAll()).doesNotContain("tok_fictional");
     }
 
     private static org.springframework.context.ConfigurableApplicationContext restart(PostgreSQLContainer postgres) {

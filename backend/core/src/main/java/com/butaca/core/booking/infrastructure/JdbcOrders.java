@@ -172,7 +172,8 @@ class JdbcOrders implements Orders {
     public boolean move(OrderInProcess order, OrderState next) {
         return jdbc.sql("""
                         UPDATE booking.order_process
-                        SET status = :status, failure_reason = :reason, version = version + 1
+                        SET status = :status, failure_reason = :reason, version = version + 1,
+                            status_since = now(), stuck_alerted_at = NULL
                         WHERE id = :id AND version = :version
                         """)
                         .param("status", OrderStateRows.status(next))

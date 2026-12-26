@@ -3,6 +3,8 @@ package com.butaca.core.payments;
 import com.butaca.core.ButacaApplication;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.TypeExcludeFilter;
@@ -11,22 +13,29 @@ import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** Another instance of the application on the same database, without the probe. Its job runs by itself. */
-final class RestartedCore {
+/** Another instance of the application on the same database, without the probe. Its jobs run by themselves. */
+public final class RestartedCore {
 
     private RestartedCore() {}
 
-    static ConfigurableApplicationContext start(PostgreSQLContainer postgres, ProviderSimulator simulator) {
-        return new SpringApplicationBuilder(ButacaApplication.class, ReceivedResults.class)
+    /**
+     * @param testBeans what the test needs inside the application
+     * @param properties such as {@code --butaca.booking.order-deadline=1m}
+     */
+    public static ConfigurableApplicationContext start(
+            PostgreSQLContainer postgres, ProviderSimulator simulator, List<Class<?>> testBeans, String... properties) {
+        var arguments = new ArrayList<>(List.of(
+                "--spring.datasource.url=" + postgres.getJdbcUrl(),
+                "--spring.datasource.username=" + postgres.getUsername(),
+                "--spring.datasource.password=" + postgres.getPassword(),
+                "--butaca.payments.provider-url=" + simulator.url()));
+        arguments.addAll(List.of(properties));
+        return new SpringApplicationBuilder(ButacaApplication.class)
+                .sources(testBeans.toArray(Class<?>[]::new))
                 .web(WebApplicationType.NONE)
                 .initializers(context ->
                         context.getBeanFactory().registerSingleton("withoutTestClasses", new WithoutTestClasses()))
-                .run(
-                        "--spring.datasource.url=" + postgres.getJdbcUrl(),
-                        "--spring.datasource.username=" + postgres.getUsername(),
-                        "--spring.datasource.password=" + postgres.getPassword(),
-                        "--butaca.payments.provider-url=" + simulator.url(),
-                        "--butaca.payments.reconciliation-interval=200ms");
+                .run(arguments.toArray(String[]::new));
     }
 
     /** Keeps the component scan away from the test classes, as in production. */
