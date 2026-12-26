@@ -27,6 +27,7 @@ Ticketing platform for high-demand shows. Portfolio project. Current state and o
 - Never run load tests on your own initiative. See [`load-testing.md`](docs/planning/load-testing.md).
 - Never publish a number that was not measured.
 - Branch from `develop` as `feature/` or `fix/`. Never push to `main` or `develop`.
+- Only the maintainer decides to publish a version and to merge into `main`. [The steps](infra/README.md#publish-a-version).
 - Conventional Commits in English, small and on one topic. No co-author lines or tool attribution.
 - When a task is finished, mark it in `stage-1.md` and add an entry to `progress.md`, in the same PR.
 - Say what you did not do or could not verify.
@@ -66,6 +67,8 @@ Local hooks, from the root. They need [Gitleaks](https://github.com/gitleaks/git
 
 [CI](.github/workflows/ci.yml) runs both `verify` checks for the areas that changed. It also checks the coverage of changed lines, known vulnerabilities, SAST, secrets and commit messages.
 
+[Continuous delivery](.github/workflows/release.yml) runs only for `main`: a PR builds and tests the images of a version, and the merge publishes them.
+
 Local environment, from the root. Requires Docker. Accounts, passwords and design are in [`infra/README.md`](infra/README.md).
 
 | Command | What it does |
@@ -78,11 +81,11 @@ To run `core` outside Docker against the local database, from the root in Bash (
 
 ```shell
 docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
-(cd backend && ./mvnw -pl core -am package -DskipTests)
+(cd backend && ./mvnw -pl core -am clean package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
 BUTACA_SAMPLE_DATA=true \
-  java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
+  java -jar backend/core/target/core-*.jar
 ```
 
 `BUTACA_TICKET_SIGNING_KEY` signs the QR codes. This command creates another key on each start, so the codes from before stop being valid. `BUTACA_SAMPLE_DATA` publishes fictional shows if there are none.

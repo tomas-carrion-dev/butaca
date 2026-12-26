@@ -10,7 +10,7 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-26 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-26, S1-27 |
 | **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) and S1-23 (invariants suite) are done. S1-18 (checkout), S1-19 (orders and tickets), S1-20 (seat map) and S1-21 (check-in) are done, so the end to end tests (S1-24) can start. S1-07 (catalog) is done, so the show pages have real data |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
@@ -31,6 +31,21 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-26. S1-27, continuous delivery
+
+[PR #35](https://github.com/tomas-carrion-dev/butaca/pull/35)
+
+- **Done:** a PR from `release/x.y.z` or `hotfix/x.y.z` to `main` builds the three images once and uploads them. Another machine downloads them by digest, scans them and runs `infra/verify.sh` with them. The merge does not build: it finds the tested images by the hash of the content of `main`, gives them the version and makes the release. `main` now requires `Release candidate` too, and accepts only merge commits. The backend and the frontend have the same version.
+- **Evidence:** two rehearsals with real PR to `main`, closed without merging. [The healthy one](https://github.com/tomas-carrion-dev/butaca/pull/33) passed the 37 checks. In [the other](https://github.com/tomas-carrion-dev/butaca/pull/34), the website ran as root: only that check failed, and `Release candidate` with it. All of CI was green, and GitHub blocked the merge. In the registry, only the healthy images have the mark of tested, with the digest that was tested. The scripts of the workflow also ran against a disposable registry, with 14 cases that they must reject, a repeated run that must change nothing and one that must finish what is missing. `verify.sh` passes on Windows in both modes.
+- **Measured:** `Release` took 225 and 233 seconds, and CI, at the same time, 372 and 419. For CI, almost all the code is new in the first PR to `main`: the backend and the frontend cover 99% of those lines, and the minimum is 80%.
+- **Decided by the maintainer:** a version starts only when they ask for it, and they decide each merge into `main`. The images are public, and can be downloaded without an account. It moves from stage 2 to stage 1, so `v0.1.0` is the first version that uses it.
+- **Learned:**
+  - `docker buildx imagetools create` can change the digest when it only adds a tag: it wraps an image without an index in a new one. `--prefer-index=false` avoids it, and the workflow compares the digests anyway.
+  - GitHub accepts a skipped check as if it had passed. `Release candidate` always runs and looks at the others.
+- **Known limits:** the images are only for `amd64`. They are not signed. Nothing deletes the candidates from the registry.
+- **Not verified:** the last step on GitHub. Its script was only run against the disposable registry, without the real release. It is first seen with `v0.1.0`.
+- **Next:** the end to end tests (S1-24), which also test the candidate.
 
 ### 2026-12-26. S1-23, invariant suite
 

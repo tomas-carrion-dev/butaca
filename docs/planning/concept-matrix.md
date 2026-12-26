@@ -109,9 +109,9 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | Continuous integration and pipeline | Every PR | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | [0002](../adr/0002-monorepo-with-maven.md) |
 | Code coverage, SAST and quality gates | They block the merge | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | — |
-| Git Flow and SemVer | Whole repo. The first version closes stage 1 | 1 | In progress | — | [0009](../adr/0009-git-flow-and-build-once.md) |
-| Immutable artifact | Built once and promoted by digest | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
-| Continuous delivery | Versions ready to publish | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Git Flow and SemVer | Whole repo. The first version closes stage 1 | 1 | In progress | [`release.yml`](../../.github/workflows/release.yml) | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Immutable artifact | Built once and promoted by digest | 1 | In progress | [`release.yml`](../../.github/workflows/release.yml) | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Continuous delivery | Versions ready to publish | 1 | In progress | [`release.yml`](../../.github/workflows/release.yml) | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Continuous deployment | From `develop` to staging | 3 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Infrastructure as code and immutable infrastructure | OpenTofu and Helm, without manual changes | 4 | Planned | — | — |
 
