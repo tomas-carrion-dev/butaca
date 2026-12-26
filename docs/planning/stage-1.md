@@ -350,7 +350,7 @@ flowchart LR
   - They pass 10 times in a row without retries.
 
 ### S1-27. Continuous delivery
-- **Status:** ✅ Done in [PR #35](https://github.com/tomas-carrion-dev/butaca/pull/35). Publishing for real is first seen with `v0.1.0`, in S1-25
+- **Status:** ✅ Done in [PR #35](https://github.com/tomas-carrion-dev/butaca/pull/35). It published [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0)
 - **Depends on:** S1-05, S1-22
 - **Files:** `.github/workflows/`, `infra/`
 - **Do:** the steps 3 to 5 of [ADR 0009](../adr/0009-git-flow-and-build-once.md): a PR to `main` builds the images once, tests them and blocks the merge if they fail; the merge gives the version to those same images.
@@ -363,7 +363,7 @@ flowchart LR
 ### S1-25. Stage close
 - **Depends on:** all
 - **Files:** `README.md`, `docs/`
-- **Do:** first baseline at load steps 1 and 2 with the maintainer present; update the README, concept matrix, risks and ADR; `release/0.1.0` and its tag; summary and interview questions in chat.
+- **Do:** first baseline at load steps 1 and 2 with the maintainer present; update the README, concept matrix, risks and ADR; the version that closes the stage, because `v0.1.0` came out before; summary and interview questions in chat.
 - **Accept when:**
   - Every stage 1 exit criterion has a link to its evidence.
   - Someone who does not know the project starts it by following only the README.

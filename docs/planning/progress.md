@@ -32,6 +32,16 @@ The current state of the project and how it got here. Read it first when resumin
 
 Newest first.
 
+### 2026-12-26. Version 0.1.0
+
+[Release](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0), [PR #37](https://github.com/tomas-carrion-dev/butaca/pull/37)
+
+- **Done:** the first version, in `main` and in the registry. The status in the README said that no feature worked, so it was corrected in the release. `develop` goes on with `0.2.0-SNAPSHOT`.
+- **Evidence:** the last step of continuous delivery ran on GitHub for the first time and passed. The three published digests are the ones that were tested. From a clean clone of the tag, without an account and with the images downloaded from the registry, `verify.sh` passed its 37 checks.
+- **Decided by the maintainer:** publish before the stage closes. ADR 0009 expected `v0.1.0` at the end of stage 1, and S1-24 and S1-25 are missing.
+- **Pending:** the number of the version that closes the stage, a decision of the maintainer.
+- **Next:** the end to end tests (S1-24).
+
 ### 2026-12-26. S1-27, continuous delivery
 
 [PR #35](https://github.com/tomas-carrion-dev/butaca/pull/35)
