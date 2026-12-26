@@ -133,7 +133,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | SPA and standalone architecture | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
 | Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` by default, with one documented comparison | 1 | Planned | — | — |
 | Shared service and lifecycle hooks | Purchase state; opening and closing the SSE stream | 1 and 3 | Planned | — | — |
-| Service scopes | Root, checkout route and component | 1 | Planned | — | — |
+| Service scopes | Root, checkout route and component | 1 | In progress | [`device.ts`](../../frontend/src/app/features/check-in/device.ts), [`code-reader.ts`](../../frontend/src/app/features/check-in/code-reader.ts) | — |
 | `InjectionToken` with `useValue` | API configuration | 1 | Planned | — | — |
 | `useClass` and `useExisting` | Telemetry implementations and their alias | 3 | Planned | — | — |
 | `useFactory` | Real or simulated live client | 3 | Planned | — | — |
@@ -150,6 +150,6 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | `httpResource` | Catalog reads | 1 | Done | [`show-queries.ts`](../../frontend/src/app/core/api/show-queries.ts) | — |
 | `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | Planned | — | — |
 | Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
-| Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | In progress | [`guards.ts`](../../frontend/src/app/core/auth/guards.ts), [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | [0008](../adr/0008-browser-authentication.md) |
 | `@defer` | Seat map and lab charts | 1 and 3 | Planned | — | — |
 | Lazy loading with `loadComponent` | Every page | 1 and 3 | In progress | [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | — |
