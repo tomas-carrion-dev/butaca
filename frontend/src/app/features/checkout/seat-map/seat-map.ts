@@ -98,7 +98,12 @@ export class SeatMap {
     const row = within(wanted.row, this.rows().length);
     const seat = within(wanted.seat, this.rows()[row].seats.length);
     this.reachable.set({ row, seat });
-    this.element.querySelector<HTMLElement>(`[data-row="${row}"] [data-seat="${seat}"]`)?.focus();
+    const next = this.element.querySelector<HTMLElement>(
+      `[data-row="${row}"] [data-seat="${seat}"]`,
+    );
+    next?.focus();
+    // Chrome does not scroll to a focused element that is already partly in view
+    next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
 

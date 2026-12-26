@@ -98,6 +98,8 @@ const showRow = async (position: number) => {
   await settle();
 };
 
+const scrollIntoView = vi.fn();
+
 const placeHold = () => requestTo('POST', HOLDS);
 const keyOf = (request: ReturnType<typeof placeHold>) =>
   request.request.headers.get('Idempotency-Key');
@@ -112,11 +114,15 @@ const loseSeats = (...seatIds: string[]) =>
 
 describe('SeatsForm', () => {
   beforeEach(() => {
+    // jsdom does not implement it
+    scrollIntoView.mockClear();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
     vi.useFakeTimers({ now: new Date('2026-12-24T20:44:18') });
     logIn.mockClear();
   });
 
   afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
     vi.restoreAllMocks();
     try {
       http().verify();
@@ -196,6 +202,16 @@ describe('SeatsForm', () => {
       expect(focused()).toBe('Row E, seat 11');
       expect(stops()).toHaveLength(1);
       expect(stops()[0]).toBe(document.activeElement);
+    });
+
+    it('asks the browser to show the whole seat that gets the focus', async () => {
+      await openCircle();
+      seat('E, seat 11').focus();
+
+      await key('ArrowRight');
+
+      expect(scrollIntoView.mock.contexts).toEqual([seat('E, seat 12')]);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
     });
 
     it('chooses with Space and Enter, once while the key is down', async () => {
