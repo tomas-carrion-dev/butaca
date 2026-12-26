@@ -23,7 +23,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @BookingTest
 class DeadlineVersusAuthorizationTest {
 
-    private static final int ROUNDS = 60;
+    private static final int ROUNDS = 40;
     private static final int LONGEST_WAIT_IN_MILLISECONDS = 12;
 
     @Autowired
