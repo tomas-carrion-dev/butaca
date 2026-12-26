@@ -2,11 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TicketDetails } from '../../core/api/butaca-v1';
-import { pagedList } from '../../core/api/paged-list';
 import { ZonePipe } from '../../shared/zone/zone-pipe';
 import { count } from './count';
 import { ListProgress } from './list-progress';
 import { TicketEntry } from './ticket-entry';
+import { ticketList } from './ticket-queries';
 
 @Component({
   selector: 'butaca-tickets-page',
@@ -59,7 +59,7 @@ import { TicketEntry } from './ticket-entry';
 export class TicketsPage {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
-  protected readonly list = pagedList<TicketDetails>('/api/v1/tickets');
+  protected readonly list = ticketList();
   protected readonly purchases = computed(() => byPurchase(this.list.shown().items));
   protected readonly empty = computed(
     () => this.purchases().length === 0 && !this.list.loading() && !this.list.failed(),

@@ -54,6 +54,7 @@ class OtherPage {}
 export const logIn = vi.fn();
 
 export async function openPage(page: Type<unknown>): Promise<void> {
+  logIn.mockClear();
   await render(page, {
     providers: [
       provideHttpClient(),
@@ -63,6 +64,9 @@ export async function openPage(page: Type<unknown>): Promise<void> {
     ],
   });
 }
+
+/** Fails if the page asked for something that the test did not expect. */
+export const verifyRequests = () => TestBed.inject(HttpTestingController).verify();
 
 /** The request in progress to an address, with its cursor. */
 export function requestTo(url: string): Promise<TestRequest> {

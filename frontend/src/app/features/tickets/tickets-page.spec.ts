@@ -14,6 +14,7 @@ import {
   requestTo,
   text,
   TICKETS,
+  verifyRequests,
 } from './testing';
 
 // As long as a real one
@@ -73,8 +74,9 @@ function readDrawing(drawing: Element): string {
 describe('TicketsPage', () => {
   beforeEach(() => {
     LIBRARY.fails = false;
-    logIn.mockClear();
   });
+
+  afterEach(verifyRequests);
 
   it('says the show once for each purchase, and the place of each person', async () => {
     await openPage(TicketsPage);
@@ -244,11 +246,11 @@ describe('TicketsPage', () => {
 
       if (!late.cancelled) {
         late.flush({ content: codeOf('lucia') });
+        // Long enough for a late code to be drawn
+        await expect(
+          vi.waitFor(() => expect(text()).toContain(codeOf('lucia')), { timeout: 200 }),
+        ).rejects.toThrow();
       }
-      // Long enough for a late code to be drawn
-      await expect(
-        vi.waitFor(() => expect(text()).toContain(codeOf('lucia')), { timeout: 200 }),
-      ).rejects.toThrow();
 
       expect(readDrawing(screen.getByRole('img', { name: /Mateo Rey/ }))).toBe(codeOf('mateo'));
     });

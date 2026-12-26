@@ -1,13 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { OrderDetails } from '../../core/api/butaca-v1';
 import { orderWords } from '../../core/api/order-words';
-import { pagedList } from '../../core/api/paged-list';
 import { PricePipe } from '../../shared/price/price-pipe';
 import { TicketCard } from '../../shared/ticket-card/ticket-card';
 import { count } from './count';
 import { ListProgress } from './list-progress';
+import { orderList } from './ticket-queries';
 
 @Component({
   selector: 'butaca-orders-page',
@@ -53,7 +52,7 @@ import { ListProgress } from './list-progress';
   `,
 })
 export class OrdersPage {
-  protected readonly list = pagedList<OrderDetails>('/api/v1/orders');
+  protected readonly list = orderList();
   protected readonly orders = computed(() =>
     this.list.shown().items.map((order) => ({
       ...order,

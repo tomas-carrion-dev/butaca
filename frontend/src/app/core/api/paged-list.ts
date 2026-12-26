@@ -3,7 +3,7 @@ import { computed, linkedSignal, Signal, signal } from '@angular/core';
 import { Failure, failureOf } from './failures';
 
 /** Without a limit, a lost connection leaves the request waiting for minutes. */
-const TIMEOUT_MS = 10_000;
+export const TIMEOUT_MS = 10_000;
 
 /** What every list of the API answers. */
 interface Page<T> {

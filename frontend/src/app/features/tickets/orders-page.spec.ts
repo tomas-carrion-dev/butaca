@@ -1,8 +1,20 @@
 import { screen } from '@testing-library/angular';
 import { OrdersPage } from './orders-page';
-import { anOrder, answer, logIn, openPage, ORDERS, press, refuse, text } from './testing';
+import {
+  anOrder,
+  answer,
+  logIn,
+  openPage,
+  ORDERS,
+  press,
+  refuse,
+  text,
+  verifyRequests,
+} from './testing';
 
 describe('OrdersPage', () => {
+  afterEach(verifyRequests);
+
   it('says what was bought, when, for how much and how it goes', async () => {
     await openPage(OrdersPage);
     expect(text()).toContain('Loading your purchases');

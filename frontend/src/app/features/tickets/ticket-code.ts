@@ -1,15 +1,12 @@
-import { httpResource } from '@angular/common/http';
 import { Component, computed, input, output, resource } from '@angular/core';
-import type { CredentialDetails, TicketDetails } from '../../core/api/butaca-v1';
+import type { TicketDetails } from '../../core/api/butaca-v1';
 import { failureOf } from '../../core/api/failures';
 import { SignedOut } from '../../core/auth/signed-out';
 import { Button } from '../../shared/button/button';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
 import { Message } from '../../shared/message/message';
 import { drawQr } from './qr-drawing';
-
-/** At the door, a lost connection has to be told soon. */
-const TIMEOUT_MS = 10_000;
+import { ticketCredential } from './ticket-queries';
 
 /**
  * The code that lets a person in. Whoever has it enters, so it lives only in this component, which
@@ -52,7 +49,7 @@ const TIMEOUT_MS = 10_000;
         }
       }
       @case ('signed-out') {
-        <p role="alert">Your session ended.</p>
+        <butaca-message kind="error">Your session ended.</butaca-message>
         <butaca-signed-out />
       }
       @case ('not-found') {
@@ -71,10 +68,7 @@ export class TicketCode {
   readonly ticket = input.required<TicketDetails>();
   readonly outdated = output();
 
-  protected readonly credential = httpResource<CredentialDetails>(() => ({
-    url: `/api/v1/tickets/${encodeURIComponent(this.ticket().ticketId)}/credential`,
-    timeout: TIMEOUT_MS,
-  }));
+  protected readonly credential = ticketCredential(computed(() => this.ticket().ticketId));
   protected readonly failure = computed(() => failureOf(this.credential.error()));
   protected readonly content = computed(() =>
     this.credential.hasValue() ? this.credential.value().content : undefined,
