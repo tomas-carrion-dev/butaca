@@ -7,11 +7,11 @@ import { PricePipe } from '../../shared/price/price-pipe';
 import { TicketCard } from '../../shared/ticket-card/ticket-card';
 import { ZonePipe } from '../../shared/zone/zone-pipe';
 import { longerThanUsual, orderProgress } from './order-progress';
-import { orderWords } from './order-words';
-import { pageTitle } from './page-title';
+import { orderWords } from '../../core/api/order-words';
+import { pageTitle } from '../../shared/page-title/page-title';
 import { countPlaces } from './places';
 import { StepFailure } from './step-failure';
-import { StepFocus } from './step-focus';
+import { StepFocus } from '../../shared/step-focus/step-focus';
 
 @Component({
   selector: 'butaca-order-page',

@@ -15,7 +15,7 @@ import {
   timer,
 } from 'rxjs';
 import type { OrderDetails } from '../../core/api/butaca-v1';
-import { Failure, failureOf } from './answers';
+import { Failure, failureOf } from '../../core/api/failures';
 import { ORDERS, TIMEOUT_MS } from './purchases';
 
 const FAST_MS = 1_000;

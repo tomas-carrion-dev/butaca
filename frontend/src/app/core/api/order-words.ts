@@ -1,4 +1,4 @@
-import type { OrderDetails } from '../../core/api/butaca-v1';
+import type { OrderDetails } from './butaca-v1';
 
 export interface OrderWords {
   readonly heading: string;

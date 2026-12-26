@@ -28,8 +28,8 @@ import { holdClock } from './hold-clock';
 import { countPlaces, thesePlaces } from './places';
 import { Purchases, ReceivedHold } from './purchases';
 import { ShowLine } from './show-line';
-import { SignedOut } from './signed-out';
-import { StepFocus } from './step-focus';
+import { SignedOut } from '../../core/auth/signed-out';
+import { StepFocus } from '../../shared/step-focus/step-focus';
 
 type Notice = 'signed-out' | 'not-accepted' | 'changed' | 'release-unknown';
 
