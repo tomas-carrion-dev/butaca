@@ -14,7 +14,7 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 
 ## Stage 1: modular monolith
 
-**Scope:** Catalog, Booking, Payments and Ticketing as modules; one simulated provider; login; general admission first and the seat map before closing; purchase limit; QR codes and check-in; Compose, container images and CI. Details in [`stage-1.md`](stage-1.md).
+**Scope:** Catalog, Booking, Payments and Ticketing as modules; one simulated provider; login; general admission first and the seat map before closing; purchase limit; QR codes and check-in; Compose, container images, CI and continuous delivery. Details in [`stage-1.md`](stage-1.md).
 
 **Exit criteria**
 

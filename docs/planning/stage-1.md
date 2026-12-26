@@ -61,8 +61,10 @@ flowchart LR
     s20 --> s24
     s21 --> s24
     s22 --> s24
+    s22 --> s27[27 Continuous delivery]
     s23 --> s25[25 Close]
     s24 --> s25
+    s27 --> s25
 ```
 
 | Wave | Tasks in parallel | Limit |
@@ -72,7 +74,7 @@ flowchart LR
 | C. Modules | 26 before 07, 10, 13 and 15. Booking line: 10 → 11 → 12. Payments line: 08 → 13. Others: 07, 09, 15, 16 | 3, with one critical task |
 | D. Purchase | 14 alone in the backend, with 17 in the frontend | 2 |
 | E. Interface | 18, then 19, 20 and 21; 22 at any time | 3 |
-| F. Proof | 23 and 24, then 25 | 2 |
+| F. Proof | 23 and 24, then 25; 27 at any time before 25 | 2 |
 
 ---
 
@@ -344,8 +346,19 @@ flowchart LR
 - **Files:** `frontend/e2e/`
 - **Do:** complete purchase of both section types, declined card, expired hold, limit reached and check-in. Automatic accessibility check on each page.
 - **Accept when:**
-  - They run in CI against the real images.
+  - They run in CI against the real images, and in [`release.yml`](../../.github/workflows/release.yml) against the candidate of a version.
   - They pass 10 times in a row without retries.
+
+### S1-27. Continuous delivery
+- **Status:** ✅ Done in [PR #33](https://github.com/tomas-carrion-dev/butaca/pull/33). Publishing for real is first seen with `v0.1.0`, in S1-25
+- **Depends on:** S1-05, S1-22
+- **Files:** `.github/workflows/`, `infra/`
+- **Do:** the steps 3 to 5 of [ADR 0009](../adr/0009-git-flow-and-build-once.md): a PR to `main` builds the images once, tests them and blocks the merge if they fail; the merge gives the version to those same images.
+- **Accept when:**
+  - The tests use the images downloaded from the registry by digest, on a machine that did not build them.
+  - A candidate that fails, or that does not have the content of `main`, cannot be published.
+  - The digest of the version is the one that was tested.
+  - Anyone can run a published version without building it.
 
 ### S1-25. Stage close
 - **Depends on:** all
