@@ -19,3 +19,7 @@ h2 + p {
 strong {
   font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
 }
+
+a {
+  margin-block-start: var(--space-3);
+}

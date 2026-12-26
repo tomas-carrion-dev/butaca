@@ -1,0 +1,7 @@
+:host {
+  justify-items: stretch;
+}
+
+.butaca-button {
+  justify-self: start;
+}

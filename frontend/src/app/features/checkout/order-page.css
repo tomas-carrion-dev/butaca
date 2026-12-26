@@ -1,0 +1,28 @@
+:host {
+  justify-items: stretch;
+}
+
+.news {
+  display: grid;
+  gap: var(--space-3);
+}
+
+h2 + p {
+  margin-block-start: var(--space-2);
+}
+
+.figure {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
+p + .figure {
+  margin-block-start: var(--space-4);
+}
+
+[stub] .figure {
+  margin-block-start: var(--space-1);
+}
+
+.butaca-button {
+  justify-self: start;
+}

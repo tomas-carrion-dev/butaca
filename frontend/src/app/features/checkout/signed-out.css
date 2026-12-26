@@ -1,0 +1,9 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+p {
+  margin: 0;
+}

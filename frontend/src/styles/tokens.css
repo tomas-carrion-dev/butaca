@@ -60,6 +60,9 @@
   --size-date: 5rem;
   --size-entry-text: 10rem; /* Narrower than this, the text goes below the date */
   --size-ticket: 8rem;
+  --size-quantity: 6rem;
+  --size-bar: 5rem; /* Room for the bar that stays in view while paying */
+  --size-only-heard: 1px; /* A text only for screen readers */
   --size-field: 30rem;
   --size-dialog: 30rem;
   --size-page: 66rem; /* 64rem of content and its margins */
@@ -74,6 +77,8 @@
   --seat-back-height: 0.42em;
   --seat-back-line: 0.045em;
   --seat-back-radius: 0 0 0.37em 0.37em;
+
+  --layer-bar: 1; /* Over the holes of the tickets */
 
   --duration-short: 150ms;
 }
