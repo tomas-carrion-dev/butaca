@@ -1,9 +1,9 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
-import type { Failure } from './answers';
-import { SignedOut } from './signed-out';
-import { StepFocus } from './step-focus';
+import type { Failure } from '../../core/api/failures';
+import { SignedOut } from '../../core/auth/signed-out';
+import { StepFocus } from '../../shared/step-focus/step-focus';
 
 const HEADINGS = {
   show: { missing: 'We could not find this show', failed: 'This show did not load' },

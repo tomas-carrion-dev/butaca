@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Button } from '../../shared/button/button';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
 import { PricePipe } from '../../shared/price/price-pipe';
-import { orderWords } from './order-words';
+import { orderWords } from '../../core/api/order-words';
 import { countPlaces } from './places';
 import { latestOrders } from './purchases';
 
