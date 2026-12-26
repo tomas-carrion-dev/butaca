@@ -8,11 +8,11 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**No feature works yet.** Stage 1 is in progress: the bases and the contracts are finished, and the business modules come next.
+**A buyer can complete a purchase.** Stage 1 is almost finished: its end-to-end tests in a browser and its first performance measurements are missing.
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog. Backend and frontend bases with automated architecture checks and continuous integration. [Everything in containers](infra/README.md) with one command. The [HTTP contract](backend/contracts/openapi/butaca-v1.json) of stage 1, with the frontend types generated from it; its endpoints validate and answer `501`. A backend that runs on PostgreSQL, with migrations per module and messages that survive a restart | Everything else |
+| **For buyers:** search shows, choose numbered seats on a map or places without a number, pay with a test card, and see their tickets with QR codes. **At the door:** check the tickets. **For organizers:** create and publish shows, only with the [API](backend/contracts/openapi/butaca-v1.json). **Behind:** a modular backend on PostgreSQL that finishes interrupted purchases, a payment provider simulator that fails on request, and [everything in containers](infra/README.md) with one command | The virtual queue, the resale and the other stages |
 
 | Stage | Result | State |
 |---|---|---|
