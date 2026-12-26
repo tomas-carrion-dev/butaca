@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { TicketCard } from '../../shared/ticket-card/ticket-card';
+import { TicketCard } from '../ticket-card/ticket-card';
 
 /** Blank tickets while the real ones arrive. The page says in words that it is loading. */
 @Component({
