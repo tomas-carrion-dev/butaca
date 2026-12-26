@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-21, S1-22, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is done, so the checkout (S1-18) and the invariants suite (S1-23) can start. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. The gate staff choose a show and check its tickets. They read `core`, which can start with fictional shows |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-21, S1-22, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is done, so the invariants suite (S1-23) can start. S1-18 (checkout) is done, so the orders and tickets (S1-19) and the seat map (S1-20) can start. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, name each person, pay with a test card and follow the purchase to its end. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -31,6 +31,19 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-26. S1-18, general admission checkout
+
+[PR #29](https://github.com/tomas-carrion-dev/butaca/pull/29)
+
+- **Done:** three pages for buyers: choose how many places, name each person and pay, and follow the purchase. Each one recovers from its address after a reload, and stores nothing in the browser. The id of the hold is the idempotency key of the order, so a repeated payment gives the same order. A lost answer is tried again 3 times with the same content, and after that the page says that it does not know. The clock counts from the time of the server. The prices, the zone and the queries of the shows moved to `shared` and `core`.
+- **Evidence:** lint, 261 tests and the build pass. The initial bundle has 388.50 kB. In Chrome against the real containers, `GET /orders` had one order after a double click, after a lost answer with a retry, and after a lost answer with a reload. The four test cards ended as expected, and the places of the two that failed went back on sale. With the clock of the device one hour ahead, the time left was right. At 360 and 1280 px, also with the text at 200%, no page scrolls sideways and axe finds nothing. In a disposable copy, seven protections were removed one at a time and a test failed each time.
+- **Learned:**
+  - A negative margin does not shrink a grid row, so an empty live region leaves a double gap. In a flex column it works.
+  - When a checked hold comes back still active with the clock at zero, the page needs a pause. Otherwise it asks again without stopping.
+- **Known limits:** the API does not say which order pays which hold, or why a hold was released. The page then shows the latest orders for that show. Numbered seats cannot be chosen until S1-20.
+- **Not verified:** a real screen reader, Firefox and Safari.
+- **Next:** S1-19, orders and tickets, and S1-20, the seat map.
 
 ### 2026-12-26. S1-21, check-in page
 

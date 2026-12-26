@@ -13,6 +13,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shows/show-page').then((m) => m.ShowPage),
   },
   {
+    path: 'shows/:showId/sections/:sectionId',
+    title: 'Choose your places | Butaca',
+    canActivate: [roleGuard('buyer')],
+    loadComponent: () =>
+      import('./features/checkout/choose-places-page').then((m) => m.ChoosePlacesPage),
+  },
+  {
+    path: 'holds/:holdId',
+    title: 'Your places | Butaca',
+    canActivate: [roleGuard('buyer')],
+    loadComponent: () => import('./features/checkout/hold-page').then((m) => m.HoldPage),
+  },
+  {
+    path: 'orders/:orderId',
+    title: 'Your purchase | Butaca',
+    canActivate: [roleGuard('buyer')],
+    loadComponent: () => import('./features/checkout/order-page').then((m) => m.OrderPage),
+  },
+  {
     path: 'check-in',
     title: 'Check-in | Butaca',
     canActivate: [roleGuard('gate-staff')],

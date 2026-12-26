@@ -119,6 +119,19 @@ describe('ShowPage', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Los Faroles | Butaca');
   });
 
+  it('leads to the tickets only where there is something to buy without choosing a seat', async () => {
+    const terrace = { ...floor, sectionId: 'terrace', name: 'Terrace' };
+    await open();
+    await answer(SHOW, aShow({ sections: [circle, floor, terrace] }));
+    expect(screen.queryByRole('link')).toBeNull();
+
+    await answerLeft({ circle: 47, floor: 212, terrace: 0 });
+
+    const link = screen.getByRole('link', { name: 'Get tickets for Floor' });
+    expect(link.getAttribute('href')).toBe('/shows/show-1/sections/floor');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
   it('counts one row and one ticket in singular', async () => {
     await open();
     await answer(
@@ -216,12 +229,14 @@ describe('ShowPage', () => {
     await answerLeft({ circle: 320, floor: 900 });
 
     expect(text()).toMatch(/Sales open Monday 4 January, 10:00 GMT/);
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('says that the sales are closed from the moment it starts, even without places', async () => {
     await open();
     await answer(SHOW, aShow({ startsAt: '2026-12-24T12:00:00' }));
-    await answerLeft({ circle: 0, floor: 0 });
+    await answerLeft({ circle: 0, floor: 3 });
+    expect(screen.queryByRole('link')).toBeNull();
 
     expect(text()).toContain('Sales are closed');
     expect(text()).not.toContain('Places can come back');

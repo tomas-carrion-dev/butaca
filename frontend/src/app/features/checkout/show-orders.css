@@ -1,0 +1,31 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  font-weight: var(--weight-strong);
+}
+
+ul {
+  display: grid;
+  justify-self: stretch;
+  padding: 0;
+  margin: 0;
+  background: var(--color-paper);
+  list-style: none;
+}
+
+li {
+  padding: var(--space-4);
+}
+
+li + li {
+  border-block-start: var(--tear);
+}

@@ -59,6 +59,8 @@ const NOT_FOUND = [400, 404];
             <butaca-section-ticket
               [section]="section"
               [available]="left().get(section.sectionId)"
+              [showId]="show.showId"
+              [onSale]="sales() === 'open'"
             />
           </li>
         }
