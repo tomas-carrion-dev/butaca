@@ -63,3 +63,10 @@ An invariant is required from the stage where its feature appears, and in every 
 ## Continuous check
 
 Besides the tests, a set of SQL queries recalculates every invariant from the data. It runs after each concurrency test, after each load run and, from stage 3, on a schedule in the running system. Any difference is an alert.
+
+- **The queries** are in [`src/test/resources/invariants`](../../backend/core/src/test/resources/invariants), one file for each rule. Each one returns the rows that are wrong. They read the tables of several modules together, which production code never does: whoever checks cannot trust the code that it checks.
+- **The name says when the rule holds.** `always-` is true at any moment, also in the middle of a purchase, so it is one statement that sees one moment. `settled-` is true when nothing is on its way.
+- **The ledger of the provider** is in another database, so `LedgerCheck` compares it in Java.
+- **The highest limit of a show is not in the database**, which keeps only the current one. Whoever runs the query of invariant 8 must know it.
+- **Each check names its shows.** The tests share a database, and some leave wrong data on purpose.
+- **Tests:** `RandomPurchasesTest`: many buyers at once, with every failure of the provider, listeners that fail, repeated messages, late authorizations and restarts. The `always-` queries run meanwhile, and at the end everything must match, also the ledger and the people that the door let in. `InvariantQueriesTest`: each query finds its own damage, and the others find nothing that is not wrong. How to repeat a failure is in [`testing.md`](../engineering/testing.md#random-runs).

@@ -44,6 +44,7 @@ Backend, from `backend/`. Requires JDK 25 installed; Maven finds it even if it r
 | `./mvnw verify` | Format, lint, compilation, tests, architecture and coverage |
 | `./mvnw spotless:apply` | Formats the code |
 | `./mvnw test -pl core -am -Dtest=ModulesTest -Dsurefire.failIfNoSpecifiedTests=false` | One test class |
+| `./mvnw test -pl core -am -Dtest=RandomPurchasesTest -Dsurefire.failIfNoSpecifiedTests=false -Dinvariants.runs=20` | Random purchases with failures and restarts, 20 seeds. [How to repeat one](docs/engineering/testing.md#random-runs) |
 | `./mvnw test -pl core -am -Dtest=OpenApiSnapshotTest -Dsurefire.failIfNoSpecifiedTests=false -Dopenapi.update=true` | Updates the OpenAPI snapshot after a deliberate change of the API |
 
 Frontend, from `frontend/`. Requires Node.js 24.15 or later in the 24 line.
