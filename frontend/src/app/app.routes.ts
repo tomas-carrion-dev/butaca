@@ -26,6 +26,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/checkout/hold-page').then((m) => m.HoldPage),
   },
   {
+    path: 'tickets',
+    title: 'My tickets | Butaca',
+    canActivate: [roleGuard('buyer')],
+    loadComponent: () => import('./features/tickets/tickets-page').then((m) => m.TicketsPage),
+  },
+  {
+    path: 'orders',
+    title: 'Your purchases | Butaca',
+    canActivate: [roleGuard('buyer')],
+    loadComponent: () => import('./features/tickets/orders-page').then((m) => m.OrdersPage),
+  },
+  {
     path: 'orders/:orderId',
     title: 'Your purchase | Butaca',
     canActivate: [roleGuard('buyer')],
