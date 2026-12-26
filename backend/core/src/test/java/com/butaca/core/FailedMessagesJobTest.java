@@ -73,6 +73,32 @@ class FailedMessagesJobTest {
         assertThat(output.getAll()).contains("ERROR").doesNotContain("Fictional Attendee");
     }
 
+    /** With a batch of two, the third one is only possible if a person removed another. */
+    @Test
+    void doesNotRememberMoreUnreadableMessagesThanABatch(CapturedOutput output) {
+        FailedEventPublications publications = mock();
+        doAnswer(call -> runs.add(call.getArgument(0))).when(publications).resubmit(any());
+        var second = Duration.ofSeconds(1);
+        new FailedMessagesJob(publications, new EventsProperties(second, 2, 1, second, second, 10)).run();
+        var filter = runs.getLast().getFilter();
+        var messages =
+                Stream.generate(() -> message(1, Duration.ofHours(1))).limit(3).toList();
+        messages.forEach(
+                message -> when(message.getEvent()).thenThrow(new IllegalArgumentException("Fails on purpose")));
+        var first = messages.getFirst();
+
+        messages.subList(0, 2).forEach(filter::test);
+        messages.subList(0, 2).forEach(filter::test);
+        assertThat(output.getAll()).containsOnlyOnce(first.getIdentifier().toString());
+
+        filter.test(messages.getLast());
+        filter.test(first);
+        assertThat(output.getAll()
+                        .lines()
+                        .filter(line -> line.contains(first.getIdentifier().toString())))
+                .hasSize(2);
+    }
+
     /** The unreadable ones do not count, because they are not delivered. */
     @Test
     void eachRunDeliversALimitedNumber() {

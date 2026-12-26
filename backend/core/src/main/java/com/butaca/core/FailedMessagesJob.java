@@ -36,7 +36,7 @@ class FailedMessagesJob {
     private final EventsProperties properties;
     private final AtomicBoolean running = new AtomicBoolean();
 
-    /** The ones already reported by this process. */
+    /** The ones already reported by this process. Never more than a batch, which is all that a run can find. */
     private final Set<UUID> unreadable = ConcurrentHashMap.newKeySet();
 
     FailedMessagesJob(FailedEventPublications failedMessages, EventsProperties properties) {
@@ -101,7 +101,12 @@ class FailedMessagesJob {
         try {
             return Optional.of(message.getEvent().getClass().getName());
         } catch (RuntimeException e) {
-            if (unreadable.add(message.getIdentifier())) {
+            if (!unreadable.contains(message.getIdentifier())) {
+                if (unreadable.size() >= properties.batchSize()) {
+                    // Some of them are no longer in the database. The others are reported again
+                    unreadable.clear();
+                }
+                unreadable.add(message.getIdentifier());
                 // Without the exception, whose text can have a part of the message
                 LOG.error(
                         "Message {} cannot be read ({}). It will not be delivered",
