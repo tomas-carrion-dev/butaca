@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-15, S1-16, S1-17, S1-22, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is in progress: its states (PR 1 of 3) and its persistence and messages (PR 2 of 3) are done, and the deadline and the recovery come next. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. No test in the repo covers a whole purchase with both Booking and Payments yet. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-22, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is done, so the checkout (S1-18) and the invariants suite (S1-23) can start. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -29,6 +29,21 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-25. S1-14, deadline and recovery (PR 3 of 3)
+
+[PR #27](https://github.com/tomas-carrion-dev/butaca/pull/27)
+
+- **Done:** an order that waits too long for its authorization asks Payments to void it, and keeps its places until Payments confirms it. A message whose listener failed is delivered again without a restart, with a wait that doubles up to 5 minutes. From the tenth attempt, each failure is an error for a person. What a stopped process left halfway counts as failed after 2 minutes. An order that waits more than 5 minutes for Payments or Ticketing is logged as an error, once for each status.
+- **Evidence:** `./mvnw verify` passes and the OpenAPI snapshot did not change. With the real modules and simulator, the process stopped at each of the 14 messages of a purchase, every listener failed once before and once after its work, and every message was delivered again while it was being handled: each order finished with one charge at most. The deadline passed with each behaviour of the provider and with the provider down. Two instances ran their jobs at once. In disposable copies, each protection was removed and a test failed: the job that delivers again, its large batch, the ages of the unfinished messages, keeping the places until the void, the version of the order, and the mark of a reported order. With 1,000,000 orders, each search used its partial index: 0.4 ms for a batch of 100 late orders, and 5.7 ms to mark 100 stuck ones.
+- **Learned:**
+  - Modulith takes the oldest failed messages up to the size of the batch, and only then applies the filter. With a small batch, a few messages that always fail hide the rest for ever.
+  - Without the ages of `staleness`, a message that a stopped process was handling stays like that until the next start.
+  - The filter must not fail. An unreadable message would end the whole run each time, so its type is read with care.
+  - A test that stops the process must ignore the interruption of an orderly shutdown. Otherwise the listener fails and marks its message, which a real stop never does.
+- **Known limits:** a message is not discarded after any number of failures: a person must act. A failed message can wait up to 5 minutes more after its cause is gone.
+- **Pending:** the guided code review by the maintainer.
+- **Next:** S1-18, the checkout, and S1-23, the invariants suite.
 
 ### 2026-12-25. S1-22, container images
 
