@@ -6,7 +6,7 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 
 | Stage | Result | Version |
 |---|---|---|
-| 1. Modular monolith | A full purchase, safe under concurrency | `v0.1.0` |
+| 1. Modular monolith | A full purchase, safe under concurrency | `v0.1.1` |
 | 2. Events and microservices | The invariants survive the failure of any service | `v0.2.0` |
 | 3. Observability and lab | Lab, measured results, **publication** | `v1.0.0` |
 | 4. Kubernetes | Automatic rollback of a faulty canary | `v1.x` |
