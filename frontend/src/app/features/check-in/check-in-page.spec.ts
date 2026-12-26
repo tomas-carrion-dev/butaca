@@ -111,6 +111,8 @@ describe('CheckInPage', () => {
     } finally {
       TestBed.resetTestingModule();
       vi.useRealTimers();
+      // The id of the device stays there, and the tests of other files can share it
+      localStorage.clear();
     }
   });
 
