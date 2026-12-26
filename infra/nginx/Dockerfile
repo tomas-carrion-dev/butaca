@@ -20,5 +20,4 @@ COPY --from=website /sources/dist/butaca-web/browser/ /usr/share/nginx/html/
 ENV NGINX_ENVSUBST_FILTER="^(BUTACA_|NGINX_LOCAL_RESOLVERS$)"
 # The image gives the DNS of the container in NGINX_LOCAL_RESOLVERS
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
-USER nginx
 EXPOSE 8080
