@@ -1,0 +1,36 @@
+/* Free has an outline, chosen is filled and has a mark, and taken is crossed out without an outline */
+.seat {
+  position: relative;
+  flex: none;
+  inline-size: var(--size-seat);
+  block-size: var(--size-seat);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--seat-radius);
+  font: var(--weight-strong) var(--text-small) / var(--leading-body) var(--font-text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.seat:focus-visible {
+  outline-offset: var(--line);
+}
+
+.seat[aria-selected='true'] {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+.seat[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--space-2) var(--line);
+  border-block-end: var(--line-strong) solid;
+}
+
+.seat[aria-disabled] {
+  border-color: transparent;
+  color: var(--color-text-soft);
+  text-decoration: line-through;
+  text-decoration-thickness: var(--line);
+  cursor: default;
+}

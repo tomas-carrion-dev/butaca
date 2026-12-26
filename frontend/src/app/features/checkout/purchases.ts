@@ -36,6 +36,12 @@ export function receivedHold(holdId: Signal<string>): HttpResourceRef<ReceivedHo
   );
 }
 
+/** How many tickets of the show the buyer can still get. */
+export const allowanceRequest = (showId: string) => ({
+  url: `/api/v1/shows/${encodeURIComponent(showId)}/allowance`,
+  timeout: TIMEOUT_MS,
+});
+
 /** The latest orders of the buyer, of any show. */
 export function latestOrders(): HttpResourceRef<OrderPage | undefined> {
   return httpResource<OrderPage>(() => ({ url: ORDERS, timeout: TIMEOUT_MS }));

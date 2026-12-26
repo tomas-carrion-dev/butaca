@@ -8,6 +8,7 @@ import type {
   PurchaseLimitExceededProblem,
   RequestInProgressProblem,
   SalesClosedProblem,
+  SeatsUnavailableProblem,
   ShowNotOnSaleProblem,
   ValidationProblem,
 } from '../../core/api/butaca-v1';
@@ -21,6 +22,7 @@ export type Problem =
   | PurchaseLimitExceededProblem
   | RequestInProgressProblem
   | SalesClosedProblem
+  | SeatsUnavailableProblem
   | ShowNotOnSaleProblem
   | ValidationProblem;
 

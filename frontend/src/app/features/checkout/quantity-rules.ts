@@ -1,6 +1,6 @@
 import { min, required, SchemaFn, validate, validateHttp } from '@angular/forms/signals';
 import type { AllowanceDetails } from '../../core/api/butaca-v1';
-import { TIMEOUT_MS } from './purchases';
+import { allowanceRequest } from './purchases';
 
 /** The buyer cannot get any more tickets, whatever the number is. */
 export const NONE_LEFT = 'none-left';
@@ -13,9 +13,13 @@ export function limitError({ maxTicketsPerBuyer: max, remaining }: AllowanceDeta
     message:
       remaining === max
         ? `Each buyer can have ${max} tickets for this show. ${choose}`
-        : `You already have ${max - remaining} of the ${max} tickets that each buyer can have. ${choose}`,
+        : `You have bought or are holding ${max - remaining} of the ${max} tickets that each buyer can have. ${choose}`,
   };
 }
+
+/** The API does not say which tickets are bought and which are only held. */
+export const limitReached = (max: number): string =>
+  `You have reached the limit of ${max} ${max === 1 ? 'ticket' : 'tickets'} for this show. It counts what you bought and what you are holding and have not paid yet.`;
 
 /** They only help while choosing. The server checks the number again. */
 export function quantityRules(showId: () => string): SchemaFn<{ quantity: number | null }> {
@@ -27,10 +31,7 @@ export function quantityRules(showId: () => string): SchemaFn<{ quantity: number
       Number.isInteger(value() ?? 1) ? undefined : { kind: 'whole', message },
     );
     validateHttp(path.quantity, {
-      request: () => ({
-        url: `/api/v1/shows/${encodeURIComponent(showId())}/allowance`,
-        timeout: TIMEOUT_MS,
-      }),
+      request: () => allowanceRequest(showId()),
       onSuccess: (allowance: AllowanceDetails, { value }) =>
         (value() ?? 0) > allowance.remaining ? limitError(allowance) : undefined,
       // Not knowing the limit is not a reason to stop: the server decides

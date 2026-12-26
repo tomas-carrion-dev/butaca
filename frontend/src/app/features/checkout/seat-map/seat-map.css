@@ -1,0 +1,12 @@
+/* It scrolls sideways here, so the page never does */
+:host {
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  overflow-x: auto;
+  scroll-padding-inline-start: calc(var(--size-seat) + var(--space-4));
+}
+
+/* The rows have room for the focus above and below, and share it */
+butaca-seat-row + butaca-seat-row {
+  margin-block-start: calc(var(--space-2) * -1);
+}
