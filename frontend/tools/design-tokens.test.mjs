@@ -40,7 +40,7 @@ const allowed = [
   ['--color-text-soft', everywhere, TEXT],
   ['--color-danger', everywhere, TEXT],
   ['--color-success', ['--color-page', '--color-paper'], TEXT],
-  ['--color-on-action', ['--color-action'], TEXT],
+  ['--color-on-action', ['--color-action', '--color-success'], TEXT],
   ['--color-mine', ['--color-text'], TEXT],
   ['--color-border', everywhere, CONTROL],
   ['--color-focus', everywhere, CONTROL],

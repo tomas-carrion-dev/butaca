@@ -28,6 +28,7 @@
   --text-date: 3.5rem;
   --text-page-title: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
   --text-figure: min(clamp(5rem, 4rem + 3vw, 6.25rem), 30vw); /* Fits with enlarged text */
+  --text-result: min(clamp(3.5rem, 2.5rem + 4vw, 6rem), 19vw); /* Read at arm's length */
   --weight-body: 400;
   --weight-strong: 700;
   --weight-display: 800;
@@ -62,6 +63,8 @@
   --size-ticket: 8rem;
   --size-field: 30rem;
   --size-dialog: 30rem;
+  --size-code: 12rem; /* Narrower than this, the button goes below the field */
+  --size-result-mark: 0.72em;
   --size-page: 66rem; /* 64rem of content and its margins */
 
   /* The seat, relative to the size of its number */

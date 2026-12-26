@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { completeLogin } from './core/auth/guards';
+import { completeLogin, roleGuard } from './core/auth/guards';
 
 export const routes: Routes = [
   {
@@ -11,6 +11,19 @@ export const routes: Routes = [
     path: 'shows/:showId',
     title: 'Show | Butaca',
     loadComponent: () => import('./features/shows/show-page').then((m) => m.ShowPage),
+  },
+  {
+    path: 'check-in',
+    title: 'Check-in | Butaca',
+    canActivate: [roleGuard('gate-staff')],
+    loadComponent: () =>
+      import('./features/check-in/choose-show-page').then((m) => m.ChooseShowPage),
+  },
+  {
+    path: 'check-in/:showId',
+    title: 'Check-in | Butaca',
+    canActivate: [roleGuard('gate-staff')],
+    loadComponent: () => import('./features/check-in/check-in-page').then((m) => m.CheckInPage),
   },
   { path: 'signed-in', canActivate: [completeLogin], children: [] },
   {
