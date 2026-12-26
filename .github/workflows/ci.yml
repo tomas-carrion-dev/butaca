@@ -156,8 +156,6 @@ jobs:
     timeout-minutes: 10
     env:
       CYCLONEDX_VERSION: 2.9.3
-      OSV_SCANNER_VERSION: 2.8.1
-      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,12 +178,7 @@ jobs:
             ~/.m2/wrapper
           key: maven-dependencies-v1-${{ env.CYCLONEDX_VERSION }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-dependencies-v1-
-      - name: Install OSV-Scanner
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
-            "https://github.com/google/osv-scanner/releases/download/v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
-          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum --check
-          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - run: bash .github/workflows/install-osv-scanner.sh
       # OSV-Scanner cannot resolve a Maven build with several modules, so Maven lists its dependencies
       - name: List the backend dependencies
         if: needs.changes.outputs.backend == 'true'
@@ -204,7 +197,7 @@ jobs:
           if [ "$FRONTEND" = true ]; then options+=(-L frontend/package-lock.json); fi
           # Exceptions, each with its reason. Without this option the scanner ignores a file in the root
           if [ -f osv-scanner.toml ]; then options+=(--config osv-scanner.toml); fi
-          "$RUNNER_TEMP/osv-scanner" scan source "${options[@]}"
+          osv-scanner scan source "${options[@]}"
 
   images:
     name: Images
@@ -212,22 +205,11 @@ jobs:
     if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      # The versions of the dependencies job
-      OSV_SCANNER_VERSION: 2.8.1
-      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install OSV-Scanner
-        run: |
-          mkdir "$RUNNER_TEMP/bin"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/osv-scanner" \
-            "https://github.com/google/osv-scanner/releases/download/v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
-          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/bin/osv-scanner" | sha256sum --check
-          chmod +x "$RUNNER_TEMP/bin/osv-scanner"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: bash .github/workflows/install-osv-scanner.sh
       - run: docker compose -f infra/compose.yaml build
       - name: Scan the images
         run: |
