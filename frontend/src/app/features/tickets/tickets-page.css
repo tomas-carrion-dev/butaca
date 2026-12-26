@@ -7,6 +7,11 @@
   font-weight: var(--weight-strong);
 }
 
+/* The zone, such as "GMT-3", would break at its hyphen */
+.when span {
+  white-space: nowrap;
+}
+
 .when + p {
   color: var(--color-text-soft);
 }

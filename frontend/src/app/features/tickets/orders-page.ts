@@ -29,7 +29,7 @@ import { ListProgress } from './list-progress';
       <ul>
         @for (order of orders(); track order.orderId) {
           <li>
-            <butaca-ticket-card [state]="order.status === 'COMPLETED' ? 'mine' : 'available'">
+            <butaca-ticket-card>
               <h2>
                 <a [routerLink]="['/orders', order.orderId]">{{ order.showTitle }}</a>
               </h2>

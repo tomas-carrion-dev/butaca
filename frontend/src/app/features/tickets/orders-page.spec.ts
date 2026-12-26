@@ -2,8 +2,6 @@ import { screen } from '@testing-library/angular';
 import { OrdersPage } from './orders-page';
 import { anOrder, answer, logIn, openPage, ORDERS, press, refuse, text } from './testing';
 
-const state = () => document.querySelector('li butaca-ticket-card')?.getAttribute('data-state');
-
 describe('OrdersPage', () => {
   it('says what was bought, when, for how much and how it goes', async () => {
     await openPage(OrdersPage);
@@ -16,17 +14,15 @@ describe('OrdersPage', () => {
     expect(text()).toContain('Your purchase is complete');
     expect(text()).toContain('2 tickets, 24 December 2026, 20:45');
     expect(text()).toMatch(/Paid\s*€76.00/);
-    expect(state()).toBe('mine');
   });
 
-  it('does not show as owned what was cancelled', async () => {
+  it('says that a cancelled purchase was not charged', async () => {
     await openPage(OrdersPage);
     await answer(ORDERS, { items: [anOrder({ status: 'CANCELLED', quantity: 1 })] });
 
     await screen.findByText('This purchase was cancelled');
     expect(text()).toContain('1 ticket,');
     expect(text()).toContain('Not charged');
-    expect(state()).toBe('available');
   });
 
   it('brings more, and tries again if they fail', async () => {

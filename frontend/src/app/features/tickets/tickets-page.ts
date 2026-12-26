@@ -33,7 +33,7 @@ import { TicketEntry } from './ticket-entry';
             <p class="when">
               <time [attr.datetime]="purchase.showStartsAt"
                 >{{ purchase.showStartsAt | date: 'EEEE d MMMM y, HH:mm' }}
-                {{ purchase.showStartsAt | butacaZone }}</time
+                <span>{{ purchase.showStartsAt | butacaZone }}</span></time
               >
             </p>
             <p>{{ purchase.venue }}, {{ purchase.sectionName }}</p>
