@@ -35,23 +35,28 @@ jobs:
       - id: areas
         env:
           EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
           BRANCH: ${{ github.head_ref }}
         run: |
           backend=false
           frontend=false
           images=false
           # A pull request is checked out as a merge commit: its first parent is the target branch
-          if [ "$EVENT" = pull_request ] && [[ $BRANCH == backport/* ]]; then
-            # The content of main was tested in its release, so only what is different from it counts.
-            # The next version does not: the old one is put back here, before the comparison
+          if [ "$BASE" = develop ] && [[ $BRANCH == backport/* ]]; then
+            # The content of main was tested in its release, so only what is different from it counts
             git fetch --quiet --depth 1 origin main
-            old=$(git show FETCH_HEAD:frontend/package.json | jq -r .version)
             new=$(jq -r .version frontend/package.json)
-            if [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$ ]]; then
-              git ls-files -z '*pom.xml' frontend/package.json frontend/package-lock.json |
-                xargs -0 sed -i "s/$new/$old/"
-            fi
-            files=$(git diff --name-only --no-renames FETCH_HEAD)
+            [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$ ]] || new=invalid
+            versions=$(git ls-files backend/pom.xml 'backend/*/pom.xml' frontend/package.json frontend/package-lock.json)
+            files=$(
+              git diff --name-only --no-renames FETCH_HEAD HEAD | grep -vxF "$versions" || true
+              # These must be the ones of main with the next version, and nothing else. It looks at all of
+              # them, because one that kept the old version is the same as in main, and does not build
+              project='<artifactId>butaca-backend</artifactId>\s*<version>|"name": "butaca-web",\s*"version": "'
+              for file in $versions; do
+                cmp -s "$file" <(git show "FETCH_HEAD:$file" | sed -zE "s#($project)[^<\"]*#\1$new#g") || echo "$file"
+              done
+            )
           elif [ "$EVENT" = pull_request ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           else
