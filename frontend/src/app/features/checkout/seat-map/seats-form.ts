@@ -86,8 +86,10 @@ export class SeatsForm {
       ? this.allowance.value()
       : { maxTicketsPerBuyer: this.max(), remaining: this.max() },
   );
-  protected readonly allUsed = computed(() => limitReached(this.max()));
-  protected readonly hint = computed(() => `Up to ${this.max()} per buyer, counting all sections.`);
+  protected readonly allUsed = computed(() => limitReached(this.limit().maxTicketsPerBuyer));
+  protected readonly hint = computed(
+    () => `Up to ${this.limit().maxTicketsPerBuyer} per buyer, counting all sections.`,
+  );
 
   /** What the server compares when the same key arrives twice. */
   private readonly content = computed(() =>
@@ -176,18 +178,20 @@ export class SeatsForm {
   }
 
   protected async hold(): Promise<void> {
-    const content = this.content();
+    const key = this.key();
     this.sending.set(true);
     this.locked.set(true);
     this.notices.set([]);
-    const answer = await this.purchases.placeHold(this.key(), {
+    this.answer.set(undefined);
+    const answer = await this.purchases.placeHold(key, {
       showId: this.show().showId,
       sectionId: this.section().sectionId,
       seatIds: this.seats().map(({ seatId }) => seatId),
     });
     if (answer.kind === 'done') {
+      // Also from another section: the time to pay these seats is running
       await this.router.navigate(['/holds', answer.value.holdId], { replaceUrl: true });
-    } else if (answer.kind !== 'left' && content === this.content()) {
+    } else if (answer.kind !== 'left' && key === this.key()) {
       this.finish(answer);
     }
   }
@@ -212,6 +216,7 @@ export class SeatsForm {
     if (problem.type === '/problems/seats-unavailable') {
       const refused = new Set(problem.seatIds);
       this.taken.update((taken) => new Set([...taken, ...refused]));
+      // Now, because an availability from before the request can be waiting to replace `taken`
       this.selection.update((selection) => withoutTaken(selection, refused));
     }
     if (problem.type === '/problems/purchase-limit-exceeded') {
@@ -245,19 +250,22 @@ export class SeatsForm {
 
   /** The summary stays over the end of the page, so it can cover what has the focus. */
   protected keepFocusInView(): void {
-    const uncover = () => {
+    const measure = () => {
       const focused = document.activeElement;
       const summary = this.summary()?.nativeElement;
       if (!summary || !this.element.contains(focused) || summary.contains(focused)) {
-        return;
+        return 0;
       }
       const { top, bottom } = focused!.getBoundingClientRect();
       const covered = bottom + focused!.clientHeight / 2 - summary.getBoundingClientRect().top;
-      if (covered > 0 && top < window.innerHeight) {
+      return top < window.innerHeight ? Math.max(covered, 0) : 0;
+    };
+    const uncover = (covered: number) => {
+      if (covered > 0) {
         window.scrollBy(0, covered);
       }
     };
-    afterNextRender({ read: uncover }, { injector: this.injector });
+    afterNextRender({ earlyRead: measure, write: uncover }, { injector: this.injector });
   }
 }
 

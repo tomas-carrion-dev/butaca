@@ -336,6 +336,20 @@ describe('SeatsForm', () => {
       expect(error()).toContain('You can choose up to 2 seats.');
     });
 
+    it('is the one that the server says now', async () => {
+      await openCircle();
+      await choose('E, seat 11');
+      await press(/^Hold 1 seat/);
+
+      await refuse(placeHold(), 422, {
+        type: '/problems/purchase-limit-exceeded',
+        maxTicketsPerBuyer: 2,
+        remaining: 0,
+      });
+
+      expect(text()).toContain('You have reached the limit of 2 tickets');
+    });
+
     it('leaves nothing to choose when it is reached', async () => {
       await openCircle({ remaining: 0 });
 
@@ -404,6 +418,25 @@ describe('SeatsForm', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
 
+    it('is explained when an older availability, where it was free, arrives before', async () => {
+      await openCircle();
+      await choose('E, seat 12', 'E, seat 13');
+      await returnToTab();
+      const older = requestTo('GET', `${SHOW}/availability`);
+      await press(/^Hold 2 seats/);
+      older.flush({
+        showId: 'show-1',
+        sections: [{ sectionId: 'circle', available: 6, unavailableSeatIds: [] }],
+      });
+      await settle();
+
+      await loseSeats('E12');
+
+      expect(error()).toContain('Row E, seat 12 is no longer available.');
+      expect(selected()).toEqual(['Row E, seat 13']);
+      await answerTaken('E12');
+    });
+
     it('asks to choose again when none is left, and does not lose the focus', async () => {
       await openCircle();
       await choose('E, seat 12');
@@ -465,6 +498,23 @@ describe('SeatsForm', () => {
       expect(address()).toBe('/holds/hold-1');
     });
 
+    it('still offers to try again when nothing is left for the buyer', async () => {
+      await openStep(ChoosePlacesPage, { showId: 'show-1', sectionId: 'circle' });
+      await answer(SHOW, showWithSeats());
+      await answerTaken();
+      await choose('E, seat 12');
+      await press(/^Hold 1 seat/);
+      await refuse(placeHold(), 0);
+
+      // It counts the hold whose answer was lost
+      await answer(`${SHOW}/allowance`, { maxTicketsPerBuyer: 4, remaining: 0 });
+      await press('Try again');
+
+      placeHold().flush(aHold());
+      await settle();
+      expect(address()).toBe('/holds/hold-1');
+    });
+
     it('goes on not knowing until the server says it', async () => {
       await openCircle();
       await choose('E, seat 12');
@@ -509,6 +559,11 @@ describe('SeatsForm', () => {
     await refuse(placeHold(), status, body);
 
     expect(error()).toContain(why);
+    const first = screen.getByRole('alert');
+    await press(/^Hold 1 seat/);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await refuse(placeHold(), status, body);
+    expect(screen.getByRole('alert')).not.toBe(first);
     await choose('E, seat 13');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(selected()).toHaveLength(2);
@@ -531,6 +586,34 @@ describe('SeatsForm', () => {
     expect(button('Hold 1 seat for €64.00')).toBeTruthy();
     await goTo({ sectionId: 'circle' });
     expect(selected()).toEqual([]);
+  });
+
+  it('does not mix an answer with a later request for the same seats', async () => {
+    await openCircle();
+    await choose('E, seat 12');
+    await press(/^Hold 1 seat/);
+    const first = placeHold();
+    await goTo({ sectionId: 'balcony' });
+    await goTo({ sectionId: 'circle' });
+    await choose('E, seat 12');
+
+    await refuse(first, 0);
+
+    expect(text()).not.toContain('No answer arrived');
+    expect(button(/^Hold 1 seat/)).toBeTruthy();
+  });
+
+  it('goes to the hold also from another section, because its time is running', async () => {
+    await openCircle();
+    await choose('E, seat 12');
+    await press(/^Hold 1 seat/);
+    const request = placeHold();
+    await goTo({ sectionId: 'balcony' });
+
+    request.flush(aHold());
+    await settle();
+
+    expect(address()).toBe('/holds/hold-1');
   });
 
   describe('the free seats', () => {

@@ -1,4 +1,4 @@
-@if (limit().remaining === 0) {
+@if (limit().remaining === 0 && !locked()) {
   <p butacaStepFocus>{{ allUsed() }}</p>
 } @else {
   <div class="choose">

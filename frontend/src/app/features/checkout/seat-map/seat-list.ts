@@ -19,16 +19,16 @@ import type { SeatIds } from './seat-selection';
     </div>
     <fieldset>
       <legend>Row {{ row().label }}</legend>
-      @for (seat of row().seats; track seat.seatId) {
-        <label [class.taken]="taken().has(seat.seatId)">
+      @for (seat of seats(); track seat.seatId) {
+        <label [class.taken]="seat.taken">
           <!-- The box shows the selection, which can refuse the change -->
           <input
             type="checkbox"
-            [checked]="chosen().has(seat.seatId)"
-            [disabled]="locked() || taken().has(seat.seatId)"
+            [checked]="seat.chosen"
+            [disabled]="locked() || seat.taken"
             (click)="$event.preventDefault(); toggled.emit(seat.seatId)"
           />
-          Seat {{ seat.number }}{{ taken().has(seat.seatId) ? ', taken' : '' }}
+          Seat {{ seat.number }}{{ seat.taken ? ', taken' : '' }}
         </label>
       }
     </fieldset>
@@ -45,6 +45,14 @@ export class SeatList {
   /** The position of the row in the section. */
   protected readonly shown = linkedSignal({ source: this.rows, computation: () => 0 });
   protected readonly row = computed(() => this.rows()[this.shown()]);
+  protected readonly seats = computed(() =>
+    this.row().seats.map(({ seatId, number }) => ({
+      seatId,
+      number,
+      chosen: this.chosen().has(seatId),
+      taken: this.taken().has(seatId),
+    })),
+  );
   protected readonly options = computed(() =>
     this.rows().map(({ label, seats }) => ({
       label,

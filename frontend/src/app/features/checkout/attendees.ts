@@ -49,6 +49,7 @@ export const emptyPayment = ({ quantity, seats }: PlacesToPay): Payment => ({
 /** A check of the hold brings the same places again, and it must not empty the names. */
 export const samePlaces = (one: PlacesToPay, other: PlacesToPay): boolean =>
   one.quantity === other.quantity &&
+  one.seats.length === other.seats.length &&
   one.seats.every(({ seatId }, index) => seatId === other.seats.at(index)?.seatId);
 
 /** Without the spaces that nobody sees. */
