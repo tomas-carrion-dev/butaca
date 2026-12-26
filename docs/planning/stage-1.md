@@ -296,6 +296,7 @@ flowchart LR
   - The QR code can be read from a phone screen, and has a text alternative.
 
 ### S1-20. Seat map
+- **Status:** ✅ Done in [PR #31](https://github.com/tomas-carrion-dev/butaca/pull/31)
 - **Depends on:** S1-12, S1-18
 - **Files:** `frontend/src/app/features/checkout/seat-map/`
 - **Do:** map loaded with `@defer`, equivalent list, selection up to the limit, reset with `linkedSignal` when the section changes, and handling of seats taken by someone else.

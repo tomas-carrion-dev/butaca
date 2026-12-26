@@ -50,6 +50,7 @@ They are in [`shared`](../../frontend/src/app/shared).
 | `butaca-dialog` | A question that must be answered first | Name the seats in the heading and the consequence in the text: both are read when it opens. Put the safe answer first, because it gets the focus |
 | `butaca-ticket-card` | A show, a section, a hold or a ticket | Its state is `available`, `mine` or `sold-out`. What you get goes in the body and what you pay in the `stub`. Between tickets of a list, use `--tear` |
 | `butaca-seat` | The row and number of **one numbered seat** | Never in a general admission section, and never as an icon |
+| `butaca-seat-map`, in [`checkout`](../../frontend/src/app/features/checkout/seat-map) | Choosing seats, always next to `butaca-seat-list`, which has the same ones | Free has an outline, chosen is dark with a mark, and taken is crossed out without an outline. Chosen is not yellow: it is not the buyer's yet. It draws no stage, because the API does not say where it is |
 
 The number sits inside the seat, seen from above, so the shape carries the information.
 
