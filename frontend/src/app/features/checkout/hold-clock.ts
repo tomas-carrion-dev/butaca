@@ -49,7 +49,8 @@ function warningAt(seconds: Signal<number>): Signal<string> {
     computation: (left, previous) => {
       const before = previous?.source ?? left;
       const passed = WARNINGS_IN_SECONDS.some((warning) => before > warning && left <= warning);
-      if (!passed) {
+      // At zero there is nothing to warn about: the server says what happened
+      if (!passed || left === 0) {
         return previous?.value ?? '';
       }
       const minutes = Math.ceil(left / 60);

@@ -9,6 +9,7 @@ import {
   answer,
   aShow,
   button,
+  goTo,
   heading,
   HOLDS,
   http,
@@ -171,6 +172,26 @@ describe('ChoosePlacesPage', () => {
   });
 
   describe('trying again', () => {
+    it('uses another key in another section', async () => {
+      const [floor] = aShow().sections;
+      const terrace = { ...floor, sectionId: 'terrace', name: 'Terrace' };
+      await openStep(ChoosePlacesPage, { showId: 'show-1', sectionId: 'floor' });
+      await answer(SHOW, aShow({ sections: [floor, terrace] }));
+      await answerLeft(212);
+      await answerAllowance(4);
+      await press(/Hold 1 place/);
+      const first = placeHold();
+      await refuse(first, 503);
+
+      await goTo({ sectionId: 'terrace' });
+      expect(text()).not.toContain('No answer arrived');
+      await press(/Hold 1 place/);
+
+      const second = placeHold();
+      second.flush(aHold());
+      expect(keyOf(second)).not.toBe(keyOf(first));
+    });
+
     it('keeps the key for the same number, and changes it for another one', async () => {
       await openFloor();
       await answerAllowance(4);
@@ -301,12 +322,13 @@ describe('ChoosePlacesPage', () => {
   it('loads the show again after a failure', async () => {
     await openStep(ChoosePlacesPage, { showId: 'show-1', sectionId: 'floor' });
     expect(heading()).toBe('Loading the section');
-    await answerLeft(212);
+    await refuse(requestTo('GET', `${SHOW}/availability`), 0);
     await refuse(requestTo('GET', SHOW), 0);
     expect(heading()).toBe('This show did not load');
 
     await press('Try again');
     await answer(SHOW, aShow());
+    await answerLeft(212);
     await answerAllowance(4);
 
     expect(heading()).toBe('How many places in Floor?');

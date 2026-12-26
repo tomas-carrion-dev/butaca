@@ -18,6 +18,8 @@ export const ORDERS = '/api/v1/orders';
 export const TIMEOUT_MS = 10_000;
 
 const WAITS_MS = [1_000, 2_000, 4_000];
+/** Whatever the server asks for, the buyer does not wait longer than this. */
+const LONGEST_WAIT_MS = 10_000;
 const NO_ANSWER = [0, 502, 503, 504];
 
 /** A hold and the moment when it arrived, on a clock that nobody can change. */
@@ -88,5 +90,5 @@ function retryAfterMs(error: unknown): number | undefined {
   const seconds = Number(
     error instanceof HttpErrorResponse ? error.headers.get('Retry-After') : undefined,
   );
-  return seconds > 0 ? seconds * 1_000 : undefined;
+  return seconds > 0 ? Math.min(seconds * 1_000, LONGEST_WAIT_MS) : undefined;
 }

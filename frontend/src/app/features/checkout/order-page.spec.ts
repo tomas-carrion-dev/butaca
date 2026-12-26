@@ -6,6 +6,7 @@ import { OrderPage } from './order-page';
 import {
   anOrder,
   answer,
+  goTo,
   heading,
   http,
   leave,
@@ -171,9 +172,26 @@ describe('OrderPage', () => {
     expect(question.cancelled).toBe(true);
   });
 
-  it('says that an order of another buyer was not found', async () => {
+  it('starts again with another order', async () => {
+    await openOrder({ status: 'COMPLETED' });
+    await wait(10_000);
+    await goTo({ orderId: 'order-2' });
+    expect(heading()).toBe('Loading your purchase');
+
+    await answer('/api/v1/orders/order-2', anOrder({ orderId: 'order-2' }));
+
+    expect(heading()).toBe('We are confirming your payment');
+    expect(text()).not.toContain('longer than usual');
+    await wait(1_000);
+    requestTo('GET', '/api/v1/orders/order-2');
+  });
+
+  it.each([
+    ['of another buyer', 404],
+    ['whose id is not valid', 400],
+  ])('says that an order %s was not found', async (_, status) => {
     await openStep(OrderPage, { orderId: 'order-1' });
-    await refuse(requestTo('GET', ORDER), 404);
+    await refuse(requestTo('GET', ORDER), status);
 
     expect(heading()).toBe('We could not find this purchase');
     expect(text()).toContain('belongs to another account');

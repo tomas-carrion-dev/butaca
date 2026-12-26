@@ -79,7 +79,7 @@ export class OrderPage {
   readonly orderId = input.required<string>();
 
   private readonly progress = orderProgress(this.orderId);
-  protected readonly slow = longerThanUsual();
+  protected readonly slow = longerThanUsual(this.orderId);
 
   protected readonly order = computed(() => this.progress().order);
   protected readonly words = computed(() => {
@@ -91,10 +91,10 @@ export class OrderPage {
     ['AUTHORIZING', 'CAPTURING'].includes(this.order()?.status ?? ''),
   );
 
-  protected readonly interrupted = computed(() => this.progress().answer === 'unknown');
+  protected readonly interrupted = computed(() => this.progress().failure === 'unknown');
   protected readonly failure = computed(() => {
-    const { answer } = this.progress();
-    return answer === 'signed-out' || answer === 'not-found' ? answer : undefined;
+    const { failure } = this.progress();
+    return failure === 'unknown' ? undefined : failure;
   });
 
   constructor() {

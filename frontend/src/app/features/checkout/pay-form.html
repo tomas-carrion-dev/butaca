@@ -99,15 +99,17 @@
           Pay {{ hold().totalPrice | butacaPrice }}
         }
       </button>
-      <button
-        type="button"
-        butacaButton
-        variant="quiet"
-        [sending]="paying() || releasing()"
-        (click)="dialog.open()"
-      >
-        {{ releasing() ? 'Giving up' : 'Give up' }} {{ these() }}
-      </button>
+      @if (!uncertain()) {
+        <button
+          type="button"
+          butacaButton
+          variant="quiet"
+          [sending]="paying() || releasing()"
+          (click)="dialog.open()"
+        >
+          {{ releasing() ? 'Giving up' : 'Give up' }} {{ these() }}
+        </button>
+      }
     </div>
   </butaca-ticket-card>
 </form>

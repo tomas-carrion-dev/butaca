@@ -10,6 +10,7 @@ import {
   answer,
   aShow,
   button,
+  goTo,
   heading,
   HOLD,
   http,
@@ -204,6 +205,18 @@ describe('HoldPage', () => {
       expect(name(1).value).toBe('Lucía Ferrer');
     });
 
+    it('never says that 0 minutes are left, after the computer slept', async () => {
+      await openHold();
+      const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 480_000);
+
+      await wait(300);
+      now.mockRestore();
+
+      expect(timeLeft()[0]).toBe('00:00');
+      expect(warning()).toBe('');
+      requestTo('GET', HOLD);
+    });
+
     it('does nothing when the buyer leaves the tab', async () => {
       await openHold();
       const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
@@ -335,6 +348,8 @@ describe('HoldPage', () => {
       expect(screen.queryByRole('alert')).toBeNull();
       expect(name(1).readOnly).toBe(true);
       expect(card('Approved').disabled).toBe(true);
+      // First, whether the payment started
+      expect(screen.queryByRole('button', { name: /Give up/ })).toBeNull();
 
       await press('Try again');
       const request = payment();
@@ -352,9 +367,9 @@ describe('HoldPage', () => {
       http().expectNone(ORDERS);
       await wait(100);
 
-      // Without that header it uses its own waits
-      await refuse(payment(), 409, { type });
-      await wait(2_000);
+      // Neither for minutes, nor less than its own waits without that header
+      await refuse(payment(), 409, { type, headers: { 'Retry-After': '3600' } });
+      await wait(10_000);
       await refuse(payment(), 409, { type });
       await wait(4_000);
       await refuse(payment(), 409, { type });
@@ -474,6 +489,30 @@ describe('HoldPage', () => {
       expect(heading()).toBe('You already started to pay for these places');
     });
 
+    it('waits for the answer before checking the hold', async () => {
+      await openHold();
+      await giveUp();
+      await returnToTab();
+      http().expectNone({ method: 'GET', url: HOLD });
+
+      requestTo('DELETE', HOLD).flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(address()).toBe('/shows/show-1');
+    });
+
+    it('stops when the buyer leaves the page', async () => {
+      // Vitest fails the run if the page still reacts to the answer
+      await openHold();
+      await giveUp();
+      const request = requestTo('DELETE', HOLD);
+
+      leave();
+      await settle();
+
+      expect(request.cancelled).toBe(true);
+    });
+
     it('does not say that it failed when no answer arrives', async () => {
       await openHold();
       await giveUp();
@@ -556,6 +595,20 @@ describe('HoldPage', () => {
       expect(screen.getByRole('link', { name: /2 places in Floor/ })).toBeTruthy();
       expect(text()).toContain('This purchase was cancelled');
     });
+  });
+
+  it('starts again with another hold', async () => {
+    await openAndPay();
+    await refuse(payment(), 409, { type: '/problems/hold-expired' });
+    expect(heading()).toBe('The time to pay ran out');
+
+    await goTo({ holdId: 'hold-2' });
+    expect(heading()).toBe('Loading your places');
+    await answer('/api/v1/holds/hold-2', aHold({ holdId: 'hold-2' }));
+    await answer(SHOW, aShow());
+
+    expect(heading()).toContain('yours until');
+    expect(name(1).value).toBe('');
   });
 
   it('says that a hold of another buyer was not found', async () => {

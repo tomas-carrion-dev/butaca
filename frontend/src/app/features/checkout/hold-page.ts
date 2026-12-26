@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button } from '../../shared/button/button';
 import { LoadingTickets } from '../../shared/loading-tickets/loading-tickets';
@@ -85,14 +85,24 @@ export class HoldPage {
   protected readonly failure = computed(() => failureOf(this.resource.error()));
 
   /** The last hold that arrived. A failed check does not close the form with its names. */
-  protected readonly known = linkedSignal<ReceivedHold | undefined, ReceivedHold | undefined>({
-    source: () => (this.resource.hasValue() ? this.resource.value() : undefined),
-    computation: (received, previous) => received ?? previous?.value,
+  protected readonly known = linkedSignal<
+    { holdId: string; received?: ReceivedHold },
+    ReceivedHold | undefined
+  >({
+    source: () => ({
+      holdId: this.holdId(),
+      received: this.resource.hasValue() ? this.resource.value() : undefined,
+    }),
+    computation: ({ holdId, received }, previous) =>
+      received ?? (previous?.source.holdId === holdId ? previous.value : undefined),
   });
   protected readonly showId = computed(() => this.known()?.hold.showId ?? '');
 
-  protected readonly paying = signal(false);
-  protected readonly refusedAs = signal<'expired' | 'started' | undefined>(undefined);
+  protected readonly paying = linkedSignal({ source: this.holdId, computation: () => false });
+  protected readonly refusedAs = linkedSignal<string, 'expired' | 'started' | undefined>({
+    source: this.holdId,
+    computation: () => undefined,
+  });
 
   protected readonly step = computed<Step>(() => {
     const known = this.known();

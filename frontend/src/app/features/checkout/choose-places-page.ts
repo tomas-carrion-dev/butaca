@@ -32,7 +32,7 @@ import { StepFocus } from './step-focus';
         subject="show"
         [failure]="failure"
         [retrying]="details.isLoading()"
-        (retry)="details.reload()"
+        (retry)="retry()"
       />
     } @else if (show(); as show) {
       @if (section(); as section) {
@@ -123,5 +123,12 @@ export class ChoosePlacesPage {
         ? 'Not found'
         : 'Choose your places',
     );
+  }
+
+  protected retry(): void {
+    this.details.reload();
+    if (this.availability.error()) {
+      this.availability.reload();
+    }
   }
 }

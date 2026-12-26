@@ -86,11 +86,18 @@ export async function openStep(step: Type<unknown>, inputs: Record<string, strin
     ],
   });
   leave = () => fixture.destroy();
+  goTo = async (other) => {
+    Object.entries(other).forEach(([name, id]) => fixture.componentRef.setInput(name, id));
+    await settle();
+  };
   await settle();
 }
 
 /** Closes the page of the last `openStep`. */
 export let leave: () => void;
+
+/** Changes the ids of its address. The router keeps the same page. */
+export let goTo: (inputs: Record<string, string>) => Promise<void>;
 
 export const http = () => TestBed.inject(HttpTestingController);
 export const address = () => TestBed.inject(Router).url;

@@ -94,9 +94,11 @@ export class PayForm {
 
   protected readonly cards = TEST_CARDS;
   protected readonly notice = signal<Notice | undefined>(undefined);
-  /** We do not know if the order exists, so only the same payment can be sent. */
+  /** We do not know if the order exists, so nothing else can be done until it is known. */
   protected readonly uncertain = signal(false);
   protected readonly releasing = signal(false);
+  /** The answer on its way says more than a check of the hold. */
+  private readonly waiting = computed(() => this.paying() || this.releasing());
   protected readonly payment = form(
     linkedSignal(() => emptyPayment(this.quantity())),
     paymentRules(() => this.paying() || this.uncertain()),
@@ -104,7 +106,7 @@ export class PayForm {
 
   constructor() {
     effect(() => {
-      if (this.clock.ended() && !this.paying()) {
+      if (this.clock.ended() && !this.waiting()) {
         untracked(() => this.check.emit());
       }
     });
@@ -112,7 +114,7 @@ export class PayForm {
 
   /** The clock stops while the computer sleeps. */
   protected checkWhenVisible(): void {
-    if (document.visibilityState === 'visible' && !this.paying()) {
+    if (document.visibilityState === 'visible' && !this.waiting()) {
       this.check.emit();
     }
   }
@@ -196,7 +198,8 @@ export class PayForm {
       case 'unknown':
         this.notice.set('release-unknown');
         break;
-      default:
+      case 'rejected':
+      case 'not-found':
         this.check.emit();
     }
     this.releasing.set(false);

@@ -145,13 +145,17 @@ export class QuantityForm {
     const { quantity } = this.model();
     return quantity !== null && Number.isInteger(quantity) && quantity > 0 ? quantity : 0;
   });
+  /** What the server compares when the same key arrives twice. */
+  private readonly content = computed(
+    () => `${this.show().showId} ${this.section().sectionId} ${this.quantity()}`,
+  );
   /** Trying again with the same number is the same request, and another number is a new one. */
   private readonly key = linkedSignal({
-    source: this.quantity,
+    source: this.content,
     computation: () => crypto.randomUUID(),
   });
   protected readonly answer = linkedSignal<unknown, Answer<unknown> | undefined>({
-    source: this.quantity,
+    source: this.content,
     computation: () => undefined,
   });
 
