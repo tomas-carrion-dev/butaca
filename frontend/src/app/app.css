@@ -31,6 +31,13 @@ main {
   text-decoration: underline;
 }
 
+.check-in {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-target);
+  color: inherit;
+}
+
 .account {
   display: flex;
   align-items: center;

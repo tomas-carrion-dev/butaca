@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
-import { Button } from '../../shared/button/button';
-import { Message } from '../../shared/message/message';
+import { Button } from '../button/button';
+import { Message } from '../message/message';
 
 /** What could not be loaded, and a way to ask again. */
 @Component({

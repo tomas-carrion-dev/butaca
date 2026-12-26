@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import type { SectionDetails } from '../../core/api/butaca-v1';
 import { TicketCard } from '../../shared/ticket-card/ticket-card';
-import { PricePipe } from './price-pipe';
+import { PricePipe } from '../../shared/price/price-pipe';
 
 /** One section of a show: what kind of place it sells, how many are left and the price. */
 @Component({

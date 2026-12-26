@@ -14,6 +14,7 @@ describe('App', () => {
   const session = {
     status: signal<SessionStatus>('resolving'),
     name: signal('Bruna Buyer'),
+    roles: signal<string[]>([]),
     recover: vi.fn(() => new Promise<void>(() => undefined)),
     logoutFailed: signal(false),
     logIn: vi.fn(),
@@ -102,6 +103,18 @@ describe('App', () => {
     session.logoutFailed.set(true);
 
     expect((await screen.findByRole('alert')).textContent).toContain('could not log you out');
+  });
+
+  it('leads only the gate staff to the check-in', async () => {
+    session.roles.set(['buyer', 'organizer']);
+    await open('', 'signed-in');
+    expect(screen.queryByRole('link', { name: 'Check-in' })).toBeNull();
+
+    session.roles.set(['gate-staff']);
+
+    const link = await screen.findByRole('link', { name: 'Check-in' });
+    expect(link.getAttribute('href')).toBe('/check-in');
+    session.roles.set([]);
   });
 
   it('looks for the session at the start, and nobody waits for it', async () => {

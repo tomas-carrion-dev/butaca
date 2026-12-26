@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-22, S1-26 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-21, S1-22, S1-26 |
 | **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is done, so the checkout (S1-18) and the invariants suite (S1-23) can start. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. They read `core`, which can start with fictional shows |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. The gate staff choose a show and check its tickets. They read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -26,10 +26,21 @@ The current state of the project and how it got here. Read it first when resumin
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
 | 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Stage 2 adds the time of the venue |
 | 10 | A message that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | The queue of failed messages of stage 2 |
+| 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | A decision about the API |
 
 ## Log
 
 Newest first.
+
+### 2026-12-26. S1-21, check-in page
+
+[PR #28](https://github.com/tomas-carrion-dev/butaca/pull/28)
+
+- **Done:** two pages only for the gate staff. One finds the show and the other reads codes, typed or from a USB or Bluetooth reader. Each answer has its own word and shape. Without a clear answer, the page says that it could not check the ticket, never that it is invalid.
+- **Evidence:** lint, tests and build pass, with a test for each answer. In Chromium at 360 and 1280 px, against the real containers: tickets just bought, read again on the same device and on another, changed, for another show, and with the answer lost after the server handled it. axe found no errors, and nothing scrolls sideways with the text at 200%. In disposable copies, a test failed without the role guard, with a lost connection shown as an invalid code, and when a code read before the previous answer was dropped.
+- **Learned:** a reader types faster than the page renders. The field is emptied in the same event that sends the code, or the next code would be joined to it.
+- **Decided:** codes read before the answer wait and go one by one. Their results stay together on the page, because a rejection could disappear behind the next person before anyone sees it.
+- **Known limits:** no reading with the camera and no work without connection.
 
 ### 2026-12-25. S1-14, deadline and recovery (PR 3 of 3)
 

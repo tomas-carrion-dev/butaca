@@ -1,0 +1,39 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+header {
+  overflow-wrap: anywhere;
+}
+
+/* Smaller than on other pages: the result needs the room */
+h1 {
+  font-size: var(--text-title);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  max-inline-size: var(--size-field);
+}
+
+butaca-field {
+  flex: 1 1 var(--size-code);
+  min-inline-size: 0;
+}
+
+.results {
+  display: grid;
+  gap: var(--space-4);
+}

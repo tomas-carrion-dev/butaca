@@ -16,6 +16,9 @@ import { Message } from './shared/message/message';
           <button type="button" butacaButton variant="quiet" (click)="logIn()">Log in</button>
         }
         @case ('signed-in') {
+          @if (session.roles().includes('gate-staff')) {
+            <a class="check-in" routerLink="/check-in">Check-in</a>
+          }
           <div class="account">
             <span>{{ session.name() }}</span>
             <button type="button" butacaButton variant="quiet" (click)="session.logOut()">
