@@ -110,6 +110,17 @@ class InvariantQueriesTest {
         TICKETS_WITHOUT_AN_APPROVED_CHARGE(
                 "DELETE FROM payments.attempt WHERE payment_id = '%s' AND operation = 'CAPTURE'".formatted(id(61)),
                 ALWAYS_3_COMPLETED_ORDERS_ARE_CHARGED),
+        A_CHARGE_FOR_ANOTHER_PRICE(
+                "UPDATE payments.payment SET amount_minor_units = 4500 WHERE id = '%s'".formatted(id(61)),
+                ALWAYS_3_COMPLETED_ORDERS_ARE_CHARGED,
+                SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT),
+        A_CHARGE_IN_ANOTHER_CURRENCY(
+                "UPDATE payments.payment SET currency = 'USD' WHERE id = '%s'".formatted(id(61)),
+                ALWAYS_3_COMPLETED_ORDERS_ARE_CHARGED,
+                SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT),
+        A_REFUND_FOR_ANOTHER_PRICE(
+                "UPDATE payments.payment SET amount_minor_units = 9000 WHERE id = '%s'".formatted(id(64)),
+                SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT),
         TICKETS_WITHOUT_A_PAYMENT(
                 """
                 DELETE FROM payments.attempt WHERE payment_id = '%s';
