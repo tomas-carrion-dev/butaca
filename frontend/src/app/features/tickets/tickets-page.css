@@ -1,0 +1,20 @@
+.purchases {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.when {
+  font-weight: var(--weight-strong);
+}
+
+.when + p {
+  color: var(--color-text-soft);
+}
+
+section > ul {
+  margin-block-start: var(--space-4);
+}
+
+li + li {
+  border-block-start: var(--tear-mine);
+}

@@ -1,0 +1,29 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+p {
+  margin: 0;
+}
+
+/* Black on white for every reader. The drawing brings its own white margin */
+svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: var(--size-qr);
+  background: var(--color-paper);
+  fill: var(--color-text);
+}
+
+summary {
+  min-block-size: var(--size-target);
+  align-content: center;
+  cursor: pointer;
+}
+
+/* One click selects it whole */
+.content {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

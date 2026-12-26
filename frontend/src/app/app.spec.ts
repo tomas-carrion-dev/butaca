@@ -110,6 +110,8 @@ describe('App', () => {
     ['/shows/show-1/sections/floor', '/api/v1/shows/show-1/availability'],
     ['/holds/hold-1', '/api/v1/holds/hold-1'],
     ['/orders/order-1', '/api/v1/orders/order-1'],
+    ['/orders', '/api/v1/orders'],
+    ['/tickets', '/api/v1/tickets'],
   ])('%s', (address, request) => {
     it('opens for a buyer, with the ids of its address', async () => {
       TestBed.configureTestingModule({
@@ -145,6 +147,18 @@ describe('App', () => {
         await screen.findByRole('heading', { name: 'You cannot open this page' }),
       ).toBeTruthy();
     });
+  });
+
+  it('leads only the buyers to their tickets', async () => {
+    session.roles.set(['gate-staff', 'organizer']);
+    onTestFinished(() => session.roles.set([]));
+    await open('', 'signed-in');
+    expect(screen.queryByRole('link', { name: 'My tickets' })).toBeNull();
+
+    session.roles.set(['buyer']);
+
+    const link = await screen.findByRole('link', { name: 'My tickets' });
+    expect(link.getAttribute('href')).toBe('/tickets');
   });
 
   it('leads only the gate staff to the check-in', async () => {

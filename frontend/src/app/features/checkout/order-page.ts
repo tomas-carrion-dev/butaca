@@ -65,6 +65,9 @@ import { StepFocus } from '../../shared/step-focus/step-focus';
             <p class="figure">{{ order.totalPrice | butacaPrice }}</p>
           </div>
         </butaca-ticket-card>
+        @if (order.status === 'COMPLETED') {
+          <a butacaButton routerLink="/tickets">See your tickets</a>
+        }
         @if (order.status === 'CANCELLED') {
           <a butacaButton [routerLink]="['/shows', order.showId]">Back to the show</a>
         }
