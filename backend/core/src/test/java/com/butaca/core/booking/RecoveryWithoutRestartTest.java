@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,7 +66,15 @@ class RecoveryWithoutRestartTest {
 
     @AfterAll
     static void stop() {
-        application.close();
+        if (application != null) {
+            application.close();
+        }
+    }
+
+    /** A test that fails must not leave its faults to the next one. */
+    @AfterEach
+    void forgetFaults() {
+        faults().clear();
     }
 
     private static ConfigurableApplicationContext startInstance(
@@ -239,8 +248,6 @@ class RecoveryWithoutRestartTest {
 
             var purchases = purchases();
             bought.forEach(purchases::assertEnds);
-        } finally {
-            faults().clear();
         }
     }
 
