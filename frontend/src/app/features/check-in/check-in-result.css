@@ -1,0 +1,52 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line-strong) solid var(--color-border);
+  background: var(--color-paper);
+  font-size: var(--text-brand);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+/* The only one full of colour, so it is also told apart from far away and in grey */
+:host([data-kind='accepted']) {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: var(--color-on-action);
+}
+
+:host([data-kind='unknown']),
+:host([data-kind='logged-out']) {
+  border-style: dashed;
+}
+
+:host(:is([data-kind='used-elsewhere'], [data-kind='wrong-show'], [data-kind='not-valid'])) h2 {
+  color: var(--color-danger);
+}
+
+/* While the next code is checked, the last answer cannot pass for the new one */
+:host(.previous[data-kind='accepted']) {
+  background: var(--color-paper);
+  color: var(--color-success);
+}
+
+h2 {
+  font-size: var(--text-result);
+}
+
+svg {
+  inline-size: var(--size-result-mark);
+  block-size: var(--size-result-mark);
+  margin-inline-end: var(--space-2);
+  fill: currentcolor;
+}
+
+p {
+  margin: 0;
+}
+
+.name {
+  font: var(--weight-display) var(--text-date) / var(--leading-tight) var(--font-display);
+}

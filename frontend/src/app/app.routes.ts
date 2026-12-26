@@ -31,6 +31,19 @@ export const routes: Routes = [
     canActivate: [roleGuard('buyer')],
     loadComponent: () => import('./features/checkout/order-page').then((m) => m.OrderPage),
   },
+  {
+    path: 'check-in',
+    title: 'Check-in | Butaca',
+    canActivate: [roleGuard('gate-staff')],
+    loadComponent: () =>
+      import('./features/check-in/choose-show-page').then((m) => m.ChooseShowPage),
+  },
+  {
+    path: 'check-in/:showId',
+    title: 'Check-in | Butaca',
+    canActivate: [roleGuard('gate-staff')],
+    loadComponent: () => import('./features/check-in/check-in-page').then((m) => m.CheckInPage),
+  },
   { path: 'signed-in', canActivate: [completeLogin], children: [] },
   {
     path: 'login-failed',

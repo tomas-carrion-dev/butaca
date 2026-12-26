@@ -15,7 +15,7 @@ describe('App', () => {
     status: signal<SessionStatus>('resolving'),
     resolved: Promise.resolve(),
     name: signal('Bruna Buyer'),
-    roles: signal<readonly string[]>(['buyer']),
+    roles: signal<string[]>([]),
     recover: vi.fn(() => new Promise<void>(() => undefined)),
     logoutFailed: signal(false),
     logIn: vi.fn(),
@@ -120,6 +120,8 @@ describe('App', () => {
         ],
       });
       session.status.set('signed-in');
+      session.roles.set(['buyer']);
+      onTestFinished(() => session.roles.set([]));
       const app = TestBed.createComponent(App);
       app.autoDetectChanges();
 
@@ -136,13 +138,25 @@ describe('App', () => {
 
     it('says that another role has no permission', async () => {
       session.roles.set(['organizer']);
-      onTestFinished(() => session.roles.set(['buyer']));
+      onTestFinished(() => session.roles.set([]));
       await open(address, 'signed-in');
 
       expect(
         await screen.findByRole('heading', { name: 'You cannot open this page' }),
       ).toBeTruthy();
     });
+  });
+
+  it('leads only the gate staff to the check-in', async () => {
+    session.roles.set(['buyer', 'organizer']);
+    await open('', 'signed-in');
+    expect(screen.queryByRole('link', { name: 'Check-in' })).toBeNull();
+
+    session.roles.set(['gate-staff']);
+
+    const link = await screen.findByRole('link', { name: 'Check-in' });
+    expect(link.getAttribute('href')).toBe('/check-in');
+    session.roles.set([]);
   });
 
   it('looks for the session at the start, and nobody waits for it', async () => {

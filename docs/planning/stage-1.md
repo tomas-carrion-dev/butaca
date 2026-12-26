@@ -305,6 +305,7 @@ flowchart LR
   - Losing a seat keeps the rest of the selection and explains what happened.
 
 ### S1-21. Check-in page
+- **Status:** ✅ Done in [PR #28](https://github.com/tomas-carrion-dev/butaca/pull/28)
 - **Depends on:** S1-09, S1-15, S1-16
 - **Files:** `frontend/src/app/features/check-in/`
 - **Do:** minimal page for gate staff that accepts the code and shows the result. Reading with the camera is optional.

@@ -27,6 +27,7 @@ The rejected direction, "House plan", started from the map of the house. It need
 | `--color-paper` | Tickets, controls, messages | `text`, `text-soft`, `danger`, `success` |
 | `--color-mine` | **Only what the buyer holds or owns** | `text`, `text-soft`, `danger` |
 | `--color-action` | Main button | `on-action` |
+| `--color-success` | Only the answer that lets a person in, at the door | `on-action` |
 
 - **Yellow means "this is yours" and nothing else.** Never use it to decorate, to highlight or for a warning.
 - `--font-display` is for titles, places, prices and the clock. `--font-text` is for everything else. Both are Sofia Sans, served by us under the [Open Font License](../../frontend/src/styles/fonts).
