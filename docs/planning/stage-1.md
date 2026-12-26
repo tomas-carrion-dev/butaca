@@ -278,6 +278,7 @@ flowchart LR
 ## Wave E: interface
 
 ### S1-18. General admission checkout
+- **Status:** ✅ Done in [PR #29](https://github.com/tomas-carrion-dev/butaca/pull/29)
 - **Depends on:** S1-07, S1-09, S1-14, S1-17
 - **Files:** `frontend/src/app/features/checkout/`
 - **Do:** quantity, hold with countdown, attendee data with Signal Forms, payment with test cards and order status. `validateTree` for repeated attendees and `validateHttp` for the purchase limit.
