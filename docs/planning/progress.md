@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-21, S1-22, S1-23, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) and S1-23 (invariants suite) are done. S1-18 (checkout) is done, so the orders and tickets (S1-19) and the seat map (S1-20) can start. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, name each person, pay with a test card and follow the purchase to its end. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-21, S1-22, S1-23, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) and S1-23 (invariants suite) are done. S1-18 (checkout) and S1-19 (orders and tickets) are done, so the seat map (S1-20) can start. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -43,7 +43,18 @@ Newest first.
   - `makeDue`, in the tests of Payments, locked every attempt of a payment in any order, and CI failed once with a deadlock. It now touches only the unresolved attempt.
 - **Known limits:** a refund or a void that the provider rejects waits for a person for ever. Those purchases go to a show of their own, where only the rules that always hold are checked, and the charges in the ledger.
 - **Pending:** the guided code review by the maintainer.
-- **Next:** S1-24, end to end, after S1-19 and S1-20.
+- **Next:** S1-24, end to end, after S1-20.
+
+### 2026-12-26. S1-19, orders and tickets
+
+[PR #30](https://github.com/tomas-carrion-dev/butaca/pull/30)
+
+- **Done:** two pages for buyers. "My tickets" groups the tickets by purchase and shows the code of one at a time, as a QR code and as text. "Your purchases" leads to each order. The code is asked for when it opens, lives only in memory and leaves the page when it closes. The pages of a list moved from the shows to `paged-list.ts`, which the three lists use, now with a time limit of 10 seconds.
+- **Evidence:** lint, 294 tests and the build pass. The initial bundle has 389.62 kB. The QR library is in a file of its own, which loads with the first code. In Chrome against the real containers, `jsQR` read the code from a screenshot 360 px wide, at densities 1 and 2, and the door accepted it. It also accepted the code copied as text. After loading the list again, both tickets said "Already used". A ticket and an order given to another buyer answered `404` and left the lists. At 360 and 1280 px, also at 360 px with the text at 200%, no state scrolls sideways and axe finds nothing. In disposable copies, a test failed with a code kept after closing it, with two codes open, with the answer of another ticket, and with a purchase repeated between pages.
+- **Decided:** yellow is only for the tickets. The list of purchases is white, because it is a record of payments and not something to use at the door.
+- **Known limits:** if the QR library does not load, the retry works in Chrome. Another browser may remember the failure until the page is loaded again. The code as text works in both cases.
+- **Not verified:** a real phone in front of a real reader, a screen reader, Firefox and Safari.
+- **Next:** S1-20, the seat map.
 
 ### 2026-12-26. S1-18, general admission checkout
 

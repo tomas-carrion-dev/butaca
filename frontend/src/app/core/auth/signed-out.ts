@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Session } from '../../core/auth/session';
+import { Session } from './session';
 import { Button } from '../../shared/button/button';
 
 /** The way back to this same page after the session ended. */

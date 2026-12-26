@@ -12,8 +12,8 @@ import type { Answer } from './answers';
 import { countPlaces } from './places';
 import { Purchases } from './purchases';
 import { limitError, NONE_LEFT, quantityRules } from './quantity-rules';
-import { SignedOut } from './signed-out';
-import { StepFocus } from './step-focus';
+import { SignedOut } from '../../core/auth/signed-out';
+import { StepFocus } from '../../shared/step-focus/step-focus';
 
 /** How many places of a section without numbers, and the button that holds them. */
 @Component({

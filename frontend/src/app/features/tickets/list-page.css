@@ -1,0 +1,29 @@
+/* What the two lists of the buyer share */
+:host {
+  display: grid;
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+h2 + p {
+  margin-block-start: var(--space-2);
+}
+
+ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+p a {
+  color: inherit;
+}
+
+/* It gets the focus only to be read, so there is nothing to use there */
+[tabindex='-1']:focus {
+  outline: none;
+}

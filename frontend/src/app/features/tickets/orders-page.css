@@ -1,0 +1,40 @@
+li {
+  position: relative;
+  background: var(--color-paper);
+}
+
+li + li {
+  border-block-start: var(--tear);
+}
+
+/* The link covers the ticket, and the rest lets the clicks go through to it */
+butaca-ticket-card {
+  --size-stub: var(--size-stub-list);
+
+  pointer-events: none;
+}
+
+h2 a {
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-strong);
+}
+
+.progress {
+  font-weight: var(--weight-strong);
+}
+
+.total {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}

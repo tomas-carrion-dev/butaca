@@ -9,7 +9,8 @@ import type {
   PlaceHoldRequest,
   StartOrderRequest,
 } from '../../core/api/butaca-v1';
-import { Answer, problemOf, statusOf, toAnswer } from './answers';
+import { statusOf } from '../../core/api/failures';
+import { Answer, problemOf, toAnswer } from './answers';
 
 const HOLDS = '/api/v1/holds';
 export const ORDERS = '/api/v1/orders';

@@ -2,13 +2,13 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button } from '../../shared/button/button';
 import { LoadingTickets } from '../../shared/loading-tickets/loading-tickets';
-import { failureOf } from './answers';
-import { pageTitle } from './page-title';
+import { failureOf } from '../../core/api/failures';
+import { pageTitle } from '../../shared/page-title/page-title';
 import { PayForm } from './pay-form';
 import { ReceivedHold, receivedHold } from './purchases';
 import { ShowOrders } from './show-orders';
 import { StepFailure } from './step-failure';
-import { StepFocus } from './step-focus';
+import { StepFocus } from '../../shared/step-focus/step-focus';
 
 type Step = 'loading' | 'failure' | 'paying' | 'started' | 'expired' | 'released';
 

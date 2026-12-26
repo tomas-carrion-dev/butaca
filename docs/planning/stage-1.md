@@ -288,6 +288,7 @@ flowchart LR
   - An uncertain payment is shown as "confirming", never as failed.
 
 ### S1-19. Orders and tickets
+- **Status:** ✅ Done in [PR #30](https://github.com/tomas-carrion-dev/butaca/pull/30)
 - **Depends on:** S1-15, S1-18
 - **Files:** `frontend/src/app/features/tickets/`
 - **Do:** order history, ticket list and QR code.

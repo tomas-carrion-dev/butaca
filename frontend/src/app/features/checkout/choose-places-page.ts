@@ -5,12 +5,12 @@ import { Button } from '../../shared/button/button';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
 import { LoadingTickets } from '../../shared/loading-tickets/loading-tickets';
 import { TicketCard } from '../../shared/ticket-card/ticket-card';
-import { failureOf } from './answers';
-import { pageTitle } from './page-title';
+import { failureOf } from '../../core/api/failures';
+import { pageTitle } from '../../shared/page-title/page-title';
 import { QuantityForm } from './quantity-form';
 import { ShowLine } from './show-line';
 import { StepFailure } from './step-failure';
-import { StepFocus } from './step-focus';
+import { StepFocus } from '../../shared/step-focus/step-focus';
 
 @Component({
   selector: 'butaca-choose-places-page',

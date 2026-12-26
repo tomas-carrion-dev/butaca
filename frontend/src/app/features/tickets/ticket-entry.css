@@ -1,0 +1,25 @@
+p {
+  margin: 0;
+}
+
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-8);
+}
+
+.standing,
+.used {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
+.attendee {
+  min-inline-size: 0;
+  font-weight: var(--weight-strong);
+}
+
+[stub] {
+  display: grid;
+  gap: var(--space-4);
+}

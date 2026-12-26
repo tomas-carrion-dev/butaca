@@ -67,6 +67,7 @@
   --size-field: 30rem;
   --size-dialog: 30rem;
   --size-code: 12rem; /* Narrower than this, the button goes below the field */
+  --size-qr: 20rem; /* The widest a QR code gets */
   --size-result-mark: 0.72em;
   --size-page: 66rem; /* 64rem of content and its margins */
 
