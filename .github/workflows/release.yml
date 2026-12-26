@@ -50,7 +50,10 @@ jobs:
           [[ $BRANCH =~ ^(release|hotfix)/([0-9]+\.[0-9]+\.[0-9]+)$ ]] ||
             fail "Only release/x.y.z and hotfix/x.y.z go to main, not $BRANCH"
           version=${BASH_REMATCH[2]}
-          grep -qF "<version>$version</version>" backend/pom.xml || fail "backend/pom.xml is not version $version"
+          # The version of the project, not the one of its parent or of a plugin
+          backend=$(python3 -c 'import xml.etree.ElementTree as xml
+          print(xml.parse("backend/pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}version"))')
+          [ "$backend" = "$version" ] || fail "backend/pom.xml is not version $version"
           [ "$(jq -r .version frontend/package.json)" = "$version" ] ||
             fail "frontend/package.json is not version $version"
           published=$(git ls-remote origin "refs/tags/v$version")
@@ -139,7 +142,10 @@ jobs:
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
           for image in $IMAGES; do
-            docker buildx imagetools create --prefer-index=false --tag "${image%@*}:tested-$TREE" "$image"
+            tag=${image%@*}:tested-$TREE
+            # Without the option, Docker can wrap the image in an index, which has another digest
+            docker buildx imagetools create --prefer-index=false --tag "$tag" "$image"
+            [ "$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')" = "${image#*@}" ]
           done
 
   publish:
@@ -172,17 +178,20 @@ jobs:
           images=()
           for image in butaca-core butaca-provider-simulator butaca-nginx; do
             tested=$(digest "$REGISTRY/$image:tested-$tree") || fail "No tested $image has the content of main"
+            # Testing the same content again gives another image. A version never changes the one it has
+            existing=$(digest "$REGISTRY/$image:$version" 2> /dev/null || true)
+            [ -z "$existing" ] || [ "$existing" = "$tested" ] ||
+              fail "$image:$version already exists, and it is not the last image that was tested"
             images+=("$REGISTRY/$image@$tested")
           done
 
           for image in "${images[@]}"; do
             tag=${image%@*}:$version
-            # Without the option, Docker can wrap the image in an index, which has another digest
             docker buildx imagetools create --prefer-index=false --tag "$tag" "$image"
             [ "$(digest "$tag")" = "${image#*@}" ] || fail "$tag is not the image that was tested"
           done
 
-          if [ -z "$published" ]; then
+          if ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             {
               echo 'The images that passed the tests of the release, without building them again:'
               echo
