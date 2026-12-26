@@ -15,6 +15,8 @@ class EventsPropertiesTest {
             .withUserConfiguration(Configuration.class)
             .withPropertyValues(
                     "butaca.events.resubmission-interval=5s",
+                    "butaca.events.batch-size=1000",
+                    "butaca.events.deliveries-per-run=100",
                     "butaca.events.shortest-wait=2s",
                     "butaca.events.longest-wait=5m",
                     "butaca.events.attempts-before-alert=10");
@@ -22,13 +24,21 @@ class EventsPropertiesTest {
     @Test
     void readsTheConfiguration() {
         application.run(context -> assertThat(context.getBean(EventsProperties.class))
-                .isEqualTo(
-                        new EventsProperties(Duration.ofSeconds(5), Duration.ofSeconds(2), Duration.ofMinutes(5), 10)));
+                .isEqualTo(new EventsProperties(
+                        Duration.ofSeconds(5), 1000, 100, Duration.ofSeconds(2), Duration.ofMinutes(5), 10)));
     }
 
     @ParameterizedTest
     @ValueSource(
-            strings = {"resubmission-interval=0s", "shortest-wait=0s", "longest-wait=0s", "attempts-before-alert=0"})
+            strings = {
+                "resubmission-interval=0s",
+                "shortest-wait=0s",
+                "longest-wait=0s",
+                "batch-size=0",
+                "deliveries-per-run=0",
+                "longest-wait=1s",
+                "attempts-before-alert=0"
+            })
     void doesNotStartWithAnImpossibleValue(String property) {
         application
                 .withPropertyValues("butaca.events." + property)

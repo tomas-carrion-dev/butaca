@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +27,7 @@ import org.springframework.modulith.events.ResubmissionOptions;
 class FailedMessagesJobTest {
 
     private static final EventsProperties PROPERTIES =
-            new EventsProperties(Duration.ofSeconds(5), Duration.ofSeconds(2), Duration.ofMinutes(5), 10);
+            new EventsProperties(Duration.ofSeconds(5), 1000, 3, Duration.ofSeconds(2), Duration.ofMinutes(5), 10);
 
     private final List<ResubmissionOptions> runs = new ArrayList<>();
 
@@ -58,17 +59,33 @@ class FailedMessagesJobTest {
                 .doesNotContain("Fictional Attendee");
     }
 
-    /** Such as one that an older version saved. Otherwise it would stop the whole run each time. */
+    /** Whatever its failures, because Modulith cannot deliver it. */
     @Test
-    void anUnreadableMessageIsReportedToo(CapturedOutput output) {
-        var unreadable = message(10, Duration.ofHours(1));
+    void anUnreadableMessageIsReportedOnceAndNotDelivered(CapturedOutput output) {
+        var unreadable = message(1, Duration.ofHours(1));
         when(unreadable.getEvent()).thenThrow(new IllegalArgumentException("Fictional Attendee"));
+        var filter = run().getFilter();
 
-        assertThat(run().getFilter().test(unreadable)).isTrue();
+        assertThat(filter.test(unreadable)).isFalse();
+        assertThat(filter.test(unreadable)).isFalse();
 
-        assertThat(output.getAll())
-                .contains("ERROR", unreadable.getIdentifier().toString(), "unreadable")
-                .doesNotContain("Fictional Attendee");
+        assertThat(output.getAll()).containsOnlyOnce(unreadable.getIdentifier().toString());
+        assertThat(output.getAll()).contains("ERROR").doesNotContain("Fictional Attendee");
+    }
+
+    /** The unreadable ones do not count, because they are not delivered. */
+    @Test
+    void eachRunDeliversALimitedNumber() {
+        var unreadable = message(1, Duration.ofHours(1));
+        when(unreadable.getEvent()).thenThrow(new IllegalArgumentException("Fails on purpose"));
+        var due =
+                Stream.generate(() -> message(1, Duration.ofHours(1))).limit(5).toList();
+        var options = run();
+
+        assertThat(options.getBatchSize()).isEqualTo(1000);
+        assertThat(options.getFilter().test(unreadable)).isFalse();
+        assertThat(due.stream().filter(options.getFilter())).containsExactlyElementsOf(due.subList(0, 3));
+        assertThat(due.subList(3, 5).stream().filter(run().getFilter())).hasSize(2);
     }
 
     @Test

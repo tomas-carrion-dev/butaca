@@ -1,7 +1,12 @@
 package com.butaca.core;
 
 import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -27,15 +32,12 @@ class FailedMessagesJob {
 
     private static final Logger LOG = LoggerFactory.getLogger(FailedMessagesJob.class);
 
-    /**
-     * Modulith takes the oldest messages up to this number, and only then looks at the filter. With a
-     * small batch, a few messages that always fail would fill it and hide the rest for ever.
-     */
-    private static final int BATCH_SIZE = 1_000;
-
     private final FailedEventPublications failedMessages;
     private final EventsProperties properties;
     private final AtomicBoolean running = new AtomicBoolean();
+
+    /** The ones already reported by this process. */
+    private final Set<UUID> unreadable = ConcurrentHashMap.newKeySet();
 
     FailedMessagesJob(FailedEventPublications failedMessages, EventsProperties properties) {
         this.failedMessages = failedMessages;
@@ -51,9 +53,19 @@ class FailedMessagesJob {
         }
         try {
             var now = Instant.now();
+            var taken = new AtomicInteger();
+            // Modulith reads the oldest messages up to the size of the batch, and only then looks at the
+            // filter. That is why the limit of deliveries is in the filter: with a small batch, a few
+            // messages that always fail would fill it and hide the rest for ever
             failedMessages.resubmit(ResubmissionOptions.defaults()
-                    .withBatchSize(BATCH_SIZE)
-                    .withFilter(message -> takeIfDue(message, now)));
+                    .withBatchSize(properties.batchSize())
+                    .withFilter(message -> {
+                        if (taken.get() == properties.deliveriesPerRun() || !takeIfDue(message, now)) {
+                            return false;
+                        }
+                        taken.incrementAndGet();
+                        return true;
+                    }));
         } finally {
             running.set(false);
         }
@@ -66,23 +78,37 @@ class FailedMessagesJob {
                 .isAfter(now)) {
             return false;
         }
+        var type = typeOf(message);
+        if (type.isEmpty()) {
+            return false;
+        }
         if (failures >= properties.attemptsBeforeAlert()) {
             // Never the message itself: it can have names and the payment token
             LOG.error(
                     "Message {} of type {} has failed {} times. It will be delivered again",
                     message.getIdentifier(),
-                    typeOf(message),
+                    type.get(),
                     failures);
         }
         return true;
     }
 
-    /** Modulith reads the message here. An error would end the run, and no other message would be delivered. */
-    private static String typeOf(EventPublication message) {
+    /**
+     * Empty if the message cannot be read, such as one that an older version saved in another format.
+     * Modulith would fail in the middle of the run, and the messages after it would not be delivered.
+     */
+    private Optional<String> typeOf(EventPublication message) {
         try {
-            return message.getEvent().getClass().getName();
+            return Optional.of(message.getEvent().getClass().getName());
         } catch (RuntimeException e) {
-            return "unreadable (" + e.getClass().getSimpleName() + ")";
+            if (unreadable.add(message.getIdentifier())) {
+                // Without the exception, whose text can have a part of the message
+                LOG.error(
+                        "Message {} cannot be read ({}). It will not be delivered",
+                        message.getIdentifier(),
+                        e.getClass().getSimpleName());
+            }
+            return Optional.empty();
         }
     }
 }

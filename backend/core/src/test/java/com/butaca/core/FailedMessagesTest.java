@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +53,11 @@ class FailedMessagesTest {
     private Listener listener;
 
     record Message(UUID id, String secret) {}
+
+    @AfterEach
+    void forgetMessages() {
+        jdbc.sql("DELETE FROM events.event_publication").update();
+    }
 
     @Test
     void messagesThatAlwaysFailDoNotHideAHealthyOne(CapturedOutput output) {

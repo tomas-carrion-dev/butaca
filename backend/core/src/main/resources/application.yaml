@@ -92,6 +92,9 @@ butaca:
   events:
     # Messages whose listener failed. The wait before each delivery doubles, between these two
     resubmission-interval: 5s
+    # Reads many and delivers fewer. With a small batch, the ones that always fail would hide the rest
+    batch-size: 1000
+    deliveries-per-run: 100
     shortest-wait: 2s
     longest-wait: 5m
     # From this attempt, each failure is logged as an error
