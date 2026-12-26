@@ -350,7 +350,7 @@ flowchart LR
   - They pass 10 times in a row without retries.
 
 ### S1-27. Continuous delivery
-- **Status:** ✅ Done in [PR #33](https://github.com/tomas-carrion-dev/butaca/pull/33). Publishing for real is first seen with `v0.1.0`, in S1-25
+- **Status:** ✅ Done in [PR #35](https://github.com/tomas-carrion-dev/butaca/pull/35). Publishing for real is first seen with `v0.1.0`, in S1-25
 - **Depends on:** S1-05, S1-22
 - **Files:** `.github/workflows/`, `infra/`
 - **Do:** the steps 3 to 5 of [ADR 0009](../adr/0009-git-flow-and-build-once.md): a PR to `main` builds the images once, tests them and blocks the merge if they fail; the merge gives the version to those same images.
