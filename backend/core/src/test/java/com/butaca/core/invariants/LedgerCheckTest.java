@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -75,6 +76,15 @@ class LedgerCheckTest {
 
         assertThat(LedgerCheck.wrongCharges(bill, List.of())).isEmpty();
         assertThat(LedgerCheck.wrongCharges(bill, ledger("HOLD"))).hasSize(1);
+    }
+
+    @Test
+    void findsAPurchaseWithoutAnOrder() {
+        assertThat(LedgerCheck.withoutAnOrder(List.of("known", "orphan"), Set.of("known", "never-sent")))
+                .singleElement()
+                .asString()
+                .startsWith("Invariant 3")
+                .endsWith("orphan");
     }
 
     private static Bill bill(String status) {

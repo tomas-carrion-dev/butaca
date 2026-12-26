@@ -240,6 +240,7 @@ final class Market implements AutoCloseable {
                 .forEach(violation -> problems.add("At the end, in the disputes: " + violation));
         problems.addAll(ledger.wrongOrders(shows.onSale()));
         problems.addAll(ledger.wrongChargesOfOrders(disputes));
+        problems.addAll(ledger.purchasesWithoutAnOrder());
         problems.addAll(door.wrongEntries(shows.all()));
         var saved = jdbc.sql("SELECT count(*) FROM booking.order_process WHERE id = ANY(:ids)")
                 .param("ids", uuids(answered.stream().map(OrderId::value)))

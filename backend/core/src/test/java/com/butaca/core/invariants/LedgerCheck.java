@@ -19,6 +19,7 @@ import java.util.Currency;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -79,6 +80,18 @@ public final class LedgerCheck {
                 .toList();
     }
 
+    /**
+     * What the provider was asked for and no order explains, which a check that starts from the orders cannot
+     * see. Only for a test with a simulator and a database of its own.
+     */
+    List<String> purchasesWithoutAnOrder() {
+        var references = simulator.references();
+        var orders = jdbc.sql("SELECT CAST(id AS text) FROM booking.order_process")
+                .query(String.class)
+                .set();
+        return withoutAnOrder(references, orders).toList();
+    }
+
     /** How many movements of each type there are. */
     Map<String, Long> totals(Collection<ShowId> shows) {
         return orders(shows).stream()
@@ -130,6 +143,14 @@ public final class LedgerCheck {
             wrong.add("Invariant 2: another amount. " + bill + " has " + movements);
         }
         return wrong.stream();
+    }
+
+    /** Invariant 3: a charge without an order can end neither in tickets nor in a refund. */
+    static Stream<String> withoutAnOrder(List<String> references, Set<String> orders) {
+        return references.stream()
+                .filter(reference -> !orders.contains(reference))
+                .map(reference ->
+                        "Invariant 3: the provider has a purchase of an order that does not exist: " + reference);
     }
 
     /** Invariant 3: every charge ended in tickets or a refund, and every other authorization in a release. */

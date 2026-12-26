@@ -9,6 +9,8 @@ import java.util.Currency;
 import java.util.List;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -35,8 +37,7 @@ public final class ProviderSimulator implements AutoCloseable {
     private ConfigurableApplicationContext start(int onPort) {
         return ProviderSimulatorApplication.start(
                 "--server.port=" + onPort,
-                "--spring.datasource.url="
-                        + postgres.getJdbcUrl().replace("/" + postgres.getDatabaseName(), "/" + DATABASE),
+                "--spring.datasource.url=" + databaseUrl(),
                 "--spring.datasource.username=" + postgres.getUsername(),
                 "--spring.datasource.password=" + postgres.getPassword(),
                 // JPA comes with the classpath of core. By default, each request that never gets an answer
@@ -76,6 +77,19 @@ public final class ProviderSimulator implements AutoCloseable {
                 .map(entry -> new Movement(
                         entry.type(), new Money(entry.amountMinorUnits(), Currency.getInstance(entry.currency()))))
                 .toList();
+    }
+
+    /** Every purchase that reached the provider. The ledger only answers about one that the caller knows. */
+    public List<String> references() {
+        var database = new DriverManagerDataSource(databaseUrl(), postgres.getUsername(), postgres.getPassword());
+        return JdbcClient.create(database)
+                .sql("SELECT DISTINCT reference FROM payment_authorization")
+                .query(String.class)
+                .list();
+    }
+
+    private String databaseUrl() {
+        return postgres.getJdbcUrl().replace("/" + postgres.getDatabaseName(), "/" + DATABASE);
     }
 
     /** @param type {@code HOLD}, {@code CHARGE}, {@code RELEASE} or {@code REFUND} */
