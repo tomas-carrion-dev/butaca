@@ -23,6 +23,9 @@ class LastSeatConcurrencyTest {
     @Autowired
     private BookingScenario scenario;
 
+    @Autowired
+    private OrderScenario orders;
+
     @RepeatedTest(20)
     void oneBuyerGetsTheSeat() throws Exception {
         var show = scenario.create(aShow().numbered(1));
@@ -41,5 +44,6 @@ class LastSeatConcurrencyTest {
         assertThat(scenario.takenSeats(section.id()))
                 .containsExactly(new BookingScenario.TakenSeat(seat.getFirst().value(), winner.value()))
                 .isEqualTo(scenario.seatsOfActiveHolds(section.id()));
+        orders.assertEverythingAddsUp(show);
     }
 }

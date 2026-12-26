@@ -7,8 +7,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.butaca.core.booking.application.ExpireHolds;
 import com.butaca.core.booking.application.Inventory.NewSection;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
+import com.butaca.core.booking.application.PlaceHold;
 import com.butaca.core.booking.application.ReleaseHold;
 import com.butaca.core.booking.application.ReleaseHold.Outcome;
+import com.butaca.core.booking.domain.RequestedPlaces.Quantity;
 import com.butaca.shared.BuyerId;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +28,7 @@ class ExpiryReturnsStockTest {
 
     private static final int JOBS = 4;
     private static final int BUYERS = 4;
-    private static final int SECTIONS = 4;
+    private static final int SECTIONS = BUYERS;
     private static final int HOLDS_PER_BUYER = 15;
     private static final int PLACES_PER_HOLD = 2;
     private static final int STILL_HELD = 5;
@@ -39,6 +41,9 @@ class ExpiryReturnsStockTest {
 
     @Autowired
     private BookingScenario scenario;
+
+    @Autowired
+    private OrderScenario orders;
 
     @Autowired
     private JdbcClient jdbc;
@@ -60,6 +65,7 @@ class ExpiryReturnsStockTest {
         assertThat(scenario.held(section)).isEqualTo(STILL_HELD).isEqualTo(scenario.placesOfActiveHolds(section));
         assertThat(scenario.tickets(buyer, show.id())).isEqualTo(STILL_HELD);
         assertThat(scenario.holdsWithStatus(section, "EXPIRED")).isEqualTo(2);
+        orders.assertEverythingIsOver(show);
     }
 
     /**
@@ -85,6 +91,7 @@ class ExpiryReturnsStockTest {
             assertThat(buyers)
                     .allSatisfy(buyer ->
                             assertThat(scenario.tickets(buyer, show.id())).isEqualTo(STILL_HELD + 1));
+            orders.assertEverythingIsOver(show);
         });
     }
 
@@ -111,6 +118,7 @@ class ExpiryReturnsStockTest {
         assertThat(scenario.held(section)).isEqualTo(STILL_HELD);
         assertThat(scenario.placesOfActiveHolds(section)).isEqualTo(STILL_HELD);
         assertThat(scenario.tickets(buyer, show.id())).isEqualTo(STILL_HELD);
+        orders.assertEverythingIsOver(show);
     }
 
     private ShowInventory showWithSections() {
@@ -157,13 +165,20 @@ class ExpiryReturnsStockTest {
                         .update();
             }
             jdbc.sql("INSERT INTO booking.buyer_allowance (buyer_id, show_id, tickets) VALUES (?, ?, ?)")
-                    .params(buyer.value(), show.id().value(), SECTIONS * HOLDS_PER_BUYER * PLACES_PER_HOLD + STILL_HELD)
+                    .params(buyer.value(), show.id().value(), SECTIONS * HOLDS_PER_BUYER * PLACES_PER_HOLD)
                     .update();
         }
         jdbc.sql("UPDATE booking.section SET held = ? WHERE show_id = ?")
-                .params(
-                        BUYERS * HOLDS_PER_BUYER * PLACES_PER_HOLD + STILL_HELD,
-                        show.id().value())
+                .params(BUYERS * HOLDS_PER_BUYER * PLACES_PER_HOLD, show.id().value())
                 .update();
+        // Still in time, so nobody returns their places: one in each section, and one of each buyer
+        for (int index = 0; index < BUYERS; index++) {
+            scenario.hold(new PlaceHold.Request(
+                    buyers.get(index),
+                    UUID.randomUUID(),
+                    show.id(),
+                    show.sections().get(index).id(),
+                    new Quantity(STILL_HELD)));
+        }
     }
 }

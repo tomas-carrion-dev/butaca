@@ -41,6 +41,9 @@ class SeatsReturnedOnceTest {
     @Autowired
     private BookingScenario scenario;
 
+    @Autowired
+    private OrderScenario orders;
+
     @RepeatedTest(10)
     void jobsAndBuyersReturnThePlacesOnce() throws Exception {
         long seed = new Random().nextLong();
@@ -77,6 +80,7 @@ class SeatsReturnedOnceTest {
             assertThat(buyers)
                     .allSatisfy(buyer ->
                             assertThat(scenario.tickets(buyer, show.id())).isEqualTo(1 + SEATS_PER_HOLD));
+            orders.assertEverythingIsOver(show);
         });
     }
 

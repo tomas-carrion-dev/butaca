@@ -40,6 +40,7 @@ class AmbiguousTimeoutTest {
 
         scenario.awaitResults(order, resultsAfter(operation));
         assertThat(simulator.ledger(order)).isEqualTo(movementsAfter(operation));
+        scenario.assertChargedOnce(order);
     }
 
     @ParameterizedTest
@@ -54,6 +55,7 @@ class AmbiguousTimeoutTest {
 
         scenario.awaitResults(order, resultsAfter(operation));
         assertThat(simulator.ledger(order)).isEqualTo(movementsAfter(operation));
+        scenario.assertChargedOnce(order);
     }
 
     /** The token is not saved, so an authorization is never sent again. */
@@ -70,6 +72,7 @@ class AmbiguousTimeoutTest {
 
         scenario.awaitResults(order, PaymentResult.UNAVAILABLE);
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
     }
 
     /** The first check comes before the provider processes the request, and the second one after. */
@@ -88,6 +91,7 @@ class AmbiguousTimeoutTest {
 
         scenario.awaitResults(order, resultsAfter(operation));
         assertThat(simulator.ledger(order)).isEqualTo(movementsAfter(operation));
+        scenario.assertChargedOnce(order);
     }
 
     private static String token(Operation operation, String behaviour) {

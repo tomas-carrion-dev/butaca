@@ -40,6 +40,9 @@ class OverlappingSeatsTest {
     @Autowired
     private BookingScenario scenario;
 
+    @Autowired
+    private OrderScenario orders;
+
     private record Answer(List<SeatId> requested, PlaceHoldResult result) {}
 
     @RepeatedTest(20)
@@ -59,6 +62,7 @@ class OverlappingSeatsTest {
                 .containsExactlyInAnyOrderElementsOf(scenario.seatsOfActiveHolds(section.id()))
                 .hasSize(seatsGiven(answers));
         assertTheRestIsFree(show, section);
+        orders.assertEverythingAddsUp(show);
     }
 
     private List<Callable<List<Answer>>> buyers(ShowInventory show, Random random) {

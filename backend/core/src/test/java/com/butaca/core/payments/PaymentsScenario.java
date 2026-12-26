@@ -8,6 +8,10 @@ import com.butaca.contracts.booking.AuthorizePayment;
 import com.butaca.contracts.booking.CapturePayment;
 import com.butaca.contracts.booking.RefundPayment;
 import com.butaca.contracts.booking.VoidPayment;
+import com.butaca.core.invariants.CheckedShow;
+import com.butaca.core.invariants.Invariants;
+import com.butaca.core.invariants.Invariants.Module;
+import com.butaca.core.invariants.LedgerCheck;
 import com.butaca.core.payments.application.ReconcileAttempts;
 import com.butaca.core.payments.domain.Operation;
 import com.butaca.core.payments.domain.PaymentResult;
@@ -38,18 +42,21 @@ class PaymentsScenario {
     private final JdbcClient jdbc;
     private final ReconcileAttempts reconcileAttempts;
     private final ReceivedResults results;
+    private final ProviderSimulator simulator;
 
     PaymentsScenario(
             ApplicationEventPublisher events,
             TransactionTemplate transaction,
             JdbcClient jdbc,
             ReconcileAttempts reconcileAttempts,
-            ReceivedResults results) {
+            ReceivedResults results,
+            ProviderSimulator simulator) {
         this.events = events;
         this.transaction = transaction;
         this.jdbc = jdbc;
         this.reconcileAttempts = reconcileAttempts;
         this.results = results;
+        this.simulator = simulator;
     }
 
     static OrderId newOrder() {
@@ -133,6 +140,12 @@ class PaymentsScenario {
                 .single();
     }
 
+    /** Invariant 2, from our data and from the ledger. These orders are not in Booking. */
+    void assertChargedOnce(OrderId order) {
+        Invariants.of(jdbc, Module.PAYMENTS).assertHold(CheckedShow.withoutBooking(showOf(order)));
+        new LedgerCheck(jdbc, simulator).assertChargedOnce(showOf(order));
+    }
+
     List<PaymentResult> results(OrderId order) {
         return results.of(order).stream().map(ReceivedResults.Received::result).toList();
     }
@@ -183,11 +196,13 @@ class PaymentsScenario {
                         """).params(time.toMillis(), order.value()).update();
     }
 
+    /** Only the unresolved attempt: several at once would lock the attempts of a payment in a different order. */
     void makeDue(OrderId order) {
         jdbc.sql("""
                         UPDATE payments.attempt
                         SET next_check_at = now()
                         WHERE payment_id = (SELECT id FROM payments.payment WHERE order_id = ?)
+                          AND status IN ('REQUESTED', 'UNKNOWN')
                         """).param(order.value()).update();
     }
 

@@ -1,12 +1,15 @@
 package com.butaca.core.booking;
 
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
+import org.jspecify.annotations.Nullable;
 import org.springframework.aop.framework.Advised;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.config.BeanPostProcessor;
@@ -18,6 +21,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public final class MessageFaults implements BeanPostProcessor, MethodInterceptor {
 
     private final List<Fault> faults = new CopyOnWriteArrayList<>();
+    private final AtomicInteger failures = new AtomicInteger();
 
     private sealed interface Fault {}
 
@@ -28,6 +32,14 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
     }
 
     private record Failure(Class<?> type, Moment moment) implements Fault {}
+
+    /** One of every so many messages, for as long as the application runs. */
+    private record Chance(Random random, int oneIn) implements Fault {
+
+        @Nullable Moment next() {
+            return random.nextInt(oneIn) > 0 ? null : random.nextBoolean() ? Moment.BEFORE : Moment.AFTER;
+        }
+    }
 
     /** Keeps messages in the hands of their listeners, which do not start until the test says so. */
     public static final class Hold implements Fault {
@@ -53,7 +65,7 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         }
 
         /** The listeners never do their work, as when the process stops. */
-        void stopProcess() {
+        public void stopProcess() {
             processStopped = true;
             end.countDown();
         }
@@ -80,13 +92,24 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         private static final long serialVersionUID = 1L;
 
         FailsOnPurpose() {
-            super("Fails on purpose");
+            // Without its stack: random runs log thousands of them
+            super("Fails on purpose", null, false, false);
         }
     }
 
     /** The next message of this type, only once. */
     public void failNext(Class<?> type, Moment moment) {
         faults.add(new Failure(type, moment));
+    }
+
+    /** Any message, at random. */
+    public void failSome(Random random, int oneIn) {
+        faults.add(new Chance(random, oneIn));
+    }
+
+    /** How many listeners have failed. */
+    public int failures() {
+        return failures.get();
     }
 
     /** The next message of this type. The ones after it go on. */
@@ -97,6 +120,11 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
     /** Every message of these types until it is released. */
     public Hold holdAll(Set<Class<?>> types) {
         return add(new Hold(message -> types.contains(message.getClass()), false));
+    }
+
+    /** Every message from now on, as the first half of a stop of the process. */
+    public Hold holdEverything() {
+        return add(new Hold(_ -> true, false));
     }
 
     private Hold add(Hold hold) {
@@ -121,6 +149,9 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
             return invocation.proceed();
         }
         var failure = takeFailure(message);
+        if (failure != null) {
+            failures.incrementAndGet();
+        }
         if (failure == Moment.BEFORE) {
             throw new FailsOnPurpose();
         }
@@ -136,6 +167,9 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         for (Fault fault : faults) {
             if (fault instanceof Failure(var type, var moment) && type.isInstance(message) && faults.remove(fault)) {
                 return moment;
+            }
+            if (fault instanceof Chance chance) {
+                return chance.next();
             }
         }
         return null;

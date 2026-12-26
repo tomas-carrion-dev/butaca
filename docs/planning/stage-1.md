@@ -330,6 +330,7 @@ flowchart LR
 ## Wave F: proof
 
 ### S1-23. Invariant suite — critical
+- **Status:** ✅ Done in [PR #32](https://github.com/tomas-carrion-dev/butaca/pull/32), except the guided code review, which the maintainer does
 - **Depends on:** S1-12, S1-14, S1-15
 - **Files:** `backend/core/src/test/**/invariants/`
 - **Do:** SQL queries that recalculate each invariant; random purchases with injected failures and restarts; comparison with the simulator's ledger.

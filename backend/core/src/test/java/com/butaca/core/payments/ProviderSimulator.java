@@ -1,12 +1,16 @@
 package com.butaca.core.payments;
 
 import com.butaca.provider.ProviderSimulatorApplication;
+import com.butaca.shared.Money;
 import com.butaca.shared.OrderId;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Currency;
 import java.util.List;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -19,7 +23,7 @@ public final class ProviderSimulator implements AutoCloseable {
     private final int port;
     private ConfigurableApplicationContext application;
 
-    ProviderSimulator(PostgreSQLContainer postgres) throws SQLException {
+    public ProviderSimulator(PostgreSQLContainer postgres) throws SQLException {
         this.postgres = postgres;
         try (var connection = DriverManager.getConnection(
                         postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
@@ -33,8 +37,7 @@ public final class ProviderSimulator implements AutoCloseable {
     private ConfigurableApplicationContext start(int onPort) {
         return ProviderSimulatorApplication.start(
                 "--server.port=" + onPort,
-                "--spring.datasource.url="
-                        + postgres.getJdbcUrl().replace("/" + postgres.getDatabaseName(), "/" + DATABASE),
+                "--spring.datasource.url=" + databaseUrl(),
                 "--spring.datasource.username=" + postgres.getUsername(),
                 "--spring.datasource.password=" + postgres.getPassword(),
                 // JPA comes with the classpath of core. By default, each request that never gets an answer
@@ -58,19 +61,43 @@ public final class ProviderSimulator implements AutoCloseable {
         application = start(port);
     }
 
-    /** The movements of the order, oldest first. */
+    /** The types of the movements of the order, oldest first. */
     public List<String> ledger(OrderId order) {
+        return movements(order).stream().map(Movement::type).toList();
+    }
+
+    /** What moved for the order, oldest first. */
+    public List<Movement> movements(OrderId order) {
         var page = RestClient.create(url())
                 .get()
                 .uri("/v1/ledger?reference={order}", order.value())
                 .retrieve()
                 .body(Page.class);
-        return page.items().stream().map(Entry::type).toList();
+        return page.items().stream()
+                .map(entry -> new Movement(
+                        entry.type(), new Money(entry.amountMinorUnits(), Currency.getInstance(entry.currency()))))
+                .toList();
     }
+
+    /** Every purchase that reached the provider. The ledger only answers about one that the caller knows. */
+    public List<String> references() {
+        var database = new DriverManagerDataSource(databaseUrl(), postgres.getUsername(), postgres.getPassword());
+        return JdbcClient.create(database)
+                .sql("SELECT DISTINCT reference FROM payment_authorization")
+                .query(String.class)
+                .list();
+    }
+
+    private String databaseUrl() {
+        return postgres.getJdbcUrl().replace("/" + postgres.getDatabaseName(), "/" + DATABASE);
+    }
+
+    /** @param type {@code HOLD}, {@code CHARGE}, {@code RELEASE} or {@code REFUND} */
+    public record Movement(String type, Money amount) {}
 
     private record Page(List<Entry> items) {}
 
-    private record Entry(String type) {}
+    private record Entry(String type, long amountMinorUnits, String currency) {}
 
     @Override
     public void close() {

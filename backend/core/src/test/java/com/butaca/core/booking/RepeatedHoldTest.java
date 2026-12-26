@@ -37,6 +37,9 @@ class RepeatedHoldTest {
     @Autowired
     private BookingScenario scenario;
 
+    @Autowired
+    private OrderScenario orders;
+
     @RepeatedTest(10)
     void theSameRequestInParallelCreatesOneHold() throws Exception {
         var show = scenario.create(aShow().generalAdmission(100));
@@ -56,6 +59,7 @@ class RepeatedHoldTest {
                         .map(placed -> ((Placed) placed).reading().hold().id())
                         .distinct())
                 .hasSize(1);
+        orders.assertEverythingAddsUp(show);
     }
 
     @Test
@@ -129,6 +133,7 @@ class RepeatedHoldTest {
         assertThat(scenario.holdsWithStatus(section.id(), "ACTIVE")).isOne();
         assertThat(scenario.takenSeats(section.id())).hasSize(3);
         assertThat(scenario.tickets(request.buyer(), show.id())).isEqualTo(3);
+        orders.assertEverythingAddsUp(show);
     }
 
     private static PlaceHold.Request sameKey(PlaceHold.Request first, List<SeatId> seats) {

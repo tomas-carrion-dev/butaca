@@ -9,6 +9,7 @@ import com.butaca.core.booking.application.PlaceHold;
 import com.butaca.core.booking.application.PlaceHoldResult;
 import com.butaca.core.booking.application.PlaceHoldResult.NotEnoughStock;
 import com.butaca.core.booking.application.PlaceHoldResult.Placed;
+import com.butaca.core.booking.domain.OrderMessage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -32,6 +33,9 @@ class SectionCapacityConcurrencyTest {
     @Autowired
     private BookingScenario scenario;
 
+    @Autowired
+    private OrderScenario orders;
+
     private record Answer(int quantity, PlaceHoldResult result) {}
 
     @RepeatedTest(10)
@@ -40,7 +44,7 @@ class SectionCapacityConcurrencyTest {
         System.out.println("SectionCapacityConcurrencyTest seed: " + seed);
         var show = scenario.create(aShow().generalAdmission(CAPACITY));
         var section = show.sections().getFirst().id();
-        scenario.sell(section, SOLD);
+        sell(show);
 
         var answers = Race.run(buyers(show, new Random(seed))).stream()
                 .flatMap(List::stream)
@@ -58,6 +62,14 @@ class SectionCapacityConcurrencyTest {
                     // Nobody returns places here, so what was left then is at least what is left now
                     assertThat(rejected.quantity()).isGreaterThan(left);
                 });
+        orders.assertEverythingAddsUp(show);
+    }
+
+    /** With a paid order, because the invariants compare what is sold with the holds. */
+    private void sell(ShowInventory show) {
+        var order = orders.payFor(request(show, SOLD));
+        orders.answer(order, OrderMessage.PAYMENT_AUTHORIZED, OrderMessage.PAYMENT_CAPTURED);
+        assertThat(orders.statusOf(order)).isEqualTo("COMPLETED");
     }
 
     private List<Callable<List<Answer>>> buyers(ShowInventory show, Random random) {

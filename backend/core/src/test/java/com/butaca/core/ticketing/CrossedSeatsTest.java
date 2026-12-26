@@ -59,6 +59,7 @@ class CrossedSeatsTest {
                     .as("Seed " + seed)
                     .anySatisfy(order -> assertThat(results.issued(order.id())).hasSize(1));
             assertThat(seatsWithSeveralTickets(show)).as("Seed " + seed).isZero();
+            scenario.assertTicketsAddUp(show);
         }
     }
 

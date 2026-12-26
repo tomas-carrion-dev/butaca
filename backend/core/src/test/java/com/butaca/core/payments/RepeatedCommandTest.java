@@ -87,6 +87,7 @@ class RepeatedCommandTest {
         for (OrderId order : orders) {
             scenario.awaitResults(order, AmbiguousTimeoutTest.resultsAfter(operation));
             assertThat(simulator.ledger(order)).isEqualTo(AmbiguousTimeoutTest.movementsAfter(operation));
+            scenario.assertChargedOnce(order);
             // The lost one and one check: each attempt was taken by only one of them
             var key = scenario.keyOf(order, operation);
             assertThat(probe().calls())
@@ -111,6 +112,7 @@ class RepeatedCommandTest {
 
         scenario.awaitResults(order, AmbiguousTimeoutTest.resultsAfter(operation));
         assertThat(simulator.ledger(order)).isEqualTo(AmbiguousTimeoutTest.movementsAfter(operation));
+        scenario.assertChargedOnce(order);
     }
 
     /** The reconciliation resolved the capture first, and the payment is already in the next operation. */
@@ -130,11 +132,13 @@ class RepeatedCommandTest {
         scenario.reconcile(order);
         scenario.awaitResults(order, PaymentResult.AUTHORIZED, PaymentResult.CAPTURED, PaymentResult.REFUNDED);
         assertThat(simulator.ledger(order)).containsExactly("HOLD", "CHARGE", "REFUND");
+        scenario.assertChargedOnce(order);
     }
 
     private void checkItHappenedOnce(OrderId order, Operation operation) {
         scenario.awaitResults(order, AmbiguousTimeoutTest.resultsAfter(operation));
         assertThat(simulator.ledger(order)).isEqualTo(AmbiguousTimeoutTest.movementsAfter(operation));
+        scenario.assertChargedOnce(order);
         var key = scenario.keyOf(order, operation);
         assertThat(probe().calls()).filteredOn(call -> call.key().equals(key)).hasSize(1);
     }

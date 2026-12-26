@@ -76,7 +76,7 @@ class IssueImpossibleTest {
                         AuthorizePayment.class, CapturePayment.class, OrderConfirmed.class, RefundPayment.class)
                 .hasSize(4);
         assertThat(alertsOf(output, order.value().toString())).hasSize(1);
-        orders.assertEverythingAddsUp(show);
+        orders.assertEverythingIsOver(show);
     }
 
     private static Stream<String> alertsOf(CapturedOutput output, String order) {

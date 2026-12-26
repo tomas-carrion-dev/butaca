@@ -40,6 +40,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
         assertThat(received.of(order))
                 .extracting(message -> message.headers().correlationId())
                 .containsExactly(PaymentsScenario.correlationOf(order));
@@ -53,6 +54,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).containsExactly("HOLD", "RELEASE");
+        scenario.assertChargedOnce(order);
     }
 
     @Test
@@ -64,6 +66,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
     }
 
     @Test
@@ -74,6 +77,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.AUTHORIZED, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).containsExactly("HOLD", "RELEASE");
+        scenario.assertChargedOnce(order);
     }
 
     @Test
@@ -86,6 +90,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.DECLINED, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
     }
 
     @Test
@@ -101,6 +106,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.UNAVAILABLE, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).isEmpty();
+        scenario.assertChargedOnce(order);
     }
 
     @Test
@@ -113,6 +119,7 @@ class VoidPaymentTest {
 
         scenario.awaitResults(order, PaymentResult.AUTHORIZED, PaymentResult.CAPTURE_FAILED, PaymentResult.VOIDED);
         assertThat(simulator.ledger(order)).containsExactly("HOLD", "RELEASE");
+        scenario.assertChargedOnce(order);
     }
 
     /** Whatever arrives first, the void is answered once and no funds stay reserved. */
@@ -138,6 +145,7 @@ class VoidPaymentTest {
                         // Two listeners at once do not keep the order of the messages
                         List.of(PaymentResult.VOIDED, PaymentResult.AUTHORIZED));
         assertThat(simulator.ledger(order)).isIn(List.of(), List.of("HOLD", "RELEASE"));
+        scenario.assertChargedOnce(order);
         assertThat(scenario.status(order)).containsExactly("VOIDED");
     }
 

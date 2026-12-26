@@ -15,6 +15,7 @@ import com.butaca.contracts.ticketing.TicketsIssued;
 import com.butaca.core.booking.application.ApplyOrderMessage;
 import com.butaca.core.booking.application.Orders.ReceivedMessage;
 import com.butaca.core.booking.domain.OrderMessage;
+import com.butaca.core.ticketing.TicketingScenario;
 import com.butaca.shared.OrderId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +54,9 @@ class OrderMessagesOnceTest {
     private OrderScenario orders;
 
     @Autowired
+    private TicketingScenario ticketing;
+
+    @Autowired
     private SentMessages sent;
 
     @Autowired
@@ -84,6 +88,9 @@ class OrderMessagesOnceTest {
         var payment = orders.holdToPay(request(show, 2));
         var order = orders.pay(payment).id();
         take(order, payment.hold().value(), from);
+        if (type == OrderMessage.TICKETS_ISSUED) {
+            ticketing.saveTickets(order, show.id(), 2);
+        }
         int sentBefore = sent.of(order).size();
         int version = orders.versionOf(order);
         var repeated = message(type, order);

@@ -29,6 +29,22 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - Always check both sides: exactly one winner, **and** every loser received a clear answer.
 - Print the seed when the test uses randomness.
 
+- End with the check of the invariants, for the shows of the test: `assertEverythingAddsUp` in Booking, `assertChargedOnce` in Payments and `assertTicketsAddUp` in Ticketing. If it finds data that the test wrote by hand, correct that data and never the query.
+
+## Random runs
+
+`RandomPurchasesTest` buys at random with everything real, while things fail. `verify` does one short run with a new seed. From `backend/`:
+
+| Command | What it does |
+|---|---|
+| `./mvnw test -pl core -am -Dtest=RandomPurchasesTest -Dsurefire.failIfNoSpecifiedTests=false -Dinvariants.runs=20` | 20 runs, each with its own seed |
+| The same with `-Dinvariants.seed=<seed> -Dinvariants.runs=5` | 5 runs with that seed |
+
+- A failure prints its seed and the exact command to repeat it.
+- **A seed repeats what each buyer decides, not the exact order between threads.** Which listener fails and which message is repeated also depend on that order. So a seed may need several runs to fail again, and a run that passes proves nothing about the one that failed.
+- Never repeat a failure until it passes. Keep the seed and the rows, and find the cause.
+- Do not run more than two processes at once. With a loaded computer, the times of the simulator no longer hold and the result says nothing.
+
 ## Failure tests
 
 - The provider simulator keeps its own ledger. It is the independent witness for "at most one effective charge".

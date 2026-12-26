@@ -12,6 +12,11 @@ public class PostgresTestConfiguration {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
+        return newPostgres();
+    }
+
+    /** For a test that starts its own applications. */
+    public static PostgreSQLContainer newPostgres() {
         // The version of infra/compose.yaml
         return new PostgreSQLContainer("postgres:18.7");
     }

@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 1. Waves A (base) and B (contracts) are complete |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-26 |
-| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) is done, so the invariants suite (S1-23) can start. S1-18 (checkout), S1-19 (orders and tickets), S1-20 (seat map) and S1-21 (check-in) are done, so the end to end tests (S1-24) can start. S1-07 (catalog) is done, so the show pages have real data |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-26 |
+| **Next** | Wave C (modules), up to 3 tasks at once with one critical. S1-26 (persistence base) is done, so each module only adds its tables. S1-12 (seat holds) and S1-13 (payments) are done. S1-14 (order process) and S1-23 (invariants suite) are done. S1-18 (checkout), S1-19 (orders and tickets), S1-20 (seat map) and S1-21 (check-in) are done, so the end to end tests (S1-24) can start. S1-07 (catalog) is done, so the show pages have real data |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -31,6 +31,21 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-26. S1-23, invariant suite
+
+[PR #32](https://github.com/tomas-carrion-dev/butaca/pull/32)
+
+- **Done:** 15 SQL queries recalculate invariants 1, 2, 3, 4, 5 and 8 from the data, and a comparison in Java checks the ledger of the provider. `RandomPurchasesTest` runs 16 buyers at once with everything real, while the provider and the listeners fail, messages are repeated, deadlines pass and `core` stops twice. The concurrency and failure tests of Booking, Payments and Ticketing end with the same check. No production code changed.
+- **Evidence:** 20 runs in a row with different seeds and no failure: 7,428 orders, 5,425 charges, 1,537 refunds, 7,480 repeated messages, and 40 restarts that found 1,255 orders halfway. Each query found its own damage. In disposable copies, 12 protections were removed one at a time and a test failed each time. The random test found 11 of them. It did not find the early return of the places when the deadline passes, which `DeadlineVersusAuthorizationTest` and `OrderStateTest` do.
+- **Added after the review:** two more bugs, put in disposable copies, passed without a failure: a purchase in the ledger whose order does not exist, and a completed order whose places stay locked. A comparison that starts from the ledger and a query that compares each order with its hold now find them, in 3 of 3 runs each. 5 more runs in a row, with new seeds, had no failure: 1,913 orders, 1,361 charges, 376 refunds, 1,931 repeated messages, and 10 restarts that found 330 orders halfway. The 12 copies and the 20 runs are from before this and were not repeated.
+- **Learned:**
+  - A check that starts from our orders cannot see what the provider has in excess. It must also start from the other side.
+  - A seed repeats the decisions, not the order between threads. With a protection removed, the command that a failure prints failed again 4 times out of 5 in one case, and only once out of 5 in another.
+  - `makeDue`, in the tests of Payments, locked every attempt of a payment in any order, and CI failed once with a deadlock. It now touches only the unresolved attempt.
+- **Known limits:** a refund or a void that the provider rejects waits for a person for ever. Those purchases go to a show of their own, where only the rules that always hold are checked, and the charges in the ledger.
+- **Pending:** the guided code review by the maintainer.
+- **Next:** the end to end tests (S1-24).
 
 ### 2026-12-26. S1-20, seat map
 
