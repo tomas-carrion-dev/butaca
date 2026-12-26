@@ -56,7 +56,7 @@ final class MarketBuyer {
     }
 
     void visit(Visit visit) throws Exception {
-        if (visit.newAccount()) {
+        if (visit.newBuyer()) {
             account = new BuyerId(UUID.randomUUID());
         }
         var show = shows.get(visit.show());

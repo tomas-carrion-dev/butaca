@@ -11,12 +11,12 @@ import java.util.stream.Stream;
  * What a buyer does the next time, decided from the seed before anything runs. What the others do, or how
  * long something takes, never changes it.
  *
- * @param newAccount the buyer comes back with another account, whose limit is untouched
+ * @param newBuyer comes back as somebody else, whose limit is untouched
  * @param newLimit the organizer changes the limit of the show just before
  */
 record Visit(
         int show,
-        boolean newAccount,
+        boolean newBuyer,
         Optional<Integer> newLimit,
         Places places,
         boolean repeatsTheHold,
