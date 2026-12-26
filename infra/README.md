@@ -91,7 +91,7 @@ In Bash, from the root. Git Bash on Windows. `java` must be version 25.
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
 BUTACA_SAMPLE_DATA=true \
-  java -jar backend/core/target/core-0.1.0-SNAPSHOT.jar
+  java -jar backend/core/target/core-0.0.2.jar
 ```
 
 It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it. It also needs `BUTACA_TICKET_SIGNING_KEY`, which signs the QR codes. The command creates another key on each start, so the codes from before stop being valid. `BUTACA_SAMPLE_DATA=true` publishes fictional shows, only if the database has none.

@@ -16,7 +16,7 @@ docker run --rm -d --name butaca-provider-db -p 127.0.0.1:5434:5432 \
   -e POSTGRES_USER=butaca_provider -e POSTGRES_PASSWORD="$BUTACA_PROVIDER_DB_PASSWORD" postgres:18.7
 (cd backend && ./mvnw -pl provider-simulator package -DskipTests)
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5434/butaca_provider \
-  java -jar backend/provider-simulator/target/provider-simulator-0.1.0-SNAPSHOT-exec.jar
+  java -jar backend/provider-simulator/target/provider-simulator-0.0.2-exec.jar
 ```
 
 It listens on `http://localhost:8092`. `docker stop butaca-provider-db` deletes the database.

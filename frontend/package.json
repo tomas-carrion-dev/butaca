@@ -1,6 +1,6 @@
 {
   "name": "butaca-web",
-  "version": "0.1.0-SNAPSHOT",
+  "version": "0.0.2",
   "private": true,
   "packageManager": "npm@12.2.0",
   "engines": {
