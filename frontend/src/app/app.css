@@ -31,7 +31,7 @@ main {
   text-decoration: underline;
 }
 
-.check-in {
+.shortcut {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--size-target);

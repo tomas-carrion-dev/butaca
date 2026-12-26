@@ -84,6 +84,8 @@ describe('OrderPage', () => {
     expect(text()).toMatch(/Saturday 30 January 2027, 21:00 GMT/);
     expect(text()).toContain('2 places in Floor');
     expect(text()).toMatch(/Paid\s*€76.00/);
+    const tickets = screen.getByRole('link', { name: 'See your tickets' });
+    expect(tickets.getAttribute('href')).toBe('/tickets');
   });
 
   it.each([

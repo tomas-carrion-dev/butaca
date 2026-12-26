@@ -31,6 +31,7 @@ The rejected direction, "House plan", started from the map of the house. It need
 
 - **Yellow means "this is yours" and nothing else.** Never use it to decorate, to highlight or for a warning.
 - `--font-display` is for titles, places, prices and the clock. `--font-text` is for everything else. Both are Sofia Sans, served by us under the [Open Font License](../../frontend/src/styles/fonts).
+- `--size-qr` is the widest a QR code gets. It is dark on white with its white margin, also in a yellow ticket, and only one is in view at a time.
 - Figures that change in place, such as the clock, use `font-variant-numeric: tabular-nums`.
 - Space and type use `rem`, so they follow the text size of the browser. Controls use `--size-target`, which is over 44 px.
 - `--size-page` is the widest a page gets. In a list, a ticket sets `--size-stub` to `--size-stub-list`, because its stub only has a price.

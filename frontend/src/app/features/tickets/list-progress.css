@@ -1,0 +1,13 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+button {
+  justify-self: start;
+}
+
+/* It gets the focus only to be read, so there is nothing to use there */
+[tabindex='-1']:focus {
+  outline: none;
+}

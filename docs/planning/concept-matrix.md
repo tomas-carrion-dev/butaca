@@ -141,14 +141,14 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Subject as an event bus | Interface notifications | 1 | Planned | — | — |
 | BehaviorSubject and `asObservable()` | State of the live connection | 3 | Planned | — | — |
 | `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Done | [`hold-clock.ts`](../../frontend/src/app/features/checkout/hold-clock.ts), [`pay-form.ts`](../../frontend/src/app/features/checkout/pay-form.ts) | — |
-| `linkedSignal` | Shows of the current search, and the search field that follows the address. Resets the seats when the section changes | 1 | Done | [`show-queries.ts`](../../frontend/src/app/core/api/show-queries.ts), [`quantity-form.ts`](../../frontend/src/app/features/checkout/quantity-form.ts), [`seat-selection.ts`](../../frontend/src/app/features/checkout/seat-map/seat-selection.ts) | — |
+| `linkedSignal` | Pages of a list, which start again with another search, and the search field that follows the address. Resets the seats when the section changes | 1 | Done | [`paged-list.ts`](../../frontend/src/app/core/api/paged-list.ts), [`quantity-form.ts`](../../frontend/src/app/features/checkout/quantity-form.ts), [`seat-selection.ts`](../../frontend/src/app/features/checkout/seat-map/seat-selection.ts) | — |
 | `toSignal` and `toObservable` | Search field in stage 1; bridge between the SSE stream and the view in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts), [`order-progress.ts`](../../frontend/src/app/features/checkout/order-progress.ts) | — |
 | Immutable updates, OnPush and zoneless | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
 | Signal Forms and `validate` | Attendee data | 1 | Done | [`attendees.ts`](../../frontend/src/app/features/checkout/attendees.ts) | — |
 | `validateTree` | Prevents repeated attendees in an order | 1 | Done | [`attendees.ts`](../../frontend/src/app/features/checkout/attendees.ts) | — |
 | `validateHttp` | Purchase limit per buyer | 1 | Done | [`quantity-rules.ts`](../../frontend/src/app/features/checkout/quantity-rules.ts) | — |
 | `httpResource` | Catalog reads | 1 | Done | [`show-queries.ts`](../../frontend/src/app/core/api/show-queries.ts) | — |
-| `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | Planned | — | — |
+| `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | In progress | [`ticket-code.ts`](../../frontend/src/app/features/tickets/ticket-code.ts) | — |
 | Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
 | Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | In progress | [`guards.ts`](../../frontend/src/app/core/auth/guards.ts), [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | [0008](../adr/0008-browser-authentication.md) |
 | `@defer` | Seat map and lab charts | 1 and 3 | In progress | [`seats-form.html`](../../frontend/src/app/features/checkout/seat-map/seats-form.html) | — |
