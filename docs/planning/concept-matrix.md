@@ -52,7 +52,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
 | Circuit Breaker, bulkhead and fallback | The concurrency limit in stage 1; one circuit and one limit per provider in stage 2 | 1 and 2 | In progress | [`ProviderTurns`](../../backend/core/src/main/java/com/butaca/core/payments/application/ProviderTurns.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
-| Retry with exponential backoff and jitter | Idempotent operations only | 1 and 2 | In progress | [`ReconcileAttempts`](../../backend/core/src/main/java/com/butaca/core/payments/application/ReconcileAttempts.java), [`JdbcPayments`](../../backend/core/src/main/java/com/butaca/core/payments/infrastructure/JdbcPayments.java), [`FailedMessagesJob`](../../backend/core/src/main/java/com/butaca/core/FailedMessagesJob.java) | — |
+| Retry with exponential backoff and jitter | Idempotent operations only | 1 and 2 | In progress | [`ReconcileAttempts`](../../backend/core/src/main/java/com/butaca/core/payments/application/ReconcileAttempts.java), [`JdbcPayments`](../../backend/core/src/main/java/com/butaca/core/payments/infrastructure/JdbcPayments.java), [`FailedMessagesJob`](../../backend/core/src/main/java/com/butaca/core/FailedMessagesJob.java) (growing wait and a limit for each run, without jitter) | — |
 | Timeouts and deadlines | Time budget for the purchase | 2 | Planned | — | — |
 | Rate limit, Fixed Window | Public queries | 3 | Planned | — | — |
 | Rate limit, Sliding Window | Purchase attempts per user | 3 | Planned | — | — |

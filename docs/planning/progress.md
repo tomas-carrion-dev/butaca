@@ -25,6 +25,7 @@ The current state of the project and how it got here. Read it first when resumin
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | S1-25 |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
 | 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Stage 2 adds the time of the venue |
+| 10 | A message that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | The queue of failed messages of stage 2 |
 
 ## Log
 
@@ -35,13 +36,13 @@ Newest first.
 [PR #27](https://github.com/tomas-carrion-dev/butaca/pull/27)
 
 - **Done:** an order that waits too long for its authorization asks Payments to void it, and keeps its places until Payments confirms it. A message whose listener failed is delivered again without a restart, with a wait that doubles up to 5 minutes. From the tenth attempt, each failure is an error for a person. What a stopped process left halfway counts as failed after 2 minutes. An order that waits more than 5 minutes for Payments or Ticketing is logged as an error, once for each status.
-- **Evidence:** `./mvnw verify` passes and the OpenAPI snapshot did not change. With the real modules and simulator, the process stopped at each of the 14 messages of a purchase, every listener failed once before and once after its work, and every message was delivered again while it was being handled: each order finished with one charge at most. The deadline passed with each behaviour of the provider and with the provider down. Two instances ran their jobs at once. In disposable copies, each protection was removed and a test failed: the job that delivers again, its large batch, the ages of the unfinished messages, keeping the places until the void, the version of the order, and the mark of a reported order. With 1,000,000 orders, each search used its partial index: 0.4 ms for a batch of 100 late orders, and 5.7 ms to mark 100 stuck ones.
+- **Evidence:** `./mvnw verify` passes and the OpenAPI snapshot did not change. With the real modules and simulator, the process stopped at each of the 14 messages of a purchase, every listener failed once before and once after its work, and every message was delivered again while it was being handled: each order finished with one charge at most. The deadline passed with each behaviour of the provider and with the provider down. Two instances ran their jobs at once. In disposable copies, each protection was removed and a test failed: the job that delivers again, its large batch, its limit for each run, reading each message first, the ages of the unfinished messages, keeping the places until the void, the version of the order, and the mark of a reported order. With 1,000,000 orders, each search used its partial index: 0.4 ms for a batch of 100 late orders, and 5.7 ms to mark 100 stuck ones.
 - **Learned:**
   - Modulith takes the oldest failed messages up to the size of the batch, and only then applies the filter. With a small batch, a few messages that always fail hide the rest for ever.
   - Without the ages of `staleness`, a message that a stopped process was handling stays like that until the next start.
-  - The filter must not fail. An unreadable message would end the whole run each time, so its type is read with care.
+  - An unreadable message ended the whole run, because Modulith reads it again while it handles the first failure. The review found it. The filter now reads each message first, and leaves out and reports the ones that it cannot read.
   - A test that stops the process must ignore the interruption of an orderly shutdown. Otherwise the listener fails and marks its message, which a real stop never does.
-- **Known limits:** a message is not discarded after any number of failures: a person must act. A failed message can wait up to 5 minutes more after its cause is gone.
+- **Known limits:** a message is not discarded after any number of failures: a person must act. Each run delivers up to 100 failed messages. One can wait up to 5 minutes more after its cause is gone.
 - **Pending:** the guided code review by the maintainer.
 - **Next:** S1-18, the checkout, and S1-23, the invariants suite.
 
