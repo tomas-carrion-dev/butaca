@@ -1,0 +1,69 @@
+package com.butaca.core.booking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.butaca.core.booking.MessageFaults.Hold;
+import com.butaca.core.booking.WholePurchase.Purchase;
+import com.butaca.core.payments.PaymentsTest;
+import com.butaca.core.payments.ProviderSimulator;
+import com.butaca.core.payments.RestartedCore;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Invariants 2 and 3: the process stops in every state that is not final, and the order still finishes once. */
+@PaymentsTest
+class RestartAtEveryStepTest {
+
+    @Autowired
+    private PostgreSQLContainer postgres;
+
+    @Autowired
+    private ProviderSimulator simulator;
+
+    /** One stop with an order at each step. The listeners never notice it, so nothing is marked as failed. */
+    @Test
+    void everyOrderFinishesInTheNextProcess() {
+        Map<PurchaseStep, Purchase> stopped = stopAtEveryStep();
+
+        try (var restarted = RestartedCore.start(
+                postgres, simulator, WholePurchase.TEST_BEANS, "--butaca.payments.reconciliation-interval=200ms")) {
+            var purchases = new WholePurchase(restarted, simulator);
+            stopped.forEach((step, purchase) -> purchases.assertEndsAs(purchase, step.end()));
+        }
+    }
+
+    private Map<PurchaseStep, Purchase> stopAtEveryStep() {
+        Map<PurchaseStep, Purchase> stopped = new EnumMap<>(PurchaseStep.class);
+        List<Hold> holds = new ArrayList<>();
+        try (var first = RestartedCore.start(
+                postgres,
+                simulator,
+                WholePurchase.TEST_BEANS,
+                // Each stopped listener keeps the connection of its transaction
+                "--spring.datasource.hikari.maximum-pool-size=30",
+                "--butaca.payments.read-timeout=1s",
+                "--butaca.payments.reconciliation-interval=1h",
+                "--butaca.events.resubmission-interval=1h")) {
+            var purchases = new WholePurchase(first, simulator);
+            var faults = first.getBean(MessageFaults.class);
+            for (PurchaseStep step : PurchaseStep.values()) {
+                var hold = faults.holdNext(step.message());
+                holds.add(hold);
+                var purchase = purchases.buy(step);
+                await().atMost(Duration.ofSeconds(20)).until(() -> hold.size() == 1);
+                assertThat(purchases.statusOf(purchase)).isEqualTo(step.statusBefore());
+                stopped.put(step, purchase);
+            }
+        } finally {
+            holds.forEach(Hold::stopProcess);
+        }
+        return stopped;
+    }
+}

@@ -2,7 +2,7 @@
 
 Each fact lives in one file; the others link to it. If two files disagree, fix the wrong one in the same PR.
 
-**Status:** stage 1 has started. There is no application code yet.
+**Status:** see [progress](planning/progress.md).
 
 ## Where to start
 
@@ -11,12 +11,14 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 | Understand the project in a minute | [Vision](product/vision.md) |
 | Prepare an interview or a review | [Architecture](architecture/overview.md), [flows](architecture/flows.md), [ADRs](adr/README.md) |
 | Write code | [Standards](engineering/standards.md), then the area guide and your [task](planning/stage-1.md) |
+| Resume work, or see what is done | [Progress](planning/progress.md) |
 | Know what comes next | [Roadmap](planning/roadmap.md) |
 
 ## Product
 
 - [`vision.md`](product/vision.md): problem, actors, scope and verifiable promise.
 - [`glossary.md`](product/glossary.md): the only valid names.
+- [`design.md`](product/design.md): visual direction, tokens and when to use each component.
 
 ## Architecture
 
@@ -33,9 +35,11 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 - [`data-messaging.md`](engineering/data-messaging.md): SQL, migrations, Kafka and Protobuf.
 - [`performance.md`](engineering/performance.md): method, targets and hot paths.
 - [`testing.md`](engineering/testing.md): levels, concurrency and failures.
+- [`infra/README.md`](../infra/README.md): local environment, its accounts and its design.
 
 ## Planning
 
+- [`progress.md`](planning/progress.md): current state, open items and log.
 - [`roadmap.md`](planning/roadmap.md): stages, exit criteria and what to reduce.
 - [`stage-1.md`](planning/stage-1.md): detailed backlog.
 - [`concept-matrix.md`](planning/concept-matrix.md): concepts, status and evidence.

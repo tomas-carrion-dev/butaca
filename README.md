@@ -8,11 +8,11 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**There is nothing to run yet.** The project is at the start of stage 1.
+**A buyer can complete a purchase.** Stage 1 is almost finished: its end-to-end tests in a browser and its first performance measurements are missing.
 
 | Works today | Planned |
 |---|---|
-| Architecture, decisions and backlog | Everything else |
+| **For buyers:** search shows, choose numbered seats on a map or places without a number, pay with a test card, and see their tickets with QR codes. **At the door:** check the tickets. **For organizers:** create and publish shows, only with the [API](backend/contracts/openapi/butaca-v1.json). **Behind:** a modular backend on PostgreSQL that finishes interrupted purchases, a payment provider simulator that fails on request, and [everything in containers](infra/README.md) with one command | The virtual queue, the resale and the other stages |
 
 | Stage | Result | State |
 |---|---|---|
@@ -21,6 +21,16 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 | 3. Observability and lab | Live failure scenarios and measured results | Planned |
 | 4. Kubernetes | A faulty release rolls back on its own | Planned |
 | 5. Extras | Resale, sharding and experiments | Planned |
+
+## Run it
+
+It needs Docker with Compose. From the root of the repo:
+
+```shell
+docker compose -f infra/compose.yaml up -d --wait
+```
+
+The first time it builds the images, so it takes some minutes. Then open `http://localhost:8090`. The accounts and their password are in [`infra/README.md`](infra/README.md).
 
 ## What makes it interesting
 
@@ -38,6 +48,7 @@ Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL, Angular 22, Keycloak and 
 - [Vision](docs/product/vision.md)
 - [Architecture](docs/architecture/overview.md)
 - [Roadmap](docs/planning/roadmap.md)
+- [Progress](docs/planning/progress.md)
 - [Engineering standards](docs/engineering/standards.md)
 - [All documents](docs/README.md)
 

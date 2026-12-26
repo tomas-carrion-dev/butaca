@@ -14,25 +14,35 @@ Checked against official registries on 2026-12-24. Spring Boot's dependency mana
 | Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Needed from stage 2 |
 | Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0 |
 | Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Needed from stage 2 |
-| springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0 |
-| ArchUnit | 1.5.1 | Use the JUnit 6 module; Boot manages JUnit 6.1 |
+| springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0. Only for tests: the application never publishes its documentation |
+| ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module. Also at runtime, where Modulith uses it to find the modules |
 | Testcontainers | 2.0.5 | Managed by Boot |
 | PostgreSQL | 18 | 19 was released on 2026-11-19. Wait for Debezium support to be confirmed |
 
 ## Module layout
 
 ```text
-com.butaca.booking
-├── api/              public: queries and types for other modules
+com.butaca.core.booking
+├── api/              public: queries and types for other modules. Only if one needs them
 ├── domain/           plain Java: aggregates, value objects, policies
 ├── application/      use cases, transactions, ports
-└── infrastructure/   HTTP controllers, SQL, listeners, clients
+└── infrastructure/   SQL, listeners, clients
+    └── http/         controllers and their request and response types
 ```
 
-- Only `api` is visible to other modules.
+- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared` and `com.butaca.contracts` stay outside, so they are not taken for modules.
+- The root package holds what the web needs once: error handling and the current account. Modules never use it.
+- Only `api` is visible to other modules. In stage 1 no module has it, because they only exchange messages. Expose it with `@NamedInterface` in its `package-info.java`.
+- Each module lists its `allowedDependencies`. The list starts empty; adding an entry is a design decision to justify in the PR.
 - Messages between modules live in `backend/contracts`, never in a module's `api`. Two modules that answer each other would otherwise form a cycle.
 - A small module may merge `application` and `domain`. Do not create empty layers.
 - Use cases are named by intent: `PlaceHold`, `StartOrder`, `CheckInTicket`.
+
+## Architecture tests
+
+- The rules are in `ArchitectureRules`. Each one has a deliberate violation in the `architecturefixtures` test package.
+- A new rule needs its own violation. Otherwise a rule that matches nothing would always pass.
+- Never relax a rule to make code compile. Fix the code or discuss an ADR.
 
 ## Language
 
@@ -66,18 +76,29 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - **Booking, Payments and Ticketing** use `JdbcClient` with explicit SQL.
 - One schema and one migration folder per module: `db/migration/<module>`. Spring Modulith runs them with a separate history table per module.
 - No foreign keys across schemas. Store the identifier only.
+- `V1` of each module only creates its schema, so its first tables go in `V2`. The event registry belongs to the root folder, `db/migration/__root`.
+- The JVM runs in UTC, set in `main` and in Surefire. The driver sends the JVM's zone when it connects, and PostgreSQL rejects old aliases such as `America/Buenos_Aires`.
+- Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`. One that runs outside a transaction, such as `CREATE INDEX CONCURRENTLY`, uses `SET` and then `RESET`: there `SET LOCAL` only warns.
+- A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context.
 
 ## Events in stage 1
 
 - Publish with `ApplicationEventPublisher` in the same transaction as the state change. The Modulith registry persists the publication.
 - Delivery is at least once, so listeners are idempotent.
 - `@ApplicationModuleListener` opens a transaction around the whole method. **Do not use it when the listener calls a provider.** Use `@Async` with `@TransactionalEventListener`, and open short transactions before and after the call.
-- Enable `spring.modulith.events.republish-outstanding-events-on-restart`.
+- Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob` delivers the failed ones again.
+- A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
 
 ## HTTP
 
 - Paths are plural nouns under `/api/v1`.
-- `POST` operations that create orders require `Idempotency-Key`.
+- `POST` operations that create holds or orders require `Idempotency-Key`.
 - Long operations return `202 Accepted` and a status resource.
 - `409` for a business conflict, `422` for a rule violation, `429` with `Retry-After` for limits.
-- The OpenAPI file is generated and committed as a snapshot. CI fails if it differs from the code.
+- A controller that needs the current account declares a `BuyerId` or `OrganizerId` parameter. Never read an account from the path, the query or the body.
+- Validate requests with annotations on their types. `ApiErrorHandler` turns every error into Problem Details.
+- The errors of a module are records in its `<Module>Problems`, one per `type`. A controller declares the ones it answers with `@ApiResponse`, and then also its successful response: springdoc stops adding it.
+- A type with personal data, a payment token or the content of a QR code leaves it out of its `toString`.
+- Records of the API have unique names across modules, because the OpenAPI file has one schema per name. A field is required unless it is `@Nullable`.
+- The OpenAPI file is generated and committed in `backend/contracts/openapi`. CI fails if it differs from the code. After a deliberate change, update it with the command in [`AGENTS.md`](../../AGENTS.md).
+- Each response type has a test that compares its JSON with the snapshot. The snapshot comes from the types, and Jackson may write something else.

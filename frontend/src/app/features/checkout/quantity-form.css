@@ -1,0 +1,64 @@
+:host,
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+p {
+  margin: 0;
+}
+
+strong {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* All of them get narrower when the text is enlarged on a phone */
+.stepper > * {
+  flex: 0 1 var(--size-target);
+  min-inline-size: 0;
+}
+
+.stepper button {
+  padding: 0;
+  font-size: var(--text-title);
+}
+
+.stepper button[aria-disabled] {
+  cursor: default;
+}
+
+.stepper input {
+  flex-basis: var(--size-quantity);
+  padding-inline: 0;
+  appearance: textfield;
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+  text-align: center;
+}
+
+.stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+/* It is always there to be announced, but takes no room without a message */
+[aria-live]:empty {
+  margin-block-start: calc(var(--space-4) * -1);
+}
+
+.only-heard {
+  position: absolute;
+  inline-size: var(--size-only-heard);
+  block-size: var(--size-only-heard);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+}

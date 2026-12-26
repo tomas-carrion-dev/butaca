@@ -10,11 +10,11 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Monolith | First version, modular | 1 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Monolith | First version, modular | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
 | Microservices | Progressive extraction | 2 to 4 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
 | Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
-| DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
-| Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
+| Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | In progress | [`shared-kernel`](../../backend/shared-kernel), [`contracts`](../../backend/contracts) | [0001](../adr/0001-modular-monolith-first.md) |
 
 ## Communication and traffic
 
@@ -22,7 +22,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | API Gateway | Single entry, authentication and limits | 2 | Planned | — | — |
 | Backend for Frontend | Buyer in stage 2, organizer in stage 3 | 2 and 3 | Planned | — | — |
-| Reverse Proxy | Nginx in front of the website and the API | 1 | Planned | — | — |
+| Reverse Proxy | Nginx in front of the website and the API | 1 | Done | [`nginx`](../../infra/nginx) | — |
 | Forward Proxy | Allow list for outgoing Payments calls | 4 | Planned | — | — |
 | Round Robin | Default balancing between two Ticketing replicas | 2 | Planned | — | — |
 | Weighted Round Robin | Canary traffic split | 4 | Planned | — | — |
@@ -40,7 +40,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
 | Database per Service | One database and credentials per service | 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
-| Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
+| Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | In progress | [`OrderState`](../../backend/core/src/main/java/com/butaca/core/booking/domain/OrderState.java), [`ApplyOrderMessage`](../../backend/core/src/main/java/com/butaca/core/booking/application/ApplyOrderMessage.java), [`ApplyOrderDeadlines`](../../backend/core/src/main/java/com/butaca/core/booking/application/ApplyOrderDeadlines.java) | [0003](../adr/0003-own-order-process.md) |
 | Choreographed saga | Show cancellation | 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
 | Eventual consistency | Availability, explained in the interface | 2 | Planned | — | — |
 | Transactional Outbox and CDC | All producers, with Debezium | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
@@ -51,8 +51,8 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Circuit Breaker, bulkhead and fallback | One circuit and one concurrency limit per provider | 2 | Planned | — | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
-| Retry with exponential backoff and jitter | Idempotent operations only | 2 | Planned | — | — |
+| Circuit Breaker, bulkhead and fallback | The concurrency limit in stage 1; one circuit and one limit per provider in stage 2 | 1 and 2 | In progress | [`ProviderTurns`](../../backend/core/src/main/java/com/butaca/core/payments/application/ProviderTurns.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Retry with exponential backoff and jitter | Idempotent operations only | 1 and 2 | In progress | [`ReconcileAttempts`](../../backend/core/src/main/java/com/butaca/core/payments/application/ReconcileAttempts.java), [`JdbcPayments`](../../backend/core/src/main/java/com/butaca/core/payments/infrastructure/JdbcPayments.java), [`FailedMessagesJob`](../../backend/core/src/main/java/com/butaca/core/FailedMessagesJob.java) (growing wait and a limit for each run, without jitter) | — |
 | Timeouts and deadlines | Time budget for the purchase | 2 | Planned | — | — |
 | Rate limit, Fixed Window | Public queries | 3 | Planned | — | — |
 | Rate limit, Sliding Window | Purchase attempts per user | 3 | Planned | — | — |
@@ -60,9 +60,9 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Startup, liveness and readiness health checks | All services; liveness does not depend on the database | 2 and 4 | Planned | — | — |
 | Dead-Letter Queue | All consumers | 2 | Planned | — | — |
 | Redundancy and replication | 3 brokers and a PostgreSQL replica | 4 | Planned | — | — |
-| Idempotency | Orders, payments, webhooks and consumers | 1 and 2 | Planned | — | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`StartOrder`](../../backend/core/src/main/java/com/butaca/core/booking/application/StartOrder.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java), [`ProcessOperation`](../../backend/provider-simulator/src/main/java/com/butaca/provider/application/ProcessOperation.java), [`FulfilCommand`](../../backend/core/src/main/java/com/butaca/core/payments/application/FulfilCommand.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
 | Graceful shutdown | Finishes or returns work in progress | 2 | Planned | — | — |
-| Chaos testing | Toxiproxy in Compose, then pod failures | 3 and 4 | Planned | — | — |
+| Chaos testing | Random purchases with failures and restarts in stage 1; Toxiproxy in Compose, then pod failures | 1, 3 and 4 | In progress | [`RandomPurchasesTest`](../../backend/core/src/test/java/com/butaca/core/invariants/RandomPurchasesTest.java) | — |
 
 ## Scalability
 
@@ -76,24 +76,24 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | Done | [`keycloak`](../../infra/keycloak), [`SecurityConfiguration`](../../backend/core/src/main/java/com/butaca/core/SecurityConfiguration.java), [`auth`](../../frontend/src/app/core/auth) | [0008](../adr/0008-browser-authentication.md) |
 | Zero Trust | Every service validates the token; deny by default in Kubernetes | 2 and 4 | Planned | — | — |
 | mTLS | Between services, through Istio | 4 | Planned | — | — |
-| Secret management | Outside the repo | 1 and 4 | Planned | — | [0010](../adr/0010-secrets-and-public-repository.md) |
+| Secret management | Outside the repo | 1 and 4 | In progress | [`secrets`](../../infra/secrets) | [0010](../adr/0010-secrets-and-public-repository.md) |
 
 ## Docker
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Containers, volumes, Docker Network and Docker Compose | Local environment with separate networks | 1 | Planned | — | — |
-| Layer cache, multi-stage build and distroless | Java images | 1 | Planned | — | — |
-| Dynamic configuration with `envsubst` | Nginx image that serves Angular | 1 | Planned | — | — |
+| Containers, volumes, Docker Network and Docker Compose | Local environment with separate networks | 1 | Done | [`compose.yaml`](../../infra/compose.yaml) | — |
+| Layer cache, multi-stage build and distroless | Java images | 1 | Done | [`Dockerfile`](../../backend/Dockerfile) | — |
+| Dynamic configuration with `envsubst` | Nginx image that serves Angular | 1 | Done | [`website.conf.template`](../../infra/nginx/website.conf.template) | — |
 
 ## Observability
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Structured logs and log levels | All services, without personal or payment data | 1 | Planned | — | — |
+| Structured logs and log levels | All services, without personal or payment data | 1 | Done | [`CorrelationFilter`](../../backend/core/src/main/java/com/butaca/core/CorrelationFilter.java), [`Dockerfile`](../../backend/Dockerfile) | — |
 | Counter | Orders by result | 3 | Planned | — | — |
 | UpDownCounter | Active holds | 3 | Planned | — | — |
 | Gauge | Available stock and consumer lag | 3 | Planned | — | — |
@@ -107,11 +107,11 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Continuous integration and pipeline | Every PR | 1 | Planned | — | [0002](../adr/0002-monorepo-with-maven.md) |
-| Code coverage, SAST and quality gates | They block the merge | 1 | Planned | — | — |
-| Git Flow and SemVer | Whole repo | 1 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
-| Immutable artifact | Built once and promoted by digest | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
-| Continuous delivery | Versions ready to publish | 2 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Continuous integration and pipeline | Every PR | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | [0002](../adr/0002-monorepo-with-maven.md) |
+| Code coverage, SAST and quality gates | They block the merge | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | — |
+| Git Flow and SemVer | Whole repo. The first version closes stage 1 | 1 | In progress | [`release.yml`](../../.github/workflows/release.yml) | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Immutable artifact | Built once and promoted by digest | 1 | In progress | [`release.yml`](../../.github/workflows/release.yml) | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Continuous delivery | Versions ready to publish | 1 | In progress | [`release.yml`](../../.github/workflows/release.yml) | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Continuous deployment | From `develop` to staging | 3 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Infrastructure as code and immutable infrastructure | OpenTofu and Helm, without manual changes | 4 | Planned | — | — |
 
@@ -130,26 +130,26 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| SPA and standalone architecture | Whole application | 1 | Planned | — | — |
-| Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` by default, with one documented comparison | 1 | Planned | — | — |
+| SPA and standalone architecture | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
+| Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` by default, with one documented comparison | 1 | In progress | [`seat-map.ts`](../../frontend/src/app/features/checkout/seat-map/seat-map.ts), [`seat-row.ts`](../../frontend/src/app/features/checkout/seat-map/seat-row.ts) | — |
 | Shared service and lifecycle hooks | Purchase state; opening and closing the SSE stream | 1 and 3 | Planned | — | — |
-| Service scopes | Root, checkout route and component | 1 | Planned | — | — |
+| Service scopes | Root, checkout route and component | 1 | In progress | [`device.ts`](../../frontend/src/app/features/check-in/device.ts), [`code-reader.ts`](../../frontend/src/app/features/check-in/code-reader.ts) | — |
 | `InjectionToken` with `useValue` | API configuration | 1 | Planned | — | — |
 | `useClass` and `useExisting` | Telemetry implementations and their alias | 3 | Planned | — | — |
 | `useFactory` | Real or simulated live client | 3 | Planned | — | — |
-| Observables and RxJS operators | Search in stage 1; queue position and reconnection in stage 3 | 1 and 3 | Planned | — | — |
+| Observables and RxJS operators | Search in stage 1; queue position and reconnection in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts), [`order-progress.ts`](../../frontend/src/app/features/checkout/order-progress.ts), [`purchases.ts`](../../frontend/src/app/features/checkout/purchases.ts) | — |
 | Subject as an event bus | Interface notifications | 1 | Planned | — | — |
 | BehaviorSubject and `asObservable()` | State of the live connection | 3 | Planned | — | — |
-| `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Planned | — | — |
-| `linkedSignal` | Resets the seats when the section changes | 1 | Planned | — | — |
-| `toSignal` and `toObservable` | Bridge between the SSE stream and the view | 3 | Planned | — | — |
-| Immutable updates, OnPush and zoneless | Whole application | 1 | Planned | — | — |
-| Signal Forms and `validate` | Attendee data | 1 | Planned | — | — |
-| `validateTree` | Prevents repeated attendees in an order | 1 | Planned | — | — |
-| `validateHttp` | Purchase limit per buyer | 1 | Planned | — | — |
-| `httpResource` | Catalog reads | 1 | Planned | — | — |
-| `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | Planned | — | — |
+| `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Done | [`hold-clock.ts`](../../frontend/src/app/features/checkout/hold-clock.ts), [`pay-form.ts`](../../frontend/src/app/features/checkout/pay-form.ts) | — |
+| `linkedSignal` | Pages of a list, which start again with another search, and the search field that follows the address. Resets the seats when the section changes | 1 | Done | [`paged-list.ts`](../../frontend/src/app/core/api/paged-list.ts), [`quantity-form.ts`](../../frontend/src/app/features/checkout/quantity-form.ts), [`seat-selection.ts`](../../frontend/src/app/features/checkout/seat-map/seat-selection.ts) | — |
+| `toSignal` and `toObservable` | Search field in stage 1; bridge between the SSE stream and the view in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts), [`order-progress.ts`](../../frontend/src/app/features/checkout/order-progress.ts) | — |
+| Immutable updates, OnPush and zoneless | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
+| Signal Forms and `validate` | Attendee data | 1 | Done | [`attendees.ts`](../../frontend/src/app/features/checkout/attendees.ts) | — |
+| `validateTree` | Prevents repeated attendees in an order | 1 | Done | [`attendees.ts`](../../frontend/src/app/features/checkout/attendees.ts) | — |
+| `validateHttp` | Purchase limit per buyer | 1 | Done | [`quantity-rules.ts`](../../frontend/src/app/features/checkout/quantity-rules.ts) | — |
+| `httpResource` | Catalog reads | 1 | Done | [`show-queries.ts`](../../frontend/src/app/core/api/show-queries.ts) | — |
+| `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | In progress | [`ticket-code.ts`](../../frontend/src/app/features/tickets/ticket-code.ts) | — |
 | Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
-| Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
-| `@defer` | Seat map and lab charts | 1 and 3 | Planned | — | — |
-| Lazy loading with `loadComponent` | Check-in in stage 1; organizer and lab in stage 3 | 1 and 3 | Planned | — | — |
+| Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | In progress | [`guards.ts`](../../frontend/src/app/core/auth/guards.ts), [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | [0008](../adr/0008-browser-authentication.md) |
+| `@defer` | Seat map and lab charts | 1 and 3 | In progress | [`seats-form.html`](../../frontend/src/app/features/checkout/seat-map/seats-form.html) | — |
+| Lazy loading with `loadComponent` | Every page | 1 and 3 | In progress | [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | — |

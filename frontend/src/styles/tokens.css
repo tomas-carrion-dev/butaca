@@ -1,0 +1,97 @@
+/* The only place for raw colours and sizes. How to use each one: docs/product/design.md */
+:root {
+  /* Backgrounds */
+  --color-page: #8fbfc4;
+  --color-paper: #ffffff;
+  --color-mine: #f6c945; /* Only what the buyer holds or owns */
+  --color-backdrop: rgb(22 32 27 / 72%);
+
+  /* Text, on any of the three backgrounds */
+  --color-text: #16201b;
+  --color-text-soft: #33403a;
+  --color-danger: #8c0d19;
+  --color-success: #14532d; /* Not on --color-mine */
+
+  /* Controls */
+  --color-action: #16201b;
+  --color-on-action: #ffffff;
+  --color-border: #16201b;
+  --color-focus: #16201b;
+
+  /* Type */
+  --font-text: 'Sofia Sans', 'Sofia Sans Fallback', sans-serif;
+  --font-display: 'Sofia Sans Extra Condensed', 'Sofia Sans Extra Condensed Fallback', sans-serif;
+  --text-small: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-brand: 1.75rem;
+  --text-title: 2.25rem;
+  --text-date: 3.5rem;
+  --text-page-title: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  --text-figure: min(clamp(5rem, 4rem + 3vw, 6.25rem), 30vw); /* Fits with enlarged text */
+  --text-result: min(clamp(3.5rem, 2.5rem + 4vw, 6rem), 19vw); /* Read at arm's length */
+  --weight-body: 400;
+  --weight-strong: 700;
+  --weight-display: 800;
+  --leading-body: 1.45;
+  --leading-tight: 1;
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Lines and corners. A ticket is cut paper: only the holes and the seats are round */
+  --line: 2px;
+  --line-strong: 3px;
+  --tear: var(--line) dashed var(--color-page);
+  --tear-mine: var(--line) dashed var(--color-text);
+  --radius-none: 0;
+  --radius-round: 50%;
+
+  /* Sizes */
+  --size-target: 3rem;
+  --size-icon: 1.25rem;
+  --size-hole: 1rem;
+  --size-tooth: 0.5rem;
+  --size-stub: 20rem;
+  --size-stub-list: 13rem;
+  --size-date: 5rem;
+  --size-entry-text: 10rem; /* Narrower than this, the text goes below the date */
+  --size-ticket: 8rem;
+  --size-quantity: 6rem;
+  --size-bar: 5rem; /* Room for the bar that stays in view while paying */
+  --size-seat: 2rem; /* On the map. The one of a ticket follows its number */
+  --size-check: 8.5rem; /* A box with the number of its seat */
+  --size-summary: 60vh; /* The chosen seats never cover the whole map */
+  --size-only-heard: 1px; /* A text only for screen readers */
+  --size-field: 30rem;
+  --size-dialog: 30rem;
+  --size-code: 12rem; /* Narrower than this, the button goes below the field */
+  --size-qr: 20rem; /* The widest a QR code gets */
+  --size-result-mark: 0.72em;
+  --size-page: 66rem; /* 64rem of content and its margins */
+
+  /* The seat, relative to the size of its number */
+  --seat-width: 1.3em;
+  --seat-height: 1.36em;
+  --seat-padding: 0.24em;
+  --seat-padding-block: 0.06em;
+  --seat-radius: 0.1em 0.1em 0.46em 0.46em;
+  --seat-back-inset: 0.09em;
+  --seat-back-height: 0.42em;
+  --seat-back-line: 0.045em;
+  --seat-back-radius: 0 0 0.37em 0.37em;
+
+  --layer-bar: 1; /* Over the holes of the tickets */
+
+  --duration-short: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-short: 0ms;
+  }
+}

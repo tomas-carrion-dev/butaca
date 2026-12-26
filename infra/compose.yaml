@@ -1,0 +1,211 @@
+# Local environment. How to use it and why it is built this way: README.md
+name: butaca
+
+# The address in the browser. Everything is behind it: the website, the API and Keycloak
+x-origin: &origin http://localhost:${BUTACA_PORT:-8090}
+
+services:
+  # Creates the passwords on the first start, so a clean clone needs no manual step
+  secrets:
+    image: &postgres-image postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    entrypoint: [/bin/sh, /generate.sh]
+    network_mode: none
+    mem_limit: 64m
+    memswap_limit: 64m
+    volumes:
+      - ./secrets/generate.sh:/generate.sh:ro
+      - postgres-secrets:/secrets/postgres
+      - keycloak-secrets:/secrets/keycloak
+      - core-secrets:/secrets/core
+      - provider-secrets:/secrets/provider
+
+  postgres:
+    image: *postgres-image
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: butaca
+      POSTGRES_PASSWORD_FILE: /run/butaca/admin-password
+    networks: [data]
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    volumes:
+      - ./postgres/create-core-role.sql:/docker-entrypoint-initdb.d/create-core-role.sql:ro
+      - postgres-secrets:/run/butaca:ro
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server that runs the first setup only listens on a socket
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres, --dbname=butaca]
+      start_period: 60s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Creates the database of the simulator if it is missing, also in an environment from before it existed
+  provider-database:
+    image: *postgres-image
+    depends_on:
+      postgres:
+        condition: service_healthy
+    user: postgres
+    read_only: true
+    entrypoint:
+      - /bin/sh
+      - -euc
+      - |
+        PGPASSWORD=$$(cat /run/butaca/admin-password)
+        export PGPASSWORD
+        exec psql --quiet --no-psqlrc --set=ON_ERROR_STOP=1 --host=postgres --username=postgres \
+          --dbname=butaca --file=/create-provider-database.sql
+    networks: [data]
+    mem_limit: 64m
+    memswap_limit: 64m
+    volumes:
+      - ./postgres/create-provider-database.sql:/create-provider-database.sql:ro
+      - postgres-secrets:/run/butaca:ro
+
+  # It plays another company and has no authentication, so only the data network reaches it
+  provider-simulator:
+    build:
+      context: ../backend
+      target: provider-simulator
+    # Always built from the current sources. Without changes, everything comes from the cache
+    pull_policy: build
+    depends_on:
+      provider-database:
+        condition: service_completed_successfully
+    environment:
+      SPRING_CONFIG_IMPORT: configtree:/run/butaca/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/butaca_provider
+    networks: [data]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=32m"]
+    mem_limit: 300m
+    memswap_limit: 300m
+    volumes:
+      - provider-secrets:/run/butaca:ro
+    healthcheck:
+      # An empty ledger. It reads the database
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8092/v1/ledger?reference=health"]
+      start_period: 120s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  core:
+    build:
+      context: ../backend
+      target: core
+    pull_policy: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # One file for each secret, so docker inspect does not show them
+      SPRING_CONFIG_IMPORT: configtree:/run/butaca/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/butaca
+      # The issuer is the address inside the token, the one of the browser. The keys come from the network
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: http://localhost:${BUTACA_PORT:-8090}/auth/realms/butaca
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/auth/realms/butaca/protocol/openid-connect/certs
+      BUTACA_PAYMENTS_PROVIDERURL: http://provider-simulator:8092
+      BUTACA_SAMPLE_DATA: "true"
+    networks: [edge, data]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    mem_limit: 1g
+    memswap_limit: 1g
+    volumes:
+      - core-secrets:/run/butaca:ro
+    healthcheck:
+      # Public, and it reads the database
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8091/api/v1/shows?limit=1"]
+      start_period: 120s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    # Keycloak only reads passwords from its environment
+    entrypoint:
+      - /bin/bash
+      - -euc
+      - |
+        KC_BOOTSTRAP_ADMIN_PASSWORD=$$(cat /run/butaca/admin-password)
+        DEMO_PASSWORD=$$(cat /run/butaca/demo-password)
+        export KC_BOOTSTRAP_ADMIN_PASSWORD DEMO_PASSWORD
+        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_HOSTNAME: http://localhost:${BUTACA_PORT:-8090}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      # Keycloak returns only to these addresses after a login
+      BUTACA_WEBSITE_ORIGIN: *origin
+    networks: [edge]
+    mem_limit: 920m
+    memswap_limit: 920m
+    volumes:
+      - ./keycloak/butaca-realm.json:/opt/keycloak/data/import/butaca-realm.json:ro
+      - keycloak-secrets:/run/butaca:ro
+    healthcheck:
+      # The image has no HTTP client. The realm answers only after its import
+      test:
+        - CMD
+        - /bin/bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /auth/realms/butaca HTTP/1.0\r\n\r\n' >&3 &&
+          read -r status <&3 && [[ $$status == *' 200 '* ]]
+      start_period: 180s
+      start_interval: 2s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # The website, and the only entry to everything else
+  nginx:
+    build:
+      context: ..
+      dockerfile: infra/nginx/Dockerfile
+    pull_policy: build
+    environment:
+      BUTACA_API_ADDRESS: core:8091
+      BUTACA_KEYCLOAK_ADDRESS: keycloak:8080
+      BUTACA_KEYCLOAK_ORIGIN: *origin
+    read_only: true
+    # In conf.d, the image writes its configuration with the addresses
+    tmpfs: ["/run:mode=1777", "/var/cache/nginx:mode=1777", "/etc/nginx/conf.d:mode=1777"]
+    networks: [edge]
+    # Only this computer can connect, not the rest of its network
+    ports: ["127.0.0.1:${BUTACA_PORT:-8090}:8080"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/healthz]
+      start_period: 30s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  edge:
+  # Without a way out to the host or to the internet
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
+  postgres-secrets:
+  keycloak-secrets:
+  core-secrets:
+  provider-secrets:

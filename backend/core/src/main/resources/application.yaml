@@ -1,0 +1,118 @@
+server:
+  # Next to the port of the local environment. The default, 8080, is often taken
+  port: 8091
+
+spring:
+  application:
+    name: butaca-core
+  datasource:
+    url: jdbc:postgresql://localhost:5433/butaca
+    username: butaca_core
+    # Empty by default: without it the literal text of the placeholder is sent as the password
+    password: ${BUTACA_DB_PASSWORD:}
+    hikari:
+      # A starting point, not a measurement. A migration that needs more time uses SET LOCAL, or SET
+      # and RESET when it runs outside a transaction
+      maximum-pool-size: 8
+      # In milliseconds: Hikari does not accept "3s"
+      connection-timeout: 3000
+      data-source-properties:
+        options: -c statement_timeout=5s -c lock_timeout=2s
+  jpa:
+    # Only Catalog uses it. Flyway changes the schema, and this checks that the entities match it
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # One round trip for many rows or sections, instead of one for each
+        jdbc.batch_size: 50
+        order_inserts: true
+  modulith:
+    runtime:
+      # One migration folder and one history table per module
+      flyway-enabled: true
+    events:
+      republish-outstanding-events-on-restart: true
+      # A completed publication is deleted: AuthorizePayment carries the payment token
+      completion-mode: delete
+      # What a stopped process left halfway counts as failed after this time, and is delivered again.
+      # Longer than the longest call to the provider, or a message would be delivered while it is handled
+      staleness:
+        published: 2m
+        processing: 2m
+        resubmitted: 2m
+      jdbc:
+        schema: events
+        schema-initialization:
+          enabled: false
+  jackson:
+    # An empty optional field is left out, as the OpenAPI snapshot says
+    default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The address that the browser uses, because it is the one inside the token. It is read with
+          # the first token, so the API starts without Keycloak
+          issuer-uri: http://localhost:8090/auth/realms/butaca
+          audiences: butaca-api
+  threads:
+    virtual:
+      enabled: true
+  web:
+    # Validation messages would follow the language of the server or of the browser
+    locale: en
+    locale-resolver: fixed
+
+logging:
+  level:
+    # At DEBUG it writes the rejected values of a request, such as a payment token or a name. With a
+    # level of its own, turning on DEBUG for the rest of Spring does not change it
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO
+
+butaca:
+  booking:
+    hold-duration: 10m
+    # How late an expired hold can return its places
+    sweep-interval: 5s
+    sweep-batch-size: 100
+    # How long an order waits for the authorization of its payment. Longer than the time after which
+    # Payments knows that nobody processed it: dispatch-margin, connect-timeout, read-timeout and
+    # max-processing-time together, plus one check
+    order-deadline: 2m
+    deadline-interval: 5s
+    # An order that waits for Payments or Ticketing for this long is logged as an error, once
+    stuck-after: 5m
+    stuck-interval: 1m
+    order-batch-size: 100
+  catalog:
+    # Creates and publishes fictional shows when the application starts and there are none
+    sample-data: ${BUTACA_SAMPLE_DATA:false}
+  events:
+    # Messages whose listener failed. The wait before each delivery doubles, between these two
+    resubmission-interval: 5s
+    # Reads many and delivers fewer. With a small batch, the ones that always fail would hide the rest
+    batch-size: 1000
+    deliveries-per-run: 100
+    shortest-wait: 2s
+    longest-wait: 5m
+    # From this attempt, each failure is logged as an error
+    attempts-before-alert: 10
+  payments:
+    # The provider simulator
+    provider-url: http://localhost:8092
+    connect-timeout: 1s
+    read-timeout: 2s
+    max-concurrent-calls: 16
+    # A saved request that has not left after this time is never sent
+    dispatch-margin: 2s
+    # The one that the provider promises
+    max-processing-time: 10s
+    reconciliation-interval: 2s
+    longest-check-delay: 1m
+    # An attempt without a result for this long is logged as an error, once
+    alert-after: 5m
+  ticketing:
+    # At least 32 bytes in Base64. Empty by default, and then the application does not start
+    signing-key: ${BUTACA_TICKET_SIGNING_KEY:}

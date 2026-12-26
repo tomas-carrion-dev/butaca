@@ -1,0 +1,25 @@
+:host {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+h2 + p {
+  margin-block-start: var(--space-2);
+}
+
+.left {
+  margin-block-start: var(--space-4);
+}
+
+.left,
+strong {
+  font: var(--weight-display) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
+a {
+  margin-block-start: var(--space-3);
+}

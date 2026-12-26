@@ -7,10 +7,11 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | Term | Meaning |
 |---|---|
 | `Show` | One performance on one date. A play with ten performances is ten shows. Never called "event", which is reserved for domain events |
+| `Venue` | Where a show takes place |
 | `Section` | An area of the venue with one price. It is either **numbered** or **general admission** |
-| `Seat` | A numbered place in a numbered section |
+| `Seat` | A numbered place in a row of a numbered section |
 | `Organizer` | Who creates and manages shows |
-| `SalesPolicy` | Selling rules of a show: opening time, `maxTicketsPerBuyer` and whether the queue is active |
+| `SalesPolicy` | Selling rules of a show: opening time, `maxTicketsPerBuyer` and, from stage 3, whether the queue is active |
 
 ## Booking
 
@@ -18,6 +19,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 |---|---|
 | `Buyer` | An authenticated person who buys |
 | `SeatHold` | Temporary reservation with an expiry. It covers specific seats, or a quantity in a general admission section |
+| `Availability` | Places of a section that nobody holds or owns |
 | `Order` | A purchase. It starts when the buyer pays and is created from one `SeatHold` |
 | `OrderProcess` | The persisted state machine that coordinates an order. It is our orchestrated saga |
 | `OrderDeadline` | The time after which an order without a capture request is abandoned |
@@ -35,6 +37,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | `Refund` | Returns a capture in full. At most one per payment |
 | `UnknownOutcome` | We do not know whether the provider processed a request. It is not a failure |
 | `PaymentProvider` | An external system that moves money |
+| `PaymentToken` | The provider's reference to a payment method. Never a card number |
 
 ## Ticketing
 
@@ -46,6 +49,7 @@ One term per concept, used in code, messages, documents and the interface. If yo
 | `TicketCredential` | The signed content of the QR code. It has a version; only the current version is valid |
 | `CheckIn` | The single accepted entry of a ticket |
 | `GateStaff` | Who scans tickets at the door |
+| `Device` | What gate staff scan with. It chooses its own identifier, which only tells a repeated scan from a copied QR code |
 | `ResaleListing` | A ticket offered through the official resale. Stage 5 |
 
 ## Waiting Room

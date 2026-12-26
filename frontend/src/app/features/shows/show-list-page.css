@@ -1,0 +1,45 @@
+:host {
+  display: grid;
+  gap: var(--space-6);
+}
+
+[role='search'] {
+  max-inline-size: var(--size-field);
+}
+
+[role='status'] {
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+h2 + p {
+  margin-block-start: var(--space-2);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The paper has to be behind the tear line, or its dashes would not be seen */
+li {
+  background: var(--color-paper);
+}
+
+li + li {
+  border-block-start: var(--tear);
+}
+
+.more {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.more button,
+:host > button {
+  justify-self: start;
+}

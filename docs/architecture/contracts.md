@@ -4,51 +4,66 @@ The design of the contracts. Once the code exists, the OpenAPI snapshot and the 
 
 ## HTTP API, stage 1
 
-Base path `/api/v1`. JSON. Denied by default.
+Base path `/api/v1`. JSON. Denied by default. The exact fields are in the [OpenAPI snapshot](../../backend/contracts/openapi/butaca-v1.json), which a test compares with the code.
+
+- What belongs to another account answers `404`, as if it did not exist. So does a show that is not published.
+- Lists use a cursor: `limit` is 20 by default and 100 at most. The last page has no `nextCursor`.
+- An empty optional field is left out of the JSON.
 
 | Method and path | Role | Owner | Notes |
 |---|---|---|---|
 | `GET /shows` | Public | Catalog | Paginated, text search |
 | `GET /shows/{showId}` | Public | Catalog | Sections, prices, sales policy |
-| `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required |
+| `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required, and at least one section. At most 5,000 numbered seats |
 | `PUT /shows/{showId}/sales-policy` | Organizer | Catalog | Own shows only |
 | `POST /shows/{showId}/publication` | Organizer | Catalog | Creates the inventory |
 | `GET /shows/{showId}/availability` | Public | Booking | Moves to a Catalog projection in stage 2 |
 | `GET /shows/{showId}/allowance` | Buyer | Booking | Tickets the buyer can still get. Used by `validateHttp` |
-| `POST /holds` | Buyer | Booking | Seats, or section and quantity |
-| `GET /holds/{holdId}` | Buyer | Booking | Includes the expiry |
-| `DELETE /holds/{holdId}` | Buyer | Booking | Releases an active hold |
-| `POST /orders` | Buyer | Booking | Requires `Idempotency-Key`. Returns `202` |
+| `POST /holds` | Buyer | Booking | Requires `Idempotency-Key`. In one section: `seatIds` if it is numbered, `quantity` if not |
+| `GET /holds/{holdId}` | Buyer | Booking | Includes the expiry and the time of the server, for the countdown |
+| `DELETE /holds/{holdId}` | Buyer | Booking | Releases an active hold. Also `204` if it was already released or expired |
+| `POST /orders` | Buyer | Booking | Requires `Idempotency-Key`. One attendee per ticket, in the order of the seats. Returns `202` and `Location` |
 | `GET /orders/{orderId}` | Buyer | Booking | Status for polling |
 | `GET /orders` | Buyer | Booking | Paginated |
 | `GET /tickets` | Buyer | Ticketing | Paginated |
 | `GET /tickets/{ticketId}/credential` | Buyer | Ticketing | Content of the QR code. Never cached or logged |
-| `POST /check-ins` | Gate staff | Ticketing | |
+| `POST /check-ins` | Gate staff | Ticketing | Includes the show at that door and the device |
 
 ### Idempotency
 
+- `POST /holds` and `POST /orders` require the `Idempotency-Key` header, with a UUID that the client creates. Without it, the answer is `validation-failed`.
 - The key belongs to one buyer and one operation.
-- Same key and same content: the original response is returned.
-- Same key and different content: `422`.
-- Two simultaneous requests with the same key: one order. The second receives the first result or `409` with `Retry-After`.
+- Same key and same content: the original response is returned. For `POST /holds`, it is the same hold with its current status, even if the sale has closed since.
+- A rejection is not remembered: the same request can be sent again with the same key.
+- Same key and different content: `idempotency-key-reused`.
+- Two simultaneous requests with the same key: one hold or order. The second receives the first result or `request-in-progress` with `Retry-After`.
 
 ### Errors
 
-Problem Details with a stable `type`:
+Problem Details with a stable `type`, such as `/problems/not-enough-stock`. It is a path, so it does not depend on where the API is hosted.
+
+- A request that cannot be read, such as broken JSON or a wrong identifier, is `400`. One that can be read but has invalid values is `422`.
+- Errors that say nothing beyond their status, such as `400`, `401`, `403`, `404` and `500`, have no `type`.
 
 | Type | Status | Meaning |
 |---|---|---|
 | `not-enough-stock` | 409 | The section has fewer places than requested |
 | `seats-unavailable` | 409 | Lists the seats that are taken |
+| `show-not-on-sale` | 409 | The sale has not opened yet. Includes the opening time |
+| `sales-closed` | 409 | The show has started, so it is no longer sold |
 | `purchase-limit-exceeded` | 422 | Includes the limit and the remaining quantity |
 | `hold-expired` | 409 | The hold can no longer be paid |
+| `hold-not-active` | 409 | The hold was released, is being paid or is already sold |
 | `idempotency-key-reused` | 422 | Same key, different content |
-| `ticket-already-used` | 409 | Includes the time of the first entry |
-| `validation-failed` | 422 | Lists the fields |
+| `request-in-progress` | 409 | Same key, and the first request has not finished. Includes `Retry-After` |
+| `ticket-already-used` | 409 | Includes the time of the first entry, and whether it was the same device |
+| `credential-invalid` | 422 | The QR code is not one of ours, was altered or has an old version |
+| `wrong-show` | 422 | The ticket is for another show |
+| `validation-failed` | 422 | Lists the fields. Also when a value does not fit what it refers to, such as a `quantity` for a numbered section |
 
 ## Messages
 
-They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka from stage 2, with the same names and meaning.
+They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka from stage 2, with the same names and meaning. Each package holds the messages that one context publishes. The exact fields are in the code.
 
 ### Commands
 
@@ -78,6 +93,10 @@ They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka fro
 - `PaymentVoided` means that nothing was charged and nothing can be charged any more.
 - Payment commands carry `showId`, so Payments can refund a whole show on its own.
 - `OrderConfirmed` carries attendee names, which are personal data. Its topic has a limited retention time.
+- `ShowPublished` and `OrderConfirmed` carry the title, venue, date, section names and seats, because their consumers cannot ask the context that owns them.
+- `SalesPolicy` has a version that grows with every change. Messages have no guaranteed order, so a consumer ignores a version lower than the one it knows.
+- `AuthorizePayment` carries a `paymentToken`, never a card number. Each test card of the provider simulator has a fixed token.
+- The text form of a message leaves out attendee names and payment tokens, so they cannot reach a log by accident.
 
 ### Topics, stage 2
 
@@ -95,6 +114,8 @@ They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka fro
 ### Headers
 
 `message-id`, `message-type`, `schema-version`, `occurred-at`, `correlation-id`, `causation-id`, `traceparent`.
+
+In stage 1 there is no transport to carry them, so each message has a `MessageHeaders` with the ones already in use: `message-id`, `occurred-at` and `correlation-id`. The rest arrive with Kafka.
 
 ## Versioning
 

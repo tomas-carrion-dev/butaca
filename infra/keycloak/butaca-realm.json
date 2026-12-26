@@ -1,0 +1,95 @@
+{
+  "realm": "butaca",
+  "displayName": "Butaca",
+  "enabled": true,
+  "registrationAllowed": false,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "buyer", "description": "Finds shows and buys tickets" },
+      { "name": "organizer", "description": "Creates and manages shows" },
+      { "name": "gate-staff", "description": "Scans tickets at the door" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "butaca-web",
+      "name": "Butaca website",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/signed-in",
+        "http://localhost:4200/silent-login",
+        "${BUTACA_WEBSITE_ORIGIN}/signed-in",
+        "${BUTACA_WEBSITE_ORIGIN}/silent-login"
+      ],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/##${BUTACA_WEBSITE_ORIGIN}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "butaca-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "butaca-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles for the website",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "false",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "5b0f6f0e-6d0b-4c53-9d53-0f6a5c1f7a01",
+      "username": "buyer",
+      "email": "buyer@example.com",
+      "emailVerified": true,
+      "firstName": "Bruna",
+      "lastName": "Buyer",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["buyer"]
+    },
+    {
+      "id": "9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02",
+      "username": "organizer",
+      "email": "organizer@example.com",
+      "emailVerified": true,
+      "firstName": "Oscar",
+      "lastName": "Organizer",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["organizer"]
+    },
+    {
+      "id": "e7a4c3d2-1f5b-4b9c-a6d8-7b3e1c8f7a03",
+      "username": "gate-staff",
+      "email": "gate-staff@example.com",
+      "emailVerified": true,
+      "firstName": "Greta",
+      "lastName": "Gate",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["gate-staff"]
+    }
+  ]
+}

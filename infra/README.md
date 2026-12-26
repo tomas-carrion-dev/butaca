@@ -1,0 +1,129 @@
+# Local environment
+
+All of Butaca in containers: the website, the API, the payment provider simulator, Keycloak and PostgreSQL. One command starts it, and everything is at `http://localhost:8090`.
+
+It needs Docker with Compose. Run every command from the root of the repo.
+
+| Command | What it does |
+|---|---|
+| `docker compose -f infra/compose.yaml up -d --wait` | Builds what changed, starts everything and waits until it is ready. The first time it downloads and builds for some minutes |
+| `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
+| `docker compose -f infra/compose.yaml down --volumes` | Also deletes the data and the passwords |
+| `docker compose -f infra/compose.yaml logs core` | Shows the logs of the API |
+| `bash infra/verify.sh` | Checks the environment on a disposable copy, in about two minutes. On Windows, use Git Bash. With `BUTACA_VERSION=0.1.0` before it, checks that published version |
+
+## Addresses and accounts
+
+| What | Where |
+|---|---|
+| Website | `http://localhost:8090` |
+| API | `http://localhost:8090/api/v1` |
+| Realm | `http://localhost:8090/auth/realms/butaca` |
+| Keycloak console | `http://localhost:8090/auth/admin`, user `admin` |
+
+The fictional accounts are `buyer`, `organizer` and `gate-staff`. Each one has the role of the same name, and all share one password.
+
+The passwords are generated on the first start and never leave Docker. To read them:
+
+```shell
+docker compose -f infra/compose.yaml exec keycloak sh -c 'cat /run/butaca/demo-password'
+docker compose -f infra/compose.yaml exec keycloak sh -c 'cat /run/butaca/admin-password'
+docker compose -f infra/compose.yaml exec postgres sh -c 'cat /run/butaca/core-password'
+```
+
+The website logs in with the client `butaca-web`: public, with PKCE. Keycloak only returns to `/signed-in`, `/silent-login` and, after a logout, `/`. They must be of this website or of `http://localhost:4200`, where `npm start` listens. Its access tokens last 5 minutes and are for the audience `butaca-api`.
+
+To change a port, copy [`.env.example`](../.env.example) to `infra/.env`.
+
+## Run a published version
+
+It downloads the images instead of building them. In Bash, with a version from the [releases](https://github.com/tomas-carrion-dev/butaca/releases) and the repo at its tag:
+
+```shell
+git checkout v0.1.0
+export BUTACA_VERSION=0.1.0
+docker compose -f infra/compose.yaml -f infra/compose.published.yaml up -d --wait
+```
+
+Use both files with `down` too. It has the same name, port and volumes as the environment built from the sources, so it replaces it and uses its data. The images are only for `amd64`.
+
+They are ready to deploy, but this environment is not: see [development mode](#how-it-is-built).
+
+## Publish a version
+
+Only when the maintainer asks for it. [`release.yml`](../.github/workflows/release.yml) follows [ADR 0009](../docs/adr/0009-git-flow-and-build-once.md): the images are built once, in the PR to `main`, and the merge gives the version to the ones that passed.
+
+1. Create `release/0.1.0` from `develop`, and change the version of the backend and of the frontend in one commit:
+
+   ```shell
+   version=0.1.0
+   (cd backend && ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$version" -DgenerateBackupPoms=false)
+   (cd frontend && npm version "$version" --no-git-tag-version)
+   ```
+
+2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them on another machine by digest, scans them and runs `verify.sh`. A fix goes to the same branch and makes another candidate.
+3. The maintainer decides the merge, with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
+4. Bring `main` back to `develop` with a PR, and change the version to `0.2.0-SNAPSHOT` in it, in the same way.
+
+An urgent fix does the same from `main`, as `hotfix/0.1.1`.
+
+In the registry, `candidate-` images were only built and `tested-` ones passed. Both end with the hash of the content of the repo, which is how `main` finds the images of its own content. If the last step fails halfway, run it again: it repeats the same tags.
+
+## PostgreSQL from outside Docker
+
+By default nothing outside the `data` network reaches PostgreSQL. A backend that runs on the computer needs its port, so add the second file:
+
+```shell
+docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
+```
+
+The names at the end leave out the `core` of the containers, so yours is the only one that uses the database. If it was already running, stop it with `docker compose -f infra/compose.yaml stop core`.
+
+It listens on `localhost:5433`: database `butaca`, user `butaca_core`. Running `up` without the second file closes the port again. Use both files with `down` too, or an empty network stays behind.
+
+It is a separate file because of what it costs. With Docker Desktop, a container of the `edge` network can then reach PostgreSQL through `host.docker.internal`. Only the password protects it.
+
+### Run `core` against it
+
+In Bash, from the root. Git Bash on Windows. `java` must be version 25.
+
+```shell
+(cd backend && ./mvnw -pl core -am clean package -DskipTests)
+BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
+BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \
+BUTACA_SAMPLE_DATA=true \
+  java -jar backend/core/target/core-*.jar
+```
+
+It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it. It also needs `BUTACA_TICKET_SIGNING_KEY`, which signs the QR codes. The command creates another key on each start, so the codes from before stop being valid. `BUTACA_SAMPLE_DATA=true` publishes fictional shows, only if the database has none.
+
+## How it is built
+
+```mermaid
+flowchart LR
+    browser[Browser] -->|localhost:8090| nginx
+    subgraph edge[edge network]
+        nginx[Nginx, with the website] -->|/auth| keycloak[Keycloak]
+    end
+    subgraph data[data network, no way out]
+        simulator[Provider simulator] --> postgres[(PostgreSQL)]
+    end
+    nginx -->|/api| core[core, in both networks]
+    core --> postgres
+    core -->|payments| simulator
+    core -->|keys of the tokens| keycloak
+```
+
+- **Passwords.** `secrets` runs first and creates the missing ones. Each application has a volume with only its own, as files, so `docker inspect` does not show them. The key that signs the QR codes is there too, so the codes stay valid after a restart.
+- **Database of the simulator.** `provider-database` runs on each start and creates the role and the database if they are missing. That way an environment from before the simulator is updated with `up`, and keeps its data.
+- **The simulator** has no authentication, so it is only in the `data` network and has no port.
+- **Database role.** The application uses `butaca_core`, which owns the database and is not a superuser.
+- **Keycloak keeps nothing.** The realm file is the only source. The identifiers of the accounts are fixed there, so the data of a buyer still belongs to them after a restart.
+- **Changes to the realm** apply when the container is created again: `docker compose -f infra/compose.yaml up -d --wait --force-recreate keycloak`. Changes made in the console are lost.
+- **Development mode.** Keycloak runs with `start-dev` and without TLS. This environment is not meant to be published: every port listens only on this computer.
+- **Images.** [`backend/Dockerfile`](../backend/Dockerfile) makes the two of Java and [`nginx/Dockerfile`](nginx/Dockerfile) the one of the website. They do not run as root and their file system is read-only, except the folders in memory. A change in a class only changes the last layer.
+- **BusyBox in the Java images.** It is there only for the health check, as `wget`. Whoever already runs code inside the container can also use it as a shell. The scan does not see it, so its version is checked by hand when its digest changes.
+- **One image for any address.** Nginx receives the ones of the API and of Keycloak when it starts, and writes the public one of Keycloak in the page. It also adds the [content policy](../docs/adr/0008-browser-authentication.md).
+- **Logs.** The Java containers write one JSON object per line. Each request has a `correlationId`, which is also in its answer, as `X-Correlation-Id`, in its messages and in the logs of whoever receives them.
+- **Vulnerabilities.** CI scans the images with [`scan-image.sh`](scan-image.sh) and fails with a critical one that has a fix.
+- **Memory.** The limits follow the budget of [`load-testing.md`](../docs/planning/load-testing.md), without swap.

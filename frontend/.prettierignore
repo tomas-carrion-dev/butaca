@@ -1,0 +1,5 @@
+dist
+.angular
+coverage
+package-lock.json
+src/app/core/api/butaca-v1.ts

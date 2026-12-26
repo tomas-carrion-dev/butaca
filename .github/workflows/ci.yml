@@ -1,0 +1,330 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+      images: ${{ steps.areas.outputs.images }}
+      languages: ${{ steps.areas.outputs.languages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          backend=false
+          frontend=false
+          images=false
+          # A pull request is checked out as a merge commit: its first parent is the target branch
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          else
+            files=.github/workflows/
+          fi
+          while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/* | osv-scanner.toml | backend/contracts/* | backend/shared-kernel/* | backend/pom.xml)
+                backend=true
+                frontend=true
+                ;;
+              backend/*) backend=true ;;
+              frontend/*) frontend=true ;;
+            esac
+            case "$file" in
+              .github/workflows/* | infra/* | */Dockerfile | backend/.dockerignore | */pom.xml | frontend/package-lock.json)
+                images=true
+                ;;
+            esac
+          done <<< "$files"
+
+          languages='"actions"'
+          if [ "$backend" = true ]; then languages+=',"java-kotlin"'; fi
+          if [ "$frontend" = true ]; then languages+=',"javascript-typescript"'; fi
+
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "images=$images"
+            echo "languages=[$languages]"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: ./mvnw -B -ntp verify
+      # The report of each module misses modules without tests, so this one covers them all
+      - name: Merge the coverage of all modules
+        if: github.event_name == 'pull_request'
+        run: |
+          version=$(sed -n 's:.*<jacoco-maven-plugin.version>\(.*\)</.*:\1:p' pom.xml)
+          ./mvnw -B -ntp -q -N dependency:copy \
+            -Dartifact="org.jacoco:org.jacoco.cli:$version:jar:nodeps" -DoutputDirectory=target
+          classes=()
+          for directory in */target/classes; do classes+=(--classfiles "$directory"); done
+          java -jar "target/org.jacoco.cli-$version-nodeps.jar" report */target/jacoco.exec \
+            "${classes[@]}" --xml target/coverage.xml
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --require-hashes -r ../.github/workflows/diff-cover.txt
+          "$RUNNER_TEMP/venv/bin/diff-cover" target/coverage.xml --src-roots */src/main/java \
+            --compare-branch HEAD^1 --fail-under 80 --show-uncovered
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      # The include also reports files that no test loads. Without it they would not count.
+      # Only the entry point is left out, because no unit test can load it
+      - run: >-
+          npm test -- --coverage --coverage-reporters=lcovonly
+          --coverage-include='src/**/*.ts' --coverage-exclude=src/main.ts
+      - run: npm run build
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --require-hashes -r ../.github/workflows/diff-cover.txt
+          "$RUNNER_TEMP/venv/bin/diff-cover" coverage/butaca-web/lcov.info \
+            --compare-branch HEAD^1 --fail-under 80 --show-uncovered
+
+  dependencies:
+    name: Dependencies
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CYCLONEDX_VERSION: 2.9.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: needs.changes.outputs.backend == 'true'
+        with:
+          distribution: temurin
+          java-version: 25
+      # Maven Central sometimes answers 429 to the shared runners, so this job downloads as little as it can.
+      # The cache of setup-java is not enough: the backend job saves it without the CycloneDX plugin,
+      # and any change in a pom.xml discards all of it.
+      # Only this job writes this cache, and GitHub deletes it after 7 days without use. Old versions pile up
+      # in it: raise v1 to start again from an empty one
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: needs.changes.outputs.backend == 'true'
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-dependencies-v1-${{ env.CYCLONEDX_VERSION }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-dependencies-v1-
+      - run: bash .github/workflows/install-osv-scanner.sh
+      # OSV-Scanner cannot resolve a Maven build with several modules, so Maven lists its dependencies
+      - name: List the backend dependencies
+        if: needs.changes.outputs.backend == 'true'
+        working-directory: backend
+        run: >-
+          ./mvnw -B -ntp compile
+          "org.cyclonedx:cyclonedx-maven-plugin:$CYCLONEDX_VERSION:makeAggregateBom"
+          -DoutputFormat=json -DincludeTestScope=true
+      - name: Scan for known vulnerabilities
+        env:
+          BACKEND: ${{ needs.changes.outputs.backend }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
+        run: |
+          options=()
+          if [ "$BACKEND" = true ]; then options+=(-L backend/target/bom.json); fi
+          if [ "$FRONTEND" = true ]; then options+=(-L frontend/package-lock.json); fi
+          # Exceptions, each with its reason. Without this option the scanner ignores a file in the root
+          if [ -f osv-scanner.toml ]; then options+=(--config osv-scanner.toml); fi
+          osv-scanner scan source "${options[@]}"
+
+  images:
+    name: Images
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/workflows/install-osv-scanner.sh
+      - run: docker compose -f infra/compose.yaml build
+      - name: Scan the images
+        run: |
+          failed=0
+          for image in butaca-core butaca-provider-simulator butaca-nginx; do
+            bash infra/scan-image.sh "$image:latest" || failed=1
+          done
+          exit "$failed"
+
+  sast:
+    name: SAST
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.changes.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Without it, CodeQL reads the Java library of the older JDK that the runner has by default
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.language == 'java-kotlin'
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
+        with:
+          category: /language:${{ matrix.language }}
+      # CodeQL only reports what it finds. This is what blocks the merge
+      - name: Fail on any finding
+        env:
+          RESULTS: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          # One exception, for this rule in this file. The API uses no cookies and no session, only a
+          # token that the page adds to each request. Remove it if the API ever accepts cookies
+          findings=$(jq -r '.runs[].results[] | select((
+              .ruleId == "java/spring-disabled-csrf-protection" and
+              .locations[0].physicalLocation.artifactLocation.uri ==
+                "backend/core/src/main/java/com/butaca/core/SecurityConfiguration.java"
+            ) | not) | "\(.ruleId): \(.message.text) (\(
+            .locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"))"' \
+            "$RESULTS"/*.sarif)
+          if [ -n "$findings" ]; then
+            echo "$findings"
+            exit 1
+          fi
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Gitleaks
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan the whole history
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner'
+
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check every commit of the pull request
+        run: |
+          commits=$(git rev-list --no-merges HEAD^1..HEAD^2)
+          failed=0
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            .githooks/commit-msg "$RUNNER_TEMP/message" || failed=1
+          done
+          exit "$failed"
+
+  # The only check that the branch rules require. Only the jobs of an area may be skipped
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, backend, frontend, dependencies, images, sast, secrets, commits]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          ALWAYS: changes sast secrets ${{ github.event_name == 'pull_request' && 'commits' || '' }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e --arg always "$ALWAYS" '
+            to_entries | all(
+              .value.result == "success" or
+              (.value.result == "skipped" and (.key | IN($always | split(" ")[]) | not))
+            )
+          ' <<< "$NEEDS"

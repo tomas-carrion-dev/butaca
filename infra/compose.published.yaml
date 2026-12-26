@@ -1,0 +1,14 @@
+# Optional: runs the images of a published version, without building anything. See README.md
+services:
+  core: &published
+    build: !reset null
+    image: ghcr.io/tomas-carrion-dev/butaca-core:${BUTACA_VERSION:?Set it to a published version, such as 0.1.0}
+    pull_policy: missing
+
+  provider-simulator:
+    <<: *published
+    image: ghcr.io/tomas-carrion-dev/butaca-provider-simulator:${BUTACA_VERSION}
+
+  nginx:
+    <<: *published
+    image: ghcr.io/tomas-carrion-dev/butaca-nginx:${BUTACA_VERSION}

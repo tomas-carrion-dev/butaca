@@ -1,0 +1,5 @@
+# Added to the main application.yaml in every test. From config/ it does not hide that file
+butaca:
+  ticketing:
+    # Not a secret: 32 zero bytes, only for tests
+    signing-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
