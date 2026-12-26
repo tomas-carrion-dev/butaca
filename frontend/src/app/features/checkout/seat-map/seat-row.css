@@ -1,0 +1,21 @@
+/* The padding is room for the focus, because content-visibility cuts what is outside of the row */
+:host {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto var(--size-seat);
+}
+
+.label {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: var(--layer-bar);
+  flex: none;
+  min-inline-size: var(--size-seat);
+  padding-inline-end: var(--space-2);
+  margin-inline-start: calc(var(--space-2) * -1);
+  background: var(--color-paper);
+  font: var(--weight-display) var(--text-brand) / var(--size-seat) var(--font-display);
+  text-align: center;
+}

@@ -1,0 +1,4 @@
+/* Without an answer it takes no room */
+:host {
+  display: contents;
+}

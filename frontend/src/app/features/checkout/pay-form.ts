@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -21,12 +22,14 @@ import { Field, Input } from '../../shared/field/field';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
 import { Message } from '../../shared/message/message';
 import { PricePipe } from '../../shared/price/price-pipe';
+import { Seat } from '../../shared/seat/seat';
 import { TicketCard } from '../../shared/ticket-card/ticket-card';
 import type { Answer, Problem } from './answers';
-import { emptyPayment, paymentRules, TEST_CARDS, tidy } from './attendees';
+import { emptyPayment, paymentRules, samePlaces, TEST_CARDS, tidy } from './attendees';
 import { holdClock } from './hold-clock';
-import { countPlaces, thesePlaces } from './places';
+import { countPlaces, MOST_IN_WORDS, thesePlaces, Unit } from './places';
 import { Purchases, ReceivedHold } from './purchases';
+import { capitalized, seatsName } from './seat-map/seat-words';
 import { ShowLine } from './show-line';
 import { SignedOut } from '../../core/auth/signed-out';
 import { StepFocus } from '../../shared/step-focus/step-focus';
@@ -47,6 +50,7 @@ type Notice = 'signed-out' | 'not-accepted' | 'changed' | 'release-unknown';
     LoadFailure,
     Message,
     PricePipe,
+    Seat,
     ShowLine,
     SignedOut,
     StepFocus,
@@ -70,6 +74,7 @@ export class PayForm {
 
   private readonly purchases = inject(Purchases);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly hold = computed(() => this.received().hold);
   protected readonly clock = holdClock(this.received);
@@ -84,11 +89,21 @@ export class PayForm {
   );
 
   private readonly quantity = computed(() => this.hold().quantity);
-  protected readonly count = computed(() => countPlaces(this.quantity()));
-  protected readonly these = computed(() => thesePlaces(this.quantity()));
-  protected readonly heading = computed(() => {
-    const these = this.these();
-    return `${these[0].toUpperCase()}${these.slice(1)} ${this.one() ? 'is' : 'are'} yours until`;
+  /** Empty in a section without numbers. */
+  protected readonly seats = computed(() => this.hold().seats);
+  protected readonly unit = computed<Unit>(() => (this.seats().length > 0 ? 'seat' : 'place'));
+  protected readonly count = computed(() => countPlaces(this.quantity(), this.unit()));
+  protected readonly these = computed(() => thesePlaces(this.quantity(), this.unit()));
+  protected readonly heading = computed(
+    () => `${capitalized(this.these())} ${this.one() ? 'is' : 'are'} yours until`,
+  );
+  /** A few seats are named one by one. */
+  protected readonly question = computed(() => {
+    const seats = this.seats();
+    if (seats.length > 0) {
+      return `Give up ${seats.length > MOST_IN_WORDS.seat ? this.these() : seatsName(seats)}?`;
+    }
+    return `Give up ${this.these()}${this.section() ? ` in ${this.section()}` : ''}?`;
   });
   protected readonly one = computed(() => this.quantity() === 1);
 
@@ -99,8 +114,9 @@ export class PayForm {
   protected readonly releasing = signal(false);
   /** The answer on its way says more than a check of the hold. */
   private readonly waiting = computed(() => this.paying() || this.releasing());
+  private readonly places = computed(() => this.hold(), { equal: samePlaces });
   protected readonly payment = form(
-    linkedSignal(() => emptyPayment(this.quantity())),
+    linkedSignal(() => emptyPayment(this.places())),
     paymentRules(() => this.paying() || this.uncertain()),
   );
 
@@ -127,7 +143,10 @@ export class PayForm {
         this.paying.set(true);
         this.notice.set(undefined);
         await this.finish(await this.send());
-        this.paying.set(false);
+        // The page of the purchase can have taken its place
+        if (!this.destroyRef.destroyed) {
+          this.paying.set(false);
+        }
       },
       onInvalid: (payment) => payment().errorSummary()[0]?.fieldTree().focusBoundControl(),
     });

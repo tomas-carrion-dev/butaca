@@ -23,7 +23,7 @@ Read when a change affects a hot path, a query, a pool, a cache or the size of t
 | Largest Contentful Paint | 2.5 s or less | Mid-range phone |
 | Interaction to Next Paint | 200 ms or less | Mid-range phone |
 | Cumulative Layout Shift | 0.1 or less | All pages |
-| Initial JavaScript and CSS | Warning at 400 kB, error at 500 kB | Uncompressed, as Angular measures it. Enforced by the build |
+| Initial JavaScript and CSS | Warning at 410 kB, error at 500 kB | Uncompressed, as Angular measures it. Enforced by the build. It was 400 kB until the seat map: `@defer` adds about 8 kB to the initial bundle, which has 399.73 kB with it. The rest is Angular and the login |
 | Lazy route | Under 150 kB | Uncompressed. Checked in the review with the build output |
 
 ## Hot paths

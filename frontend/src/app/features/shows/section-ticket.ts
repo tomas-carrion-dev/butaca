@@ -29,9 +29,11 @@ import { PricePipe } from '../../shared/price/price-pipe';
           <a
             butacaButton
             [routerLink]="link"
-            [attr.aria-label]="'Get tickets for ' + section().name"
+            [attr.aria-label]="
+              (numbered() ? 'Choose seats in ' : 'Get tickets for ') + section().name
+            "
           >
-            Get tickets
+            {{ numbered() ? 'Choose seats' : 'Get tickets' }}
           </a>
         }
       </div>
@@ -47,12 +49,11 @@ export class SectionTicket {
   readonly showId = input.required<string>();
 
   protected readonly soldOut = computed(() => this.available() === 0);
-  private readonly numbered = computed(() => this.section().kind === 'NUMBERED');
+  protected readonly numbered = computed(() => this.section().kind === 'NUMBERED');
   protected readonly unit = computed(() => (this.numbered() ? 'seat' : 'place'));
 
-  /** Seats cannot be chosen yet, so a numbered section has no link. */
   protected readonly ticketsLink = computed(() =>
-    this.onSale() && !this.numbered() && this.available()
+    this.onSale() && this.available()
       ? ['/shows', this.showId(), 'sections', this.section().sectionId]
       : undefined,
   );

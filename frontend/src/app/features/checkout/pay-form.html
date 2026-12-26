@@ -22,24 +22,49 @@
 
 <form [formRoot]="payment" (submit)="pay($event)">
   <butaca-ticket-card state="mine">
-    <div class="places">
-      <div>
-        @if (section(); as section) {
-          <h2>{{ section }}</h2>
-        }
-        <p>{{ count() }}. Standing, no assigned place</p>
+    @for (seat of seats(); track seat.seatId) {
+      <div class="places">
+        <div class="ticket">
+          <butaca-seat [row]="seat.row" [number]="seat.number" />
+          @if (section(); as section) {
+            <dl>
+              <dt>Section</dt>
+              <dd>{{ section }}</dd>
+            </dl>
+          }
+        </div>
+        <butaca-field
+          [controlId]="'attendee-' + payment.attendees[$index].place().value()"
+          [label]="'Name of the person in ' + payment.attendees[$index].where().value()"
+        >
+          <input
+            butacaInput
+            type="text"
+            autocomplete="off"
+            [formField]="payment.attendees[$index].name"
+          />
+        </butaca-field>
       </div>
-      <div class="names">
-        @for (attendee of payment.attendees; track attendee.place().value()) {
-          <butaca-field
-            [controlId]="'attendee-' + attendee.place().value()"
-            [label]="'Name of the person in place ' + attendee.place().value()"
-          >
-            <input butacaInput type="text" autocomplete="off" [formField]="attendee.name" />
-          </butaca-field>
-        }
+    } @empty {
+      <div class="places">
+        <div>
+          @if (section(); as section) {
+            <h2>{{ section }}</h2>
+          }
+          <p>{{ count() }}. Standing, no assigned place</p>
+        </div>
+        <div class="names">
+          @for (attendee of payment.attendees; track attendee.place().value()) {
+            <butaca-field
+              [controlId]="'attendee-' + attendee.place().value()"
+              [label]="'Name of the person in ' + attendee.where().value()"
+            >
+              <input butacaInput type="text" autocomplete="off" [formField]="attendee.name" />
+            </butaca-field>
+          }
+        </div>
       </div>
-    </div>
+    }
 
     <div stub class="payment">
       <div class="clock">
@@ -117,7 +142,7 @@
 <butaca-dialog
   #dialog
   dialogId="give-up"
-  [heading]="'Give up ' + these() + (section() ? ' in ' + section() : '') + '?'"
+  [heading]="question()"
   tone="mine"
   (closed)="giveUp($event)"
 >
@@ -127,7 +152,7 @@
     They go back on sale at once, and someone else can take them.
   }
   <ng-container actions>
-    <button butacaButton value="keep">{{ one() ? 'Keep my place' : 'Keep my places' }}</button>
+    <button butacaButton value="keep">{{ 'Keep my ' + unit() + (one() ? '' : 's') }}</button>
     <button butacaButton variant="quiet" value="give-up">
       {{ one() ? 'Give it up' : 'Give them up' }}
     </button>

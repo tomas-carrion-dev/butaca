@@ -7,10 +7,12 @@ import { ZonePipe } from '../../shared/zone/zone-pipe';
 @Component({
   selector: 'butaca-show-line',
   imports: [DatePipe, ZonePipe],
+  styleUrl: './show-line.css',
   template: `
     {{ show().title }}.
     <time [attr.datetime]="show().startsAt"
-      >{{ show().startsAt | date: 'EEEE d MMMM, HH:mm' }} {{ show().startsAt | butacaZone }}</time
+      >{{ show().startsAt | date: 'EEEE d MMMM, HH:mm' }}
+      <span>{{ show().startsAt | butacaZone }}</span></time
     >, {{ show().venue }}
   `,
 })

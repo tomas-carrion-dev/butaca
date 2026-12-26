@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { ShowAvailability } from '../../core/api/butaca-v1';
 import { showAvailability, showDetails } from '../../core/api/show-queries';
 import { Button } from '../../shared/button/button';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
@@ -8,9 +9,16 @@ import { TicketCard } from '../../shared/ticket-card/ticket-card';
 import { failureOf } from '../../core/api/failures';
 import { pageTitle } from '../../shared/page-title/page-title';
 import { QuantityForm } from './quantity-form';
+import { SeatsForm } from './seat-map/seats-form';
 import { ShowLine } from './show-line';
 import { StepFailure } from './step-failure';
 import { StepFocus } from '../../shared/step-focus/step-focus';
+
+interface KnownAvailability {
+  readonly showId: string;
+  readonly locked: boolean;
+  readonly arrived?: ShowAvailability;
+}
 
 @Component({
   selector: 'butaca-choose-places-page',
@@ -20,6 +28,7 @@ import { StepFocus } from '../../shared/step-focus/step-focus';
     LoadingTickets,
     QuantityForm,
     RouterLink,
+    SeatsForm,
     ShowLine,
     StepFailure,
     StepFocus,
@@ -36,23 +45,34 @@ import { StepFocus } from '../../shared/step-focus/step-focus';
       />
     } @else if (show(); as show) {
       @if (section(); as section) {
-        @if (section.kind === 'NUMBERED') {
-          <h1 butacaStepFocus>{{ section.name }} has numbered seats</h1>
-          <p>In this section you choose each seat, and that is not possible here yet.</p>
-          <p><a [routerLink]="['/shows', show.showId]">Back to the show</a></p>
-        } @else {
-          <h1 butacaStepFocus>How many places in {{ section.name }}?</h1>
-          <p><butaca-show-line [show]="show" /></p>
-          @if (availability.error()) {
-            <butaca-load-failure
-              [retrying]="availability.isLoading()"
-              (retry)="availability.reload()"
-            >
-              We could not check how many places are left.
-            </butaca-load-failure>
+        <h1 butacaStepFocus>
+          {{ numbered() ? 'Which seats' : 'How many places' }} in {{ section.name }}?
+        </h1>
+        <p><butaca-show-line [show]="show" /></p>
+        @if (availability.error() && !locked()) {
+          <butaca-load-failure
+            [retrying]="availability.isLoading()"
+            (retry)="availability.reload()"
+          >
+            We could not check
+            {{ numbered() ? 'which seats are free' : 'how many places are left' }}.
+          </butaca-load-failure>
+        }
+        @if (numbered() && !soldOut()) {
+          @if (left(); as left) {
+            <butaca-seats-form
+              [show]="show"
+              [section]="section"
+              [left]="left"
+              [(locked)]="locked"
+              (check)="availability.reload()"
+            />
+          } @else if (!availability.error()) {
+            <p role="status">Loading the seats</p>
           }
+        } @else {
           <butaca-ticket-card [state]="soldOut() ? 'sold-out' : 'available'">
-            <p>Standing, no assigned place</p>
+            <p>{{ numbered() ? 'Numbered seats' : 'Standing, no assigned place' }}</p>
             <p class="left" aria-live="polite">
               @if (available() !== undefined && !soldOut()) {
                 {{ available() }} of {{ section.capacity }} left
@@ -109,12 +129,24 @@ export class ChoosePlacesPage {
   protected readonly section = computed(() =>
     this.show()?.sections.find(({ sectionId }) => sectionId === this.sectionId()),
   );
-  protected readonly available = computed(() =>
-    this.availability.hasValue()
-      ? this.availability.value().sections.find(({ sectionId }) => sectionId === this.sectionId())
-          ?.available
-      : undefined,
+  protected readonly numbered = computed(() => this.section()?.kind === 'NUMBERED');
+
+  /** The seats on their way to be held, or that can be held already, would look taken by others. */
+  protected readonly locked = linkedSignal({ source: this.sectionId, computation: () => false });
+  /** The last availability that arrived. It does not change while the seats are locked. */
+  private readonly known = linkedSignal<KnownAvailability, ShowAvailability | undefined>({
+    source: () => ({
+      showId: this.showId(),
+      locked: this.locked(),
+      arrived: this.availability.hasValue() ? this.availability.value() : undefined,
+    }),
+    computation: ({ showId, locked, arrived }, previous) =>
+      previous?.source.showId === showId && (locked || !arrived) ? previous.value : arrived,
+  });
+  protected readonly left = computed(() =>
+    this.known()?.sections.find(({ sectionId }) => sectionId === this.sectionId()),
   );
+  protected readonly available = computed(() => this.left()?.available);
   protected readonly soldOut = computed(() => this.available() === 0);
 
   constructor() {

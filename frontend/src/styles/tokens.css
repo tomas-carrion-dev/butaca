@@ -63,6 +63,9 @@
   --size-ticket: 8rem;
   --size-quantity: 6rem;
   --size-bar: 5rem; /* Room for the bar that stays in view while paying */
+  --size-seat: 2rem; /* On the map. The one of a ticket follows its number */
+  --size-check: 8.5rem; /* A box with the number of its seat */
+  --size-summary: 60vh; /* The chosen seats never cover the whole map */
   --size-only-heard: 1px; /* A text only for screen readers */
   --size-field: 30rem;
   --size-dialog: 30rem;
