@@ -32,6 +32,8 @@ docker compose -f infra/compose.yaml up -d --wait
 
 The first time it builds the images, so it takes some minutes. Then open `http://localhost:8090`. The accounts and their password are in [`infra/README.md`](infra/README.md).
 
+To run a [published version](https://github.com/tomas-carrion-dev/butaca/releases) without building anything, follow [these steps](infra/README.md#run-a-published-version).
+
 ## What makes it interesting
 
 - **Strict rules.** Eight [invariants](docs/architecture/invariants.md), each with its guarantee and the tests that must prove it.
