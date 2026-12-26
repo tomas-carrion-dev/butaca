@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Checks the local environment on a disposable copy, with its own name, port and volumes.
+# With BUTACA_VERSION it checks the images of that version. Without it, it builds them.
 # Needs Docker and curl. Takes about two minutes, and longer the first time, when it builds the images.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 project=butaca-verify
 export BUTACA_PORT=8099
+files=(--file compose.yaml)
+if [ -n "${BUTACA_VERSION:-}" ]; then files+=(--file compose.published.yaml); fi
 site=http://localhost:$BUTACA_PORT
 auth=$site/auth
 roles=(buyer organizer gate-staff)
@@ -15,7 +18,7 @@ failed=0
 
 # Git Bash on Windows would change the paths of the containers
 docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
-compose() { docker compose --project-name "$project" --file compose.yaml "$@"; }
+compose() { docker compose --project-name "$project" "${files[@]}" "$@"; }
 start() { compose --progress quiet up --detach --wait; }
 password() { compose exec -T "$1" sh -c "cat /run/butaca/$2-password && echo"; }
 http() { curl -sS --connect-timeout 5 --max-time 15 "$@"; }
@@ -180,11 +183,12 @@ status_of_tickets() {
 
 # The same image, with the API in another place: here, a Keycloak that does not know the path
 status_with_api_at() { # address
-  local container status
+  local website container status
+  website=$(docker inspect --format '{{.Config.Image}}' "$(compose ps --quiet nginx)")
   container=$(docker run --rm --detach --network "${project}_edge" --read-only --tmpfs /run:mode=1777 \
     --tmpfs /var/cache/nginx:mode=1777 --tmpfs /etc/nginx/conf.d:mode=1777 \
     --env "BUTACA_API_ADDRESS=$1" --env BUTACA_KEYCLOAK_ADDRESS=keycloak:8080 \
-    --env "BUTACA_KEYCLOAK_ORIGIN=$site" "$project-nginx")
+    --env "BUTACA_KEYCLOAK_ORIGIN=$site" "$website")
   # The first answers are a 502, until it finds the address
   status=$(docker exec "$container" sh -c 'for _ in $(seq 50); do
       code=$(wget -S -O /dev/null "http://127.0.0.1:8080/api/v1/shows?limit=1" 2>&1 |
