@@ -13,7 +13,7 @@ Read when a change affects a hot path, a query, a pool, a cache or the size of t
 
 ## Initial targets
 
-**These are targets, not results.** Stage 1 measures a first baseline and confirms or corrects them. Published numbers always state the hardware.
+**These are targets, not results.** Stage 3 measures them for the first time, and confirms or corrects them. Published numbers always state the hardware.
 
 | Path | Target | Condition |
 |---|---|---|
