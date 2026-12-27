@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { expect } from '@playwright/test';
 import type {
   CreateShowRequest,
   HoldDetails,
@@ -64,6 +65,9 @@ async function accessToken(account: Account): Promise<string> {
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  if (!answer.ok) {
+    throw new Error(`Keycloak answered ${answer.status} instead of a token for ${account}`);
+  }
   return ((await answer.json()) as { access_token: string }).access_token;
 }
 
@@ -80,14 +84,18 @@ async function loginCode(account: Account, challenge: string): Promise<string> {
   const page = await fetch(`${realm}/auth?${question.toString()}`, { signal });
   const cookies = page.headers.getSetCookie().map((cookie) => cookie.split(';')[0]);
   const form = /action="([^"]*)"/.exec(await page.text())?.[1].replaceAll('&amp;', '&');
-  const login = await fetch(form ?? '', {
+  const login = await fetch(form ?? page.url, {
     method: 'POST',
     redirect: 'manual',
     headers: { Cookie: cookies.join('; ') },
     body: new URLSearchParams({ username: account, password: demoPassword }),
     signal,
   });
-  return new URL(login.headers.get('location') ?? '').searchParams.get('code') ?? '';
+  const code = /[?&]code=([^&]*)/.exec(login.headers.get('location') ?? '')?.[1];
+  if (!code) {
+    throw new Error(`Keycloak answered ${page.status} and ${login.status}: ${account} is not in`);
+  }
+  return code;
 }
 
 type ShowOptions = Partial<
@@ -111,11 +119,16 @@ export async function newShow({ limit = 4, ...sections }: ShowOptions): Promise<
   };
   const show = await call<ShowDetails>('/shows', { as: 'organizer', body: request });
   await call(`/shows/${show.showId}/publication`, { as: 'organizer', body: {} });
+  // Booking creates the places when the message of the publication arrives, a moment later
+  await expect(() => availability(show)).toPass({ timeout: 10_000 });
   return show;
 }
 
-export async function placesLeft({ showId }: ShowDetails, section: SectionDetails) {
-  const { sections } = await call<ShowAvailability>(`/shows/${showId}/availability`);
+const availability = ({ showId }: ShowDetails) =>
+  call<ShowAvailability>(`/shows/${showId}/availability`);
+
+export async function placesLeft(show: ShowDetails, section: SectionDetails) {
+  const { sections } = await availability(show);
   return sections.find(({ sectionId }) => sectionId === section.sectionId)?.available;
 }
 

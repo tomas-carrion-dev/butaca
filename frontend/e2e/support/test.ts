@@ -70,7 +70,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   },
 });
 
-/** Errors of the pages, also of the content policy, which the browser only says in the console. */
+/** Errors, and anything in the console: it is the only place where the content policy complains. */
 function listen(context: BrowserContext, said: string[]): void {
   context.on('weberror', (error) => said.push(String(error.error())));
   context.on('console', (message) => {
