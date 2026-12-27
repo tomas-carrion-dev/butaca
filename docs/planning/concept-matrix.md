@@ -2,7 +2,7 @@
 
 The 93 concepts this project demonstrates, with their place and state. Update a row in the same PR that changes it.
 
-**Status:** *Planned* → *In progress* → *Done*. *Done* requires a link to the code or to the measurement. A dash in ADR means that the decision is pending or does not need one.
+**Status:** *Planned* → *In progress* → *Done*. *Done* requires a link to the code or to the measurement. For a concept that was compared and not used, the link is to the code used instead, and the ADR has the comparison. A dash in ADR means that the decision is pending or does not need one.
 
 If a concept has no real problem to solve here, implement the smallest honest version or write a comparison in an ADR. Never force it into the purchase path.
 
@@ -10,10 +10,10 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Monolith | First version, modular | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
+| Monolith | First version, modular | 1 | Done | [`core`](../../backend/core), [`ModulesTest`](../../backend/core/src/test/java/com/butaca/core/ModulesTest.java) | [0001](../adr/0001-modular-monolith-first.md) |
 | Microservices | Progressive extraction | 2 to 4 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
 | Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
-| DDD, ubiquitous language, Bounded Context | Modules and glossary | 1 | In progress | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
+| DDD, ubiquitous language, Bounded Context | Modules and [glossary](../product/glossary.md) | 1 | Done | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
 | Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | In progress | [`shared-kernel`](../../backend/shared-kernel), [`contracts`](../../backend/contracts) | [0001](../adr/0001-modular-monolith-first.md) |
 
 ## Communication and traffic
@@ -130,26 +130,26 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| SPA and standalone architecture | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
-| Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` by default, with one documented comparison | 1 | In progress | [`seat-map.ts`](../../frontend/src/app/features/checkout/seat-map/seat-map.ts), [`seat-row.ts`](../../frontend/src/app/features/checkout/seat-map/seat-row.ts) | — |
-| Shared service and lifecycle hooks | Purchase state; opening and closing the SSE stream | 1 and 3 | Planned | — | — |
-| Service scopes | Root, checkout route and component | 1 | In progress | [`device.ts`](../../frontend/src/app/features/check-in/device.ts), [`code-reader.ts`](../../frontend/src/app/features/check-in/code-reader.ts) | — |
-| `InjectionToken` with `useValue` | API configuration | 1 | Planned | — | — |
+| SPA and standalone architecture | Whole application | 1 | Done | [`app.config.ts`](../../frontend/src/app/app.config.ts), [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | — |
+| Data binding, `@Input` and `@Output` | Seat map and cards. `input()` and `output()` in the code, and the decorators only in the comparison | 1 | Done | [`seat-map.ts`](../../frontend/src/app/features/checkout/seat-map/seat-map.ts), [`seat-row.ts`](../../frontend/src/app/features/checkout/seat-map/seat-row.ts) | [0011](../adr/0011-angular-alternatives-not-used.md) |
+| Shared service and lifecycle hooks | The session, and the reader of codes, which stops when its page closes. In stage 3, opening and closing the SSE stream | 1 and 3 | In progress | [`session.ts`](../../frontend/src/app/core/auth/session.ts), [`code-reader.ts`](../../frontend/src/app/features/check-in/code-reader.ts) | — |
+| Service scopes | Root and component. Missing: one provided by a route. No flow has needed it yet | 1 | In progress | [`device.ts`](../../frontend/src/app/features/check-in/device.ts), [`code-reader.ts`](../../frontend/src/app/features/check-in/code-reader.ts) | — |
+| `InjectionToken` with `useValue` | API configuration. Compared, not used: the address is relative | 1 | Done | [`show-queries.ts`](../../frontend/src/app/core/api/show-queries.ts), [`user-manager.ts`](../../frontend/src/app/core/auth/user-manager.ts) | [0011](../adr/0011-angular-alternatives-not-used.md) |
 | `useClass` and `useExisting` | Telemetry implementations and their alias | 3 | Planned | — | — |
 | `useFactory` | Real or simulated live client | 3 | Planned | — | — |
 | Observables and RxJS operators | Search in stage 1; queue position and reconnection in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts), [`order-progress.ts`](../../frontend/src/app/features/checkout/order-progress.ts), [`purchases.ts`](../../frontend/src/app/features/checkout/purchases.ts) | — |
-| Subject as an event bus | Interface notifications | 1 | Planned | — | — |
+| Subject as an event bus | Interface notifications. Compared, not used: signals and `output()` are enough | 1 | Done | [`seats-form.ts`](../../frontend/src/app/features/checkout/seat-map/seats-form.ts) | [0011](../adr/0011-angular-alternatives-not-used.md) |
 | BehaviorSubject and `asObservable()` | State of the live connection | 3 | Planned | — | — |
 | `signal`, `computed` and `effect` | Cart, total and countdown | 1 | Done | [`hold-clock.ts`](../../frontend/src/app/features/checkout/hold-clock.ts), [`pay-form.ts`](../../frontend/src/app/features/checkout/pay-form.ts) | — |
 | `linkedSignal` | Pages of a list, which start again with another search, and the search field that follows the address. Resets the seats when the section changes | 1 | Done | [`paged-list.ts`](../../frontend/src/app/core/api/paged-list.ts), [`quantity-form.ts`](../../frontend/src/app/features/checkout/quantity-form.ts), [`seat-selection.ts`](../../frontend/src/app/features/checkout/seat-map/seat-selection.ts) | — |
 | `toSignal` and `toObservable` | Search field in stage 1; bridge between the SSE stream and the view in stage 3 | 1 and 3 | In progress | [`show-list-page.ts`](../../frontend/src/app/features/shows/show-list-page.ts), [`order-progress.ts`](../../frontend/src/app/features/checkout/order-progress.ts) | — |
-| Immutable updates, OnPush and zoneless | Whole application | 1 | In progress | [`frontend`](../../frontend) | — |
+| Immutable updates, OnPush and zoneless | Whole application. The last two are the defaults of Angular 22 | 1 | Done | [`seat-selection.ts`](../../frontend/src/app/features/checkout/seat-map/seat-selection.ts), [`package.json`](../../frontend/package.json) without `zone.js` | — |
 | Signal Forms and `validate` | Attendee data | 1 | Done | [`attendees.ts`](../../frontend/src/app/features/checkout/attendees.ts) | — |
 | `validateTree` | Prevents repeated attendees in an order | 1 | Done | [`attendees.ts`](../../frontend/src/app/features/checkout/attendees.ts) | — |
 | `validateHttp` | Purchase limit per buyer | 1 | Done | [`quantity-rules.ts`](../../frontend/src/app/features/checkout/quantity-rules.ts) | — |
 | `httpResource` | Catalog reads | 1 | Done | [`show-queries.ts`](../../frontend/src/app/core/api/show-queries.ts) | — |
 | `resource` and `rxResource` | QR code generation and Observable-based data | 1 and 3 | In progress | [`ticket-code.ts`](../../frontend/src/app/features/tickets/ticket-code.ts) | — |
-| Functional HTTP interceptors | Token, errors, trace and idempotency key | 1 | Planned | — | [0008](../adr/0008-browser-authentication.md) |
+| Functional HTTP interceptors | Token. Missing: errors, trace and idempotency key. Today each request that needs the key adds it in [`purchases.ts`](../../frontend/src/app/features/checkout/purchases.ts) | 1 | In progress | [`auth-interceptor.ts`](../../frontend/src/app/core/auth/auth-interceptor.ts) | [0008](../adr/0008-browser-authentication.md) |
 | Functional guards | Session and role; valid admission in stage 3 | 1 and 3 | In progress | [`guards.ts`](../../frontend/src/app/core/auth/guards.ts), [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | [0008](../adr/0008-browser-authentication.md) |
 | `@defer` | Seat map and lab charts | 1 and 3 | In progress | [`seats-form.html`](../../frontend/src/app/features/checkout/seat-map/seats-form.html) | — |
 | Lazy loading with `loadComponent` | Every page | 1 and 3 | In progress | [`app.routes.ts`](../../frontend/src/app/app.routes.ts) | — |
