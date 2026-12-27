@@ -24,7 +24,7 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 - Invariants 1, 2, 3, 4, 5 and 8 are proven by automated tests.
 - The project starts locally with one command.
 
-The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first performance measurement was also here. The maintainer moved every load test to stage 3, milestone 4.
+The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first measurement under load was also here. The maintainer moved every load test to stage 3, milestone 4.
 
 ## Stage 2: events and microservices
 
@@ -53,7 +53,7 @@ The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first pe
 1. Metrics, dashboards, SLIs and SLOs.
 2. Waiting Room: draw, batches, admission token and live position.
 3. Rate limits and load shedding.
-4. Controlled load and failure tests, under the limits in [`load-testing.md`](load-testing.md). They include the first measurement of the targets in [`performance.md`](../engineering/performance.md), and the comparison of the versions from before and after each extraction of stage 2.
+4. Controlled load and failure tests, under the limits in [`load-testing.md`](load-testing.md). They include the first measurement under load of the targets in [`performance.md`](../engineering/performance.md), and the comparison of the versions from before and after each extraction of stage 2.
 5. Lab: predefined scenarios on disposable shows, one at a time.
 6. Organizer BFF and panel.
 7. Balancing comparison and vertical scaling experiment.

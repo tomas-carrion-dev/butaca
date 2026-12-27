@@ -29,6 +29,7 @@ The current state of the project and how it got here. Read it first when resumin
 | 10 | A message that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | The queue of failed messages of stage 2 |
 | 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | A decision about the API |
 | 12 | Two concepts of stage 1 are still *In progress* in the [matrix](concept-matrix.md): the interceptors only add the token, and no service is provided by a route | A decision by the maintainer: which stage needs them, or a comparison in an ADR |
+| 13 | The guided code reviews of the critical tasks S1-08, S1-10, S1-11, S1-12, S1-13, S1-14 and S1-23 are pending, although their PRs are merged | The maintainer, with the explanation that S1-25 asks for |
 
 ## Log
 
@@ -39,11 +40,11 @@ Newest first.
 [PR #44](https://github.com/tomas-carrion-dev/butaca/pull/44)
 
 - **Done:** the three exit criteria of stage 1 have [a table with their evidence](stage-1.md#s1-25-stage-close). The rows of stage 1 in the concept matrix were compared with the code. [ADR 0011](../adr/0011-angular-alternatives-not-used.md) compares three pieces of Angular that we do not use. Only documents changed.
-- **Decided by the maintainer:** no load test runs before stage 3, so the first performance measurement leaves the exit criteria of stage 1. In stage 2, each extraction needs a published version from before and another from after, and stage 3 measures them. ADR 0001 does not change: its measurements are done later.
+- **Decided by the maintainer:** no load test runs before stage 3, so the first measurement under load leaves the exit criteria of stage 1. In stage 2, each extraction needs a published version from before and another from after, and stage 3 measures them. ADR 0001 does not change: its measurements are done later. The cost is that a design that is slow under load would be found late.
 - **Evidence:** the tests of each invariant exist with the name that [`invariants.md`](../architecture/invariants.md) gives, and passed in the CI of `develop`. The images that passed `verify.sh` have the digests of `v0.1.0`. A disposable script found no broken relative link in the documents.
 - **Corrected:** the testing guide said that long runs are nightly, and nothing runs at night.
 - **Pending, by the maintainer:** someone who does not know the project starts it with only the README, and the maintainer explains the purchase and its failures without notes. Also `v0.1.1`.
-- **Not done:** any performance measurement.
+- **Not done:** any new measurement.
 - **Next:** the list of tasks of stage 2, and `v0.1.1` when the maintainer asks for it.
 
 ### 2026-12-27. S1-24, end-to-end tests
