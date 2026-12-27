@@ -61,7 +61,7 @@ Only when the maintainer asks for it. [`release.yml`](../.github/workflows/relea
    (cd frontend && npm version "$version" --no-git-tag-version)
    ```
 
-2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them on another machine by digest, scans them and runs `verify.sh`. A fix goes to the same branch and makes another candidate.
+2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them by digest on two other machines, scans them, and runs `verify.sh` and the [end-to-end tests](../docs/engineering/testing.md#end-to-end-tests). A fix goes to the same branch and makes another candidate.
 3. The maintainer decides the merge, with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
 4. Bring `main` back to `develop` with a PR from `backport/0.1.0`, and change the version to `0.2.0-SNAPSHOT` in it, in the same way. With that name, CI skips what is the same as in `main`, because it was already tested.
 

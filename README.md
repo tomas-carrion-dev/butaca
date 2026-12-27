@@ -8,7 +8,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**A buyer can complete a purchase.** Stage 1 is almost finished: its end-to-end tests in a browser and its first performance measurements are missing.
+**A buyer can complete a purchase.** Stage 1 is almost finished: its first performance measurements are missing.
 
 | Works today | Planned |
 |---|---|

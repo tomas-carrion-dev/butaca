@@ -79,6 +79,23 @@ for (const [name, filePath, code, rule] of rejected) {
   });
 }
 
+// This rule needs the types, so the text takes the place of a file that exists
+test('rejects a forgotten await in an end-to-end test', async () => {
+  const typed = new ESLint();
+  const spec = (check) => `import { expect, test } from './support/test';
+test('x', async ({ open }) => {
+  const page = await open();
+  ${check} expect(page).toHaveURL('/');
+});
+`;
+  const rules = async (check) => {
+    const [{ messages }] = await typed.lintText(spec(check), { filePath: 'e2e/door.spec.ts' });
+    return messages.map(({ ruleId }) => ruleId);
+  };
+  assert.deepEqual(await rules(''), ['@typescript-eslint/no-floating-promises']);
+  assert.deepEqual(await rules('await'), []);
+});
+
 test('allows imports inside the same feature', async () => {
   assert.deepEqual(
     await violations('src/app/features/shows/x.ts', importing('./show-list-page')),

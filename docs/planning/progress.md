@@ -9,10 +9,10 @@ The current state of the project and how it got here. Read it first when resumin
 
 | | |
 |---|---|
-| **Stage** | 1. Only the end of wave F (proof) is missing: S1-24 and S1-25 |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-26, S1-27 |
+| **Stage** | 1. Only the close is missing: S1-25 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-26, S1-27 |
 | **Published** | [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0), in `main`. `develop` has `0.2.0-SNAPSHOT` |
-| **Next** | The end-to-end tests (S1-24), in CI and against the candidate of a version. Then the close (S1-25), which publishes `v0.1.1` |
+| **Next** | The close of the stage (S1-25), which publishes `v0.1.1` |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
@@ -32,6 +32,19 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-27. S1-24, end-to-end tests
+
+[PR #43](https://github.com/tomas-carrion-dev/butaca/pull/43)
+
+- **Done:** `bash frontend/e2e/run.sh` starts a disposable copy of the environment, goes through it with a real browser and deletes it. The journeys are a purchase of standing places, one of numbered seats with the keyboard at 360 px, a declined card, an expired hold, the limit of a buyer and the door. axe checks the 11 pages and their states, at 360 and 1280 px. `CI result` needs these tests, and so does `Release candidate`, with the downloaded images. A PR that changes them runs each one 10 times, without retries. No production code changed.
+- **Evidence:** the 10 rounds are in the CI of the PR. On Windows, one round passes with the images built from the sources and another with the ones of `0.1.0`, and nothing of the copy stays in Docker. In disposable copies, these made the right test fail: a map that does not scroll to the seat with the focus, the names sent in another order, the job that ends the holds turned off, a repeated code that says "Let them in" and a field without a label. The lint rejects a forgotten `await`.
+- **Learned:**
+  - A show can be published and not be on sale yet: Booking creates its places when the message arrives, a moment later. The first run in CI held a place before that and got a `404`. The tests now wait until the availability answers.
+  - Playwright adds a style to take a screenshot, and WebKit reports it in the console as an error of our content policy. Without screenshots and traces, it says nothing.
+- **Other browsers, once and outside CI:** in WebKit the 10 tests pass, without screenshots and traces. It is the engine of Safari, but on Windows it is not Safari. In Firefox, the journeys also reach their end, but each test fails in the check of the console, because Firefox writes a warning about its own empty page. There, Tab stops at the map before it stops at the seat.
+- **Not verified:** the new job of `release.yml` on GitHub, which is first seen with `v0.1.1`. Its download script and the tests ran on Windows with the images of `0.1.0`. A real screen reader, a real phone and Safari.
+- **Next:** the close of the stage (S1-25).
 
 ### 2026-12-26. CI skips what a backport did not change
 

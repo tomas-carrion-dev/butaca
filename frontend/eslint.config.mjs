@@ -6,9 +6,23 @@ import tseslint from 'typescript-eslint';
 
 const element = (type) => ({ element: { type } });
 
+const sizeLimits = {
+  complexity: ['error', 10],
+  'max-depth': ['error', 3],
+  'max-lines-per-function': ['error', { max: 30, skipBlankLines: true, skipComments: true }],
+  'max-params': ['error', 4],
+};
+
 export default defineConfig(
   // butaca-v1.ts is generated. api:check compares it with the contract
-  globalIgnores(['dist', '.angular', 'coverage', 'src/app/core/api/butaca-v1.ts']),
+  globalIgnores([
+    'dist',
+    '.angular',
+    'coverage',
+    'playwright-report',
+    'test-results',
+    'src/app/core/api/butaca-v1.ts',
+  ]),
   {
     files: ['src/**/*.ts'],
     extends: [
@@ -50,14 +64,20 @@ export default defineConfig(
         'error',
         { type: 'attribute', prefix: 'butaca', style: 'camelCase' },
       ],
-      complexity: ['error', 10],
-      'max-depth': ['error', 3],
-      'max-lines-per-function': ['error', { max: 30, skipBlankLines: true, skipComments: true }],
-      'max-params': ['error', 4],
+      ...sizeLimits,
     },
   },
   {
-    files: ['src/**/*.spec.ts'],
+    // With types, because a forgotten await is what most often makes a test fail only sometimes
+    files: ['e2e/**/*.ts'],
+    extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: sizeLimits,
+  },
+  {
+    files: ['src/**/*.spec.ts', 'e2e/**/*.spec.ts'],
     rules: { 'max-lines-per-function': 'off' },
   },
   {
