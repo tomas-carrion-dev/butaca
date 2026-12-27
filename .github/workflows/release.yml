@@ -143,6 +143,14 @@ jobs:
       - run: bash frontend/e2e/run.sh
         env:
           BUTACA_VERSION: candidate
+      # Its passwords and sessions are from an environment that no longer exists
+      - name: Upload the report and the logs of the containers
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: end-to-end-report
+          path: frontend/playwright-report/
+          retention-days: 7
 
   # The rules of main require this check. It always runs, because GitHub accepts a skipped one
   candidate:

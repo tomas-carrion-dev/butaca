@@ -79,7 +79,7 @@ jobs:
                 images=true
                 ;;
               # A test that is new or changed proves here that it does not fail only sometimes
-              frontend/e2e/*) rounds=1 ;;
+              frontend/e2e/*) rounds=10 ;;
             esac
           done <<< "$files"
 
