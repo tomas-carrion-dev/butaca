@@ -66,7 +66,7 @@ They are in `frontend/e2e/`, and a real browser goes through the website, `core`
 - **In CI, a PR that changes `frontend/e2e/` runs each test 10 times.** Any other runs them once. There are no retries.
 - Each test creates its own show, with a title that nobody else has. The buyer is the same in all, so look for a purchase by the title of its show.
 - Look for elements as a person does: by role, label or text. Wait for a condition, never for a time.
-- An error in the console of the browser fails the test, also one of the content policy.
+- The console of the browser stays empty. Anything that a page writes there fails the test, such as an error of the content policy. Only the answers with an error are allowed, because some tests want one.
 - `accessibility.spec.ts` has the list of the pages and states that axe checks, at 360 and 1280 px, with the rules A and AA of WCAG 2.0, 2.1 and 2.2. The pages of Keycloak are not ours, so they are not checked. axe finds only part of the problems: it does not replace a keyboard or a screen reader.
 
 To read a failure, run `npx playwright show-report` from `frontend/`. The report has the error, a screenshot and a trace, which shows the page and the requests at each step. The logs of the containers are next to it, in `playwright-report/containers.log`. In CI, download `end-to-end-report` from the page of the run, unzip it and pass its folder to the same command.
