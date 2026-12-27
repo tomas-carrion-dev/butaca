@@ -113,7 +113,7 @@ flowchart TB
 
 ### Stage 4: Kubernetes
 
-Catalog separates from Booking. Client-side discovery is replaced by Kubernetes services, and Istio adds mTLS and traffic splitting. Each extraction is documented with measurements before and after.
+Catalog separates from Booking. Client-side discovery is replaced by Kubernetes services, and Istio adds mTLS and traffic splitting. This extraction is measured before and after. The ones of stage 2 are measured in [stage 3](../planning/roadmap.md#stage-3-observability-and-lab).
 
 ## Repository layout
 

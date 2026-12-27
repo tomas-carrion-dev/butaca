@@ -362,13 +362,30 @@ flowchart LR
   - Anyone can run a published version without building it.
 
 ### S1-25. Stage close
+- **Status:** documents done in [PR #44](https://github.com/tomas-carrion-dev/butaca/pull/44). The two checks without a mark in the table, and `v0.1.1`, depend on the maintainer
 - **Depends on:** all
 - **Files:** `README.md`, `docs/`
-- **Do:** first baseline at load steps 1 and 2 with the maintainer present; update the README, concept matrix, risks and ADR; publish `v0.1.1`, which closes the stage; summary and interview questions in chat.
+- **Do:** link the evidence of each exit criterion; update the README, concept matrix, risks and ADR; publish `v0.1.1`, which closes the stage, when the maintainer asks for it; summary and interview questions in chat. The load tests that were here moved to [stage 3](roadmap.md#stage-3-observability-and-lab), by decision of the maintainer.
 - **Accept when:**
   - Every stage 1 exit criterion has a link to its evidence.
   - Someone who does not know the project starts it by following only the README.
   - The maintainer explains the purchase and its failures without notes.
+
+**Evidence of the exit criteria.** The last two rows are not exit criteria of the roadmap, but this task asks for them.
+
+| Exit criterion | Evidence | Link |
+|---|---|---|
+| ✅ A purchase from end to end in the browser | [`standing-purchase.spec.ts`](../../frontend/e2e/standing-purchase.spec.ts) and [`seated-purchase.spec.ts`](../../frontend/e2e/seated-purchase.spec.ts), against the real images. The 10 tests passed 10 times each, without retries | [PR #43](https://github.com/tomas-carrion-dev/butaca/pull/43), [End to end job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52046839381/job/160928379423) |
+| ✅ Invariant 1 | [`LastSeatConcurrencyTest`](../../backend/core/src/test/java/com/butaca/core/booking/LastSeatConcurrencyTest.java), [`SectionCapacityConcurrencyTest`](../../backend/core/src/test/java/com/butaca/core/booking/SectionCapacityConcurrencyTest.java), [`OverlappingSeatsTest`](../../backend/core/src/test/java/com/butaca/core/booking/OverlappingSeatsTest.java) | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576) |
+| ✅ Invariant 2 | [`DuplicateSubmitTest`](../../backend/core/src/test/java/com/butaca/core/booking/DuplicateSubmitTest.java), [`AmbiguousTimeoutTest`](../../backend/core/src/test/java/com/butaca/core/payments/AmbiguousTimeoutTest.java) | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576) |
+| ✅ Invariant 3 | [`RestartAtEveryStepTest`](../../backend/core/src/test/java/com/butaca/core/booking/RestartAtEveryStepTest.java), [`IssueImpossibleTest`](../../backend/core/src/test/java/com/butaca/core/booking/IssueImpossibleTest.java) | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576) |
+| ✅ Invariant 4 | [`SimultaneousScanTest`](../../backend/core/src/test/java/com/butaca/core/ticketing/SimultaneousScanTest.java), [`ForgedCredentialTest`](../../backend/core/src/test/java/com/butaca/core/ticketing/infrastructure/ForgedCredentialTest.java) | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576) |
+| ✅ Invariant 5 | [`ExpireVersusPayTest`](../../backend/core/src/test/java/com/butaca/core/booking/ExpireVersusPayTest.java), [`ExpiryReturnsStockTest`](../../backend/core/src/test/java/com/butaca/core/booking/ExpiryReturnsStockTest.java) | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576) |
+| ✅ Invariant 8 | [`ParallelHoldsLimitTest`](../../backend/core/src/test/java/com/butaca/core/booking/ParallelHoldsLimitTest.java), [`LimitLoweredTest`](../../backend/core/src/test/java/com/butaca/core/booking/LimitLoweredTest.java) | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576) |
+| ✅ All of them together | [`RandomPurchasesTest`](../../backend/core/src/test/java/com/butaca/core/invariants/RandomPurchasesTest.java), with failures and restarts, and [`InvariantQueriesTest`](../../backend/core/src/test/java/com/butaca/core/invariants/InvariantQueriesTest.java), which checks the queries | [Backend job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030576), [PR #32](https://github.com/tomas-carrion-dev/butaca/pull/32) |
+| ✅ It starts locally with one command | [`infra/verify.sh`](../../infra/verify.sh) starts a disposable copy with `docker compose up --wait` and checks it. It passed its 37 checks with the downloaded images that became [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0), with the same digests. The end-to-end tests start it in the same way, with the images built from the sources | [Test the candidate job](https://github.com/tomas-carrion-dev/butaca/actions/runs/51989130619/job/160743511140), [End to end job](https://github.com/tomas-carrion-dev/butaca/actions/runs/52048285491/job/160933030794) |
+| ⬜ Someone who does not know the project starts it by following only the README | Pending. The maintainer arranges it | — |
+| ⬜ The maintainer explains the purchase and its failures without notes | Pending | — |
 
 ---
 

@@ -10,11 +10,11 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 | Architecture | ArchUnit, Spring Modulith | Boundaries and cycles | Every PR |
 | Integration | Testcontainers | SQL, security, listeners | Every PR |
 | Concurrency | JUnit, Testcontainers | Invariants under races | Every PR |
-| Failure | Provider simulator, Toxiproxy from stage 3 | Invariants under faults | Every PR, long runs nightly |
+| Failure | Provider simulator, Toxiproxy from stage 3 | Invariants under faults | Every PR. Long runs by hand |
 | Contract | OpenAPI snapshot, Buf from stage 2 | Compatibility | Every PR |
 | Component | Vitest, Testing Library | Interface behaviour | Every PR |
 | End to end | Playwright, axe | A few complete journeys and the accessibility of each page | Every PR that changes code, and the candidate of a version |
-| Load | k6 | Capacity and limits | Manually, see [`load-testing.md`](../planning/load-testing.md) |
+| Load | k6 | Capacity and limits | By hand, from stage 3. See [`load-testing.md`](../planning/load-testing.md) |
 
 ## Coverage
 

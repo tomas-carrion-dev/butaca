@@ -8,7 +8,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**A buyer can complete a purchase.** Stage 1 is almost finished: its first performance measurements are missing.
+**A buyer can complete a purchase.** Stage 1 is finished, and [each exit criterion has its evidence](docs/planning/stage-1.md#s1-25-stage-close). The version that closes it, `v0.1.1`, is not published yet. Performance under load has not been measured: that is part of stage 3.
 
 | Works today | Planned |
 |---|---|
@@ -16,7 +16,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 | Stage | Result | State |
 |---|---|---|
-| 1. Modular monolith | A full purchase, safe under concurrency | In progress |
+| 1. Modular monolith | A full purchase, safe under concurrency | Finished |
 | 2. Events and microservices | The rules hold when any service fails | Planned |
 | 3. Observability and lab | Live failure scenarios and measured results | Planned |
 | 4. Kubernetes | A faulty release rolls back on its own | Planned |

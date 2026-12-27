@@ -19,13 +19,19 @@ One file per decision that is costly to reverse, including options we rejected.
 | [0009](0009-git-flow-and-build-once.md) | Git Flow with artifacts built once | Accepted |
 | [0010](0010-secrets-and-public-repository.md) | Secrets and public repository hygiene | Accepted |
 
+## Written during stage 1
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0011](0011-angular-alternatives-not-used.md) | Angular alternatives compared and not used | Accepted |
+
 ## Pending
 
 Written when their stage begins, before the code.
 
 | Stage | Decision |
 |---|---|
-| 2 | Extraction of Payments and Ticketing, with measurements before and after |
+| 2 | Extraction of Payments and Ticketing. The versions from before and after are measured in stage 3 |
 | 2 | Protobuf with or without a schema registry, considering memory |
 | 2 | How Debezium runs: Kafka Connect or Debezium Server |
 | 2 | API Gateway and the role of each BFF |

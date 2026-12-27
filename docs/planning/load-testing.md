@@ -1,5 +1,7 @@
 # Controlled load testing
 
+**No load test runs before stage 3.**
+
 Load tests run on the maintainer's main computer. **Protecting that computer comes before any result.**
 
 ## Hard limits
