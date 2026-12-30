@@ -6,6 +6,8 @@ import static com.butaca.core.booking.BookingScenario.seatsOf;
 import static com.butaca.core.booking.OrderScenario.TOKEN;
 import static com.butaca.core.booking.ShowBuilder.PRICE;
 import static com.butaca.core.booking.ShowBuilder.aShow;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.TICKETING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.butaca.contracts.booking.AuthorizePayment;
@@ -19,6 +21,7 @@ import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.application.StartOrder;
 import com.butaca.core.booking.domain.OrderMessage;
 import com.butaca.core.booking.domain.Seat;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.SeatId;
 import java.util.List;
@@ -28,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Whole purchases, with the real Ticketing. */
 @BookingTest
@@ -52,7 +54,7 @@ class PurchaseTest {
     private SentMessages sent;
 
     @Autowired
-    private JdbcClient jdbc;
+    private ModuleDatabases databases;
 
     @Test
     void sellsPlacesInGeneralAdmission() {
@@ -182,14 +184,18 @@ class PurchaseTest {
         var order = orders.pay(payment).id();
         orders.answer(order, OrderMessage.PAYMENT_AUTHORIZED);
         // Ticketing would issue these tickets, so the order is taken to the refund by hand
-        jdbc.sql("""
+        databases.of(BOOKING).sql("""
                         UPDATE booking.order_process SET status = 'REFUNDING', failure_reason = 'TICKETS_NOT_ISSUED'
                         WHERE id = ?
                         """).param(order.value()).update();
-        jdbc.sql("UPDATE booking.seat_hold SET status = 'SOLD' WHERE id = ?")
+        databases
+                .of(BOOKING)
+                .sql("UPDATE booking.seat_hold SET status = 'SOLD' WHERE id = ?")
                 .param(payment.hold().value())
                 .update();
-        jdbc.sql("UPDATE booking.section SET held = held - 3, sold = 3 WHERE id = ?")
+        databases
+                .of(BOOKING)
+                .sql("UPDATE booking.section SET held = held - 3, sold = 3 WHERE id = ?")
                 .param(section.value())
                 .update();
 
@@ -218,7 +224,9 @@ class PurchaseTest {
     }
 
     private List<IssuedTicket> ticketsOf(OrderId order) {
-        return jdbc.sql("SELECT attendee_name AS attendee, seat_id AS seat FROM ticketing.ticket"
+        return databases
+                .of(TICKETING)
+                .sql("SELECT attendee_name AS attendee, seat_id AS seat FROM ticketing.ticket"
                         + " WHERE order_id = ? ORDER BY position")
                 .param(order.value())
                 .query(IssuedTicket.class)

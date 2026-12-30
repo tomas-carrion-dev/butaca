@@ -7,7 +7,7 @@ import com.butaca.core.booking.MessageFaults.Hold;
 import com.butaca.core.booking.WholePurchase.Purchase;
 import com.butaca.core.payments.PaymentsTest;
 import com.butaca.core.payments.ProviderSimulator;
-import com.butaca.core.payments.RestartedCore;
+import com.butaca.core.programs.Butaca;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -32,7 +32,7 @@ class RestartAtEveryStepTest {
     void everyOrderFinishesInTheNextProcess() {
         Map<PurchaseStep, Purchase> stopped = stopAtEveryStep();
 
-        try (var restarted = RestartedCore.start(
+        try (var restarted = Butaca.start(
                 postgres, simulator, WholePurchase.TEST_BEANS, "--butaca.payments.reconciliation-interval=200ms")) {
             var purchases = new WholePurchase(restarted, simulator);
             stopped.forEach((step, purchase) -> purchases.assertEndsAs(purchase, step.end()));
@@ -42,7 +42,7 @@ class RestartAtEveryStepTest {
     private Map<PurchaseStep, Purchase> stopAtEveryStep() {
         Map<PurchaseStep, Purchase> stopped = new EnumMap<>(PurchaseStep.class);
         List<Hold> holds = new ArrayList<>();
-        try (var first = RestartedCore.start(
+        try (var first = Butaca.start(
                 postgres,
                 simulator,
                 WholePurchase.TEST_BEANS,
@@ -52,9 +52,8 @@ class RestartAtEveryStepTest {
                 "--butaca.payments.reconciliation-interval=1h",
                 "--butaca.events.resubmission-interval=1h")) {
             var purchases = new WholePurchase(first, simulator);
-            var faults = first.getBean(MessageFaults.class);
             for (PurchaseStep step : PurchaseStep.values()) {
-                var hold = faults.holdNext(step.message());
+                var hold = first.bean(step.handler(), MessageFaults.class).holdNext(step.message());
                 holds.add(hold);
                 var purchase = purchases.buy(step);
                 await().atMost(Duration.ofSeconds(20)).until(() -> hold.size() == 1);

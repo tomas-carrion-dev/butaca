@@ -1,5 +1,6 @@
 package com.butaca.core.booking;
 
+import static com.butaca.core.programs.ButacaModule.BOOKING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -11,7 +12,8 @@ import com.butaca.core.booking.MessageFaults.Moment;
 import com.butaca.core.booking.WholePurchase.Purchase;
 import com.butaca.core.payments.PaymentsTest;
 import com.butaca.core.payments.ProviderSimulator;
-import com.butaca.core.payments.RestartedCore;
+import com.butaca.core.programs.Butaca;
+import com.butaca.core.programs.ButacaModule;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -31,7 +33,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -48,7 +49,7 @@ class RecoveryWithoutRestartTest {
             Set.of(PaymentAuthorized.class, PaymentDeclined.class, PaymentUnavailable.class);
     private static final int PURCHASES_OF_EACH_BUYER = 6;
 
-    private static ConfigurableApplicationContext application;
+    private static Butaca butaca;
 
     @Autowired
     private PostgreSQLContainer postgres;
@@ -61,25 +62,26 @@ class RecoveryWithoutRestartTest {
 
     @BeforeAll
     static void start(@Autowired PostgreSQLContainer postgres, @Autowired ProviderSimulator simulator) {
-        application = startInstance(postgres, simulator);
+        butaca = startInstance(postgres, simulator);
     }
 
     @AfterAll
     static void stop() {
-        if (application != null) {
-            application.close();
+        if (butaca != null) {
+            butaca.close();
         }
     }
 
     /** A test that fails must not leave its faults to the next one. */
     @AfterEach
     void forgetFaults() {
-        faults().clear();
+        butaca.programs()
+                .forEach(program ->
+                        program.application().getBean(MessageFaults.class).clear());
     }
 
-    private static ConfigurableApplicationContext startInstance(
-            PostgreSQLContainer postgres, ProviderSimulator simulator) {
-        return RestartedCore.start(
+    private static Butaca startInstance(PostgreSQLContainer postgres, ProviderSimulator simulator) {
+        return Butaca.start(
                 postgres,
                 simulator,
                 WholePurchase.TEST_BEANS,
@@ -96,11 +98,12 @@ class RecoveryWithoutRestartTest {
     }
 
     private WholePurchase purchases() {
-        return new WholePurchase(application, simulator);
+        return new WholePurchase(butaca, simulator);
     }
 
-    private static MessageFaults faults() {
-        return application.getBean(MessageFaults.class);
+    /** Of the messages that this module handles. */
+    private static MessageFaults faults(ButacaModule handler) {
+        return butaca.bean(handler, MessageFaults.class);
     }
 
     @ParameterizedTest
@@ -109,9 +112,9 @@ class RecoveryWithoutRestartTest {
         var purchases = purchases();
         Map<PurchaseStep, Purchase> bought = new EnumMap<>(PurchaseStep.class);
         for (PurchaseStep step : PurchaseStep.values()) {
-            faults().failNext(step.message(), moment);
+            faults(step.handler()).failNext(step.message(), moment);
             bought.put(step, purchases.buy(step));
-            await().atMost(LIMIT).until(faults()::allHappened);
+            await().atMost(LIMIT).until(faults(step.handler())::allHappened);
         }
 
         bought.forEach((step, purchase) -> purchases.assertEndsAs(purchase, step.end()));
@@ -123,7 +126,7 @@ class RecoveryWithoutRestartTest {
         var purchases = purchases();
         Map<PurchaseStep, Purchase> bought = new EnumMap<>(PurchaseStep.class);
         for (PurchaseStep step : PurchaseStep.values()) {
-            var hold = faults().holdNext(step.message());
+            var hold = faults(step.handler()).holdNext(step.message());
             try {
                 var purchase = purchases.buy(step);
                 await().atMost(LIMIT).until(() -> hold.size() == 1);
@@ -153,8 +156,8 @@ class RecoveryWithoutRestartTest {
     @Test
     void anOverdueOrderKeepsItsPlacesUntilNothingCanBeCharged() {
         var purchases = purchases();
-        var results = faults().holdAll(AUTHORIZATION_RESULTS);
-        var voided = faults().holdAll(Set.of(PaymentVoided.class));
+        var results = faults(BOOKING).holdAll(AUTHORIZATION_RESULTS);
+        var voided = faults(BOOKING).holdAll(Set.of(PaymentVoided.class));
         try {
             var all = Stream.of(
                             "ok",
@@ -191,7 +194,7 @@ class RecoveryWithoutRestartTest {
     @Test
     void anOverdueOrderWaitsForAProviderThatIsDown(CapturedOutput output) {
         var purchases = purchases();
-        var results = faults().holdAll(AUTHORIZATION_RESULTS);
+        var results = faults(BOOKING).holdAll(AUTHORIZATION_RESULTS);
         try {
             var authorized = purchases.buy("tok_ok");
             await().atMost(LIMIT).until(() -> results.size() == 1);
@@ -236,8 +239,8 @@ class RecoveryWithoutRestartTest {
         System.out.println("RecoveryWithoutRestartTest seed: " + seed);
         try (var other = startInstance(postgres, simulator)) {
             List<Callable<List<Purchase>>> buyers = new ArrayList<>();
-            for (var instance : List.of(application, other)) {
-                failOnceEverywhere(instance.getBean(MessageFaults.class));
+            for (var instance : List.of(butaca, other)) {
+                failOnceEverywhere(instance);
                 for (int buyer = 0; buyer < 3; buyer++) {
                     var random = new Random(seed + buyers.size());
                     buyers.add(() -> buyMany(new WholePurchase(instance, simulator), random));
@@ -251,9 +254,10 @@ class RecoveryWithoutRestartTest {
         }
     }
 
-    private static void failOnceEverywhere(MessageFaults faults) {
+    private static void failOnceEverywhere(Butaca instance) {
         for (PurchaseStep step : PurchaseStep.values()) {
-            faults.failNext(step.message(), step.ordinal() % 2 == 0 ? Moment.BEFORE : Moment.AFTER);
+            instance.bean(step.handler(), MessageFaults.class)
+                    .failNext(step.message(), step.ordinal() % 2 == 0 ? Moment.BEFORE : Moment.AFTER);
         }
     }
 

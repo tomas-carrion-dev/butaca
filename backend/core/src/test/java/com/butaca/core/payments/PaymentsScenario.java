@@ -1,5 +1,6 @@
 package com.butaca.core.payments;
 
+import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -10,11 +11,12 @@ import com.butaca.contracts.booking.RefundPayment;
 import com.butaca.contracts.booking.VoidPayment;
 import com.butaca.core.invariants.CheckedShow;
 import com.butaca.core.invariants.Invariants;
-import com.butaca.core.invariants.Invariants.Module;
 import com.butaca.core.invariants.LedgerCheck;
 import com.butaca.core.payments.application.ReconcileAttempts;
 import com.butaca.core.payments.domain.Operation;
 import com.butaca.core.payments.domain.PaymentResult;
+import com.butaca.core.programs.MessagesOnTheirWay;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.shared.Money;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.ShowId;
@@ -39,6 +41,8 @@ class PaymentsScenario {
 
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
+    private final ModuleDatabases databases;
+    private final MessagesOnTheirWay messages;
     private final JdbcClient jdbc;
     private final ReconcileAttempts reconcileAttempts;
     private final ReceivedResults results;
@@ -47,13 +51,16 @@ class PaymentsScenario {
     PaymentsScenario(
             ApplicationEventPublisher events,
             TransactionTemplate transaction,
-            JdbcClient jdbc,
+            ModuleDatabases databases,
+            MessagesOnTheirWay messages,
             ReconcileAttempts reconcileAttempts,
             ReceivedResults results,
             ProviderSimulator simulator) {
         this.events = events;
         this.transaction = transaction;
-        this.jdbc = jdbc;
+        this.databases = databases;
+        this.messages = messages;
+        this.jdbc = databases.of(PAYMENTS);
         this.reconcileAttempts = reconcileAttempts;
         this.results = results;
         this.simulator = simulator;
@@ -129,21 +136,13 @@ class PaymentsScenario {
     }
 
     void awaitNoMessageOf(OrderId order) {
-        await().atMost(LIMIT)
-                .untilAsserted(() -> assertThat(messagesOnTheirWay(order)).isZero());
-    }
-
-    private int messagesOnTheirWay(OrderId order) {
-        return jdbc.sql("SELECT count(*) FROM events.event_publication WHERE serialized_event LIKE ?")
-                .param("%" + order.value() + "%")
-                .query(Integer.class)
-                .single();
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(messages.of(order)).isEmpty());
     }
 
     /** Invariant 2, from our data and from the ledger. These orders are not in Booking. */
     void assertChargedOnce(OrderId order) {
-        Invariants.of(jdbc, Module.PAYMENTS).assertHold(CheckedShow.withoutBooking(showOf(order)));
-        new LedgerCheck(jdbc, simulator).assertChargedOnce(showOf(order));
+        new Invariants(databases.only(PAYMENTS)).assertHold(CheckedShow.withoutBooking(showOf(order)));
+        new LedgerCheck(databases, simulator).assertChargedOnce(showOf(order));
     }
 
     List<PaymentResult> results(OrderId order) {
