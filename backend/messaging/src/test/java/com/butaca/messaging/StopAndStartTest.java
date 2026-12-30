@@ -146,6 +146,29 @@ class StopAndStartTest {
         assertThat(output.getAll()).doesNotContain(SeatTaken.SECRET);
     }
 
+    /** A newer version can add a field, and then an older one has to finish its messages. */
+    @Test
+    void aMessageWithANewFieldIsDelivered() {
+        var message = SeatTaken.any();
+        try (var service = start()) {
+            service.getBean(Listener.class).behaviour(_ -> {
+                throw new IllegalStateException("Fails on purpose");
+            });
+            publish(service, message);
+            await().atMost(LIMIT).untilAsserted(() -> assertThat(statuses()).containsExactly("FAILED"));
+        }
+        database.sql("""
+                        UPDATE events.event_publication
+                        SET serialized_event = (serialized_event::jsonb || '{"newField": 1}')::text
+                        """).update();
+
+        try (var service = start()) {
+            var listener = service.getBean(Listener.class);
+            await().atMost(LIMIT)
+                    .untilAsserted(() -> assertThat(listener.handled()).containsExactly(message));
+        }
+    }
+
     /** The tests of Spring do it with the contexts that they keep. */
     @Test
     void aServiceThatWasPausedGoesOn() {

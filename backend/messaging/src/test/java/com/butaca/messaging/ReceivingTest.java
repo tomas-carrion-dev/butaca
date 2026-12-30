@@ -64,16 +64,16 @@ class ReceivingTest {
         handler.behaviour = message -> {
             if (message.equals(messages.getFirst())) {
                 // So that the consumer reads several of them at once
-                waitFor(allSent);
+                awaitWithLimit(allSent);
             } else if (message.equals(beforeTheStop.getLast())) {
                 holding.countDown();
-                waitFor(stopping);
+                awaitWithLimit(stopping);
             }
         };
         messages.forEach(
                 message -> topic.send("same", Topic.headersOf(message, "SeatTaken"), JSON.writeValueAsString(message)));
         allSent.countDown();
-        waitFor(holding);
+        awaitWithLimit(holding);
 
         var closing = Thread.ofPlatform().start(service::close);
         // It is already waiting for the consumer
@@ -309,14 +309,6 @@ class ReceivingTest {
     private static void awaitWithLimit(CountDownLatch latch) {
         try {
             assertThat(latch.await(LIMIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void waitFor(CountDownLatch event) {
-        try {
-            assertThat(event.await(LIMIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
         } catch (InterruptedException e) {
             throw new IllegalStateException(e);
         }
