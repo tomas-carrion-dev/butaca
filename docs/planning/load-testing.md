@@ -56,12 +56,12 @@ It **does not** prove that the system handles thousands of open connections. Pub
 
 ## Memory budget
 
-Estimate for stage 3, to be corrected with real measurements.
+Estimate for stage 3, to be corrected with real measurements. The one of Kafka is the limit that it already has: [at rest it uses less than half](../../infra/README.md#how-it-is-built).
 
 | Component | GB |
 |---|---|
 | PostgreSQL | 1.25 |
-| Kafka | 1.25 |
+| Kafka | 1.00 |
 | Keycloak | 0.90 |
 | Booking and Catalog | 1.00 |
 | Payments | 0.50 |
@@ -71,7 +71,7 @@ Estimate for stage 3, to be corrected with real measurements.
 | Valkey, Nginx and Toxiproxy | 0.35 |
 | Observability | 1.25 |
 | Load generator | 1.00 |
-| **Total** | **9.60** |
+| **Total** | **9.35** |
 
 Docker Desktop on Windows gives its virtual machine half of the memory by default, which is enough here. No global setting of the computer is changed.
 

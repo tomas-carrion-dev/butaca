@@ -52,6 +52,14 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - Restart tests stop the process after each persisted step and check that the order finishes.
 - In stage 2, the [failure table](../planning/stage-2.md#s2-17-failure-table-and-stage-close) covers each service stopped at each step of the purchase.
 
+## Tests with Kafka
+
+They are in `backend/messaging`. `core` does not start Kafka in any test.
+
+- `Servers` has one Kafka and one PostgreSQL for all of them, with fixed ports: a test can stop one and start it again at the same address.
+- Each test has its own topic and group, from the name of its service.
+- A process that dies does not close its consumer, and Kafka waits 10 seconds for it. Give more than that to a test that starts it again.
+
 ## End-to-end tests
 
 They are in `frontend/e2e/`, and a real browser goes through the website, `core`, the payment provider simulator, Keycloak and PostgreSQL in their containers. The first time, run `npm ci` and `npx playwright install chromium` from `frontend/`. Then, from the root, in Bash (Git Bash on Windows):
