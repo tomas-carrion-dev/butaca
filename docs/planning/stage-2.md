@@ -104,6 +104,7 @@ flowchart LR
   - Each message has its stored example.
 
 ### S2-06. Messages between Booking and Ticketing
+- **Status:** ✅ Done in [PR #54](https://github.com/tomas-carrion-dev/butaca/pull/54)
 - **Depends on:** S2-04. It is merged after S2-05, because both change how Booking publishes
 - **Files:** `booking` and `ticketing` of `backend/core/`, their configuration
 - **Do:** `OrderConfirmed` and the issuing results travel through Kafka.

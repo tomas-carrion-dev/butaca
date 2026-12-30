@@ -11,14 +11,21 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Configuration;
 
 class HmacCredentialSignerTest {
 
     private static final String KEY = Base64.getEncoder().encodeToString("an example key with 32 bytes ...".getBytes());
 
-    private final ApplicationContextRunner application = new ApplicationContextRunner()
-            .withUserConfiguration(TicketingConfiguration.class, HmacCredentialSigner.class);
+    private final ApplicationContextRunner application =
+            new ApplicationContextRunner().withUserConfiguration(OnlyTheKey.class, HmacCredentialSigner.class);
+
+    /** Without the messages of {@link TicketingConfiguration}, which need the rest of the module. */
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(TicketingProperties.class)
+    static class OnlyTheKey {}
 
     @Test
     void writesWhatItCanVerify() {

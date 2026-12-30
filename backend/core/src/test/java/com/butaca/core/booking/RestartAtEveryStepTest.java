@@ -45,8 +45,8 @@ class RestartAtEveryStepTest {
     }
 
     /**
-     * One stop with an order at each step. The listeners never notice it, so nothing is marked as failed. What goes
-     * through Kafka is held before it leaves: its group handles one message at a time.
+     * One stop with an order at each step. The listeners never notice it, so nothing is marked as failed. Each
+     * message is held before it leaves for Kafka, because a group handles one at a time.
      */
     @Test
     void everyOrderFinishesInTheNextProcess() {

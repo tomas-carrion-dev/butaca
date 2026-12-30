@@ -7,7 +7,6 @@ import com.butaca.core.ticketing.application.ConfirmedOrder.NewTicket;
 import com.butaca.core.ticketing.application.IssueTickets;
 import com.butaca.core.ticketing.application.Seat;
 import com.butaca.core.ticketing.application.ShowInfo;
-import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /** The order and the position identify each ticket, so the id of the message is not saved. */
@@ -20,7 +19,6 @@ class OrderConfirmedListener {
         this.issueTickets = issueTickets;
     }
 
-    @ApplicationModuleListener
     void on(OrderConfirmed message) {
         var show = new ShowInfo(message.showId(), message.showTitle(), message.venue(), message.startsAt());
         var tickets = message.tickets().stream()

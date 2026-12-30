@@ -3,12 +3,16 @@ package com.butaca.core;
 import static com.butaca.core.programs.ButacaModule.BOOKING;
 import static com.butaca.core.programs.ButacaModule.CATALOG;
 import static com.butaca.core.programs.ButacaModule.PAYMENTS;
+import static com.butaca.core.programs.ButacaModule.TICKETING;
+import static com.butaca.core.ticketing.OrderBuilder.anOrder;
+import static com.butaca.core.ticketing.OrderBuilder.message;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.butaca.contracts.MessageHeaders;
 import com.butaca.contracts.booking.AuthorizePayment;
 import com.butaca.contracts.booking.CapturePayment;
+import com.butaca.contracts.booking.OrderConfirmed;
 import com.butaca.contracts.booking.RefundPayment;
 import com.butaca.contracts.booking.VoidPayment;
 import com.butaca.contracts.catalog.GeneralAdmissionSection;
@@ -22,6 +26,8 @@ import com.butaca.contracts.payments.PaymentDeclined;
 import com.butaca.contracts.payments.PaymentRefunded;
 import com.butaca.contracts.payments.PaymentUnavailable;
 import com.butaca.contracts.payments.PaymentVoided;
+import com.butaca.contracts.ticketing.TicketIssueFailed;
+import com.butaca.contracts.ticketing.TicketsIssued;
 import com.butaca.core.payments.ProviderSimulator;
 import com.butaca.core.programs.Butaca;
 import com.butaca.shared.Money;
@@ -35,6 +41,7 @@ import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -62,6 +69,8 @@ class UnfinishedMessagesTest {
     private static final String BOOKING_LISTENERS = "com.butaca.core.booking.infrastructure.";
     private static final String RESULTS_LISTENER = BOOKING_LISTENERS + "PaymentResultsListener";
     private static final String COMMANDS_LISTENER = "com.butaca.core.payments.infrastructure.PaymentCommandListener";
+    private static final String ISSUE_RESULTS_LISTENER = BOOKING_LISTENERS + "IssueResultsListener";
+    private static final String CONFIRMED_LISTENER = "com.butaca.core.ticketing.infrastructure.OrderConfirmedListener";
     private static final Instant SALES_OPEN_AT = Instant.parse("2027-01-10T10:00:00Z");
     private static final ShowId SHOW = new ShowId(UUID.randomUUID());
     private static final OrderId TO_AUTHORIZE = new OrderId(UUID.randomUUID());
@@ -78,6 +87,11 @@ class UnfinishedMessagesTest {
             new PaymentVoided(headers(), UNKNOWN),
             new PaymentRefunded(headers(), UNKNOWN));
 
+    private static final List<Record> ISSUE_RESULTS =
+            List.of(new TicketsIssued(headers(), UNKNOWN), new TicketIssueFailed(headers(), UNKNOWN));
+    private static final OrderConfirmed CONFIRMED =
+            message(anOrder().withoutSeats(2).build());
+
     private static ProviderSimulator simulator;
     private static Butaca butaca;
 
@@ -93,6 +107,10 @@ class UnfinishedMessagesTest {
         leaveUnfinished("FAILED", new RefundPayment(headers(), UNKNOWN, SHOW), COMMANDS_LISTENER);
         for (var result : RESULTS) {
             leaveUnfinished("FAILED", result, RESULTS_LISTENER);
+        }
+        leaveUnfinished("PUBLISHED", CONFIRMED, CONFIRMED_LISTENER);
+        for (var result : ISSUE_RESULTS) {
+            leaveUnfinished("FAILED", result, ISSUE_RESULTS_LISTENER);
         }
         simulator = new ProviderSimulator(POSTGRES);
         butaca = Butaca.start(POSTGRES, KAFKA, simulator, List.of());
@@ -123,11 +141,18 @@ class UnfinishedMessagesTest {
         await().atMost(Duration.ofSeconds(30))
                 .untilAsserted(() -> assertThat(statusOf(TO_AUTHORIZE)).isEqualTo("AUTHORIZED"));
         assertThat(statusOf(TO_VOID)).isEqualTo("VOIDED");
+        assertThat(butaca.databases()
+                        .of(TICKETING)
+                        .sql("SELECT count(*) FROM ticketing.ticket WHERE order_id = ?")
+                        .param(CONFIRMED.orderId().value())
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
         // Their orders do not exist, and whoever receives them says it
         assertThat(output.getAll())
                 .contains("order " + UNKNOWN.value() + " has no payment for CAPTURE")
                 .contains("order " + UNKNOWN.value() + " has no payment for REFUND");
-        assertThat(RESULTS)
+        assertThat(Stream.concat(RESULTS.stream(), ISSUE_RESULTS.stream()))
                 .allSatisfy(result -> assertThat(output.getAll().lines())
                         .anyMatch(line -> line.contains("which does not exist")
                                 && line.contains(idOf(result).toString())));
@@ -152,7 +177,8 @@ class UnfinishedMessagesTest {
     @ValueSource(
             strings = {
                 "V2__send_unfinished_show_messages_to_kafka.sql",
-                "V3__send_unfinished_payment_messages_to_kafka.sql"
+                "V3__send_unfinished_payment_messages_to_kafka.sql",
+                "V4__send_unfinished_ticketing_messages_to_kafka.sql"
             })
     void theMigrationNamesTheListenerThatSendsToKafka(String file) throws Exception {
         var listeners = butaca.bean(CATALOG, TransactionTemplate.class).execute(transaction -> {
