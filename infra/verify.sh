@@ -124,6 +124,12 @@ everything_answers() {
     [ "$(http --output /dev/null --write-out '%{http_code}' "$site/$path")" = 200 ] || return 1
   done
 }
+# Its places arrive in a message, through Kafka
+a_sample_show_is_on_sale() {
+  local show
+  show=$(http "$site/api/v1/shows?limit=1" | grep -o '"showId":"[^"]*"' | cut -d '"' -f 4)
+  [ -n "$show" ] && [[ $(http "$site/api/v1/shows/$show/availability") == *'"sections":[{'* ]]
+}
 page_accepts_only_its_own_nonce() {
   local first second nonce
   first=$(http --include "$site/shows/any")
@@ -319,6 +325,7 @@ remove_everything
 check 'one command starts everything from nothing' start
 # Before any other check, because the time that they take would hide a late answer
 check 'the API and Keycloak answer as soon as it is ready' everything_answers
+check 'a sample show is on sale as soon as it is ready' a_sample_show_is_on_sale
 
 postgres=$(compose ps --quiet postgres)
 image=$(docker inspect --format '{{.Config.Image}}' "$postgres")
