@@ -171,12 +171,7 @@ public final class MessageFaults implements BeanPostProcessor {
         return invocation.proceed();
     }
 
-    @FunctionalInterface
-    private interface Work<E extends Throwable> {
-        @Nullable Object run() throws E;
-    }
-
-    private <E extends Throwable> @Nullable Object handle(Object message, Work<E> work) throws E {
+    private void handle(Object message, Runnable work) {
         var failure = takeFailure(message);
         if (failure != null) {
             failures.incrementAndGet();
@@ -185,11 +180,10 @@ public final class MessageFaults implements BeanPostProcessor {
             throw new FailsOnPurpose();
         }
         holdIfAsked(message, Place.AFTER_KAFKA);
-        var result = work.run();
+        work.run();
         if (failure == Moment.AFTER) {
             throw new FailsOnPurpose();
         }
-        return result;
     }
 
     private Moment takeFailure(Object message) {
@@ -235,9 +229,6 @@ public final class MessageFaults implements BeanPostProcessor {
     private <T> Handler<T> withFaults(Handler<T> handler) {
         return new Handler<>(
                 handler.javaType(),
-                message -> handle(message, () -> {
-                    handler.action().accept(message);
-                    return null;
-                }));
+                message -> handle(message, () -> handler.action().accept(message)));
     }
 }
