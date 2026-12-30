@@ -96,7 +96,13 @@ How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](dat
 
 ## The web module
 
-`backend/web` has what every service with an API needs once: the token of Keycloak, the current account, the errors and the correlation id. A service only adds the dependency, and sets `issuer-uri` and `audiences` in its configuration. One without an API ignores it.
+`backend/web` has what every service with an API needs once: the token of Keycloak, the current account, the errors and the correlation id. A service only adds the dependency. One without an API ignores it.
+
+The rest stays in the configuration of each service, as in the one of `core`:
+
+- `issuer-uri` and `audiences`. Without an audience, the service does not start.
+- `spring.web.locale: en` and `locale-resolver: fixed`, so the validation messages are always in English.
+- `ExceptionHandlerExceptionResolver` at `INFO`. At `DEBUG` it writes the rejected values, such as a name or a payment token.
 
 Each module declares who can call its endpoints, in its `infrastructure`:
 

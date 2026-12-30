@@ -41,7 +41,7 @@ Newest first.
 
 - **Done:** [`backend/web`](../engineering/java-spring.md#the-web-module) validates the token, and has the current account, the errors and the correlation id, for any service with an API. Catalog, Booking and Ticketing declare their own permissions, so each table can leave `core` with its module. The API did not change: the OpenAPI file is the same, and `PermissionsTest` passes with the same table.
 - **Order:** it goes before S2-06, not after.
-- **Decided:** a request has to meet every rule that matches it, in place of the first one. So a module cannot open what another one declares, in any order, and a permission cannot have wildcards.
+- **Decided:** a service that does not say its audience does not start. A request has to meet every rule that matches it, in place of the first one, so a module cannot open what another one declares, in any order, and a permission cannot have wildcards.
 - **Moved to `messaging`:** what carries the correlation id to another thread, because a service without an API needs it too.
 - **Evidence:** the protections were removed one by one in disposable copies, and their tests failed. The rest is in the PR.
 - **Learned:** Spring Boot sorts its automatic configuration by name first, so ours went before the one of Spring by luck. A test adds another one that breaks that luck.
