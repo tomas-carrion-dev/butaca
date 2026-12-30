@@ -12,6 +12,7 @@ spring:
     # Inside the tests of core, its classpath is also here: Spring Security would ask for a password, the
     # web part for a token of Keycloak, and the event registry for its configuration. Alone, these classes do not exist and nothing is excluded
     exclude:
+      - org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration
       - org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration
       - com.butaca.messaging.EventRegistryAutoConfiguration
       - com.butaca.web.WebAutoConfiguration
@@ -42,6 +43,15 @@ spring:
   threads:
     virtual:
       enabled: true
+
+management:
+  endpoint:
+    health:
+      group:
+        # The only address of Actuator that is used, /actuator/health/readiness. Without a token,
+        # because only the private network reaches it
+        readiness:
+          include: readinessState, db
 
 provider-simulator:
   slow-answer: 1s

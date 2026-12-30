@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -84,6 +85,22 @@ class PermissionsTest {
     @FieldSource("ENDPOINTS")
     void onlyItsRolesCanUseAnEndpoint(String endpoint) throws Exception {
         assertThat(whoCanUse(endpoint)).isEqualTo(ALLOWED.get(endpoint));
+    }
+
+    /** They are not in the table, because Spring registers them in another place. */
+    @Test
+    void onlyTheReadinessOfActuatorIsOpen() throws Exception {
+        assertThat(whoCanUse("GET /actuator/health/readiness")).isEqualTo(ANYONE);
+        for (var closed : List.of(
+                "POST /actuator/health/readiness",
+                "GET /actuator",
+                "GET /actuator/env",
+                "GET /actuator/health",
+                "GET /actuator/health/db",
+                "GET /actuator/health/liveness",
+                "GET /actuator/health/readiness/db")) {
+            assertThat(whoCanUse(closed)).as(closed).isEqualTo(NOBODY);
+        }
     }
 
     /** What happens when someone adds an endpoint and forgets its rule. */

@@ -7,6 +7,7 @@ import org.springframework.boot.security.oauth2.server.resource.autoconfigure.Jw
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -49,6 +50,12 @@ class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    /** For the check of the container, which has no account. The rest of Actuator stays closed. */
+    @Bean
+    Permissions readinessCheck() {
+        return Permissions.of(Permissions.anyone(HttpMethod.GET, "/actuator/health/readiness"));
     }
 
     /** Without one, Spring Boot starts and accepts the tokens that Keycloak gives for any other API. */
