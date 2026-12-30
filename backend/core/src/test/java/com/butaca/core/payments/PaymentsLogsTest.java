@@ -48,6 +48,12 @@ class PaymentsLogsTest {
         }
     }
 
+    /** A test that fails must not leave its failure to the next one. */
+    @AfterEach
+    void resetTheProbe() {
+        ((ProviderProbe) provider).reset();
+    }
+
     @AfterEach
     void logAsBefore() {
         for (String logger : VERBOSE) {
