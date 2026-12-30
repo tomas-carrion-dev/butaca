@@ -99,7 +99,7 @@ It listens on `http://localhost:8091` and runs its migrations when it starts. Wi
 
 ## Messages that failed
 
-A message that a service cannot handle goes to the dead-letter topic of its group, `<consumer-group>.dlq`, with an `ERROR` in the logs. It stays there until a person acts. [The rules](../docs/engineering/data-messaging.md#failures) say which ones arrive there. Today the only group is `booking`.
+A message that a service cannot handle goes to the dead-letter topic of its group, `<consumer-group>.dlq`, with an `ERROR` in the logs. It stays there until a person acts. [The rules](../docs/engineering/data-messaging.md#failures) say which ones arrive there. Today the groups are `booking`, `payments` and `ticketing`. The commands below use the first one.
 
 To see which ones there are, where they come from and what failed, without their content, which can have names and payment tokens:
 
