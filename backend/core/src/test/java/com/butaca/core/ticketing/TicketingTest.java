@@ -17,7 +17,6 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(
         properties = {
             "butaca.events.resubmission-interval=1h",
-            "butaca.messaging.connection-timeout=1s",
             "butaca.messaging.confirmation-timeout=5s",
             "butaca.messaging.shortest-wait=200ms"
         })

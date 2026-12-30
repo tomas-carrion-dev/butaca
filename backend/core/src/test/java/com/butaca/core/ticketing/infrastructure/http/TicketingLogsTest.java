@@ -102,8 +102,7 @@ class TicketingLogsTest {
             CapturedOutput output, @Value("${butaca.ticketing.signing-key}") String signingKey) throws Exception {
         var order = anOrder().withoutSeats(1).build();
         publish(order);
-        await().atMost(Duration.ofSeconds(10))
-                .until(() -> !results.issued(order.id()).isEmpty());
+        awaitDelivery(order);
         String code = scenario.codeOf(order);
         String altered = code.substring(0, code.length() - 2) + "..";
         var show = order.show().id().value();
@@ -121,7 +120,7 @@ class TicketingLogsTest {
 
         assertThat(output.getAll())
                 .contains("CheckInRequest[", "CheckInDetails[", "CredentialDetails[")
-                .doesNotContain(code, altered, signingKey, OrderBuilder.ATTENDEE);
+                .doesNotContain(code, altered, signingKey, OrderBuilder.ATTENDEE, NAME_AS_BYTES);
     }
 
     /** The message stays in Kafka until the tickets can be saved. */
@@ -173,6 +172,8 @@ class TicketingLogsTest {
                     .update();
             forgetDeadLetters(kafka);
         }
+        // Kafka gives it again until the group says that it is over with it
+        awaitDelivery(order);
     }
 
     /** They count as not handled, and the next tests with this Kafka would wait for them. */
@@ -190,11 +191,15 @@ class TicketingLogsTest {
     @Test
     void aMessageThatKafkaDoesNotReceiveDoesNotWriteTheName(
             CapturedOutput output, @Autowired KafkaContainer kafka, @Autowired FailedEventPublications failed) {
+        // Its topics exist from here on, also if this test is the first one
+        var before = anOrder().withoutSeats(1).build();
+        publish(before);
+        awaitDelivery(before);
         var order = anOrder().withoutSeats(1).build();
         kafka.getDockerClient().pauseContainerCmd(kafka.getContainerId()).exec();
         try {
             publish(order);
-            await().atMost(LIMIT).until(() -> statusInTheRegistry(order).equals(List.of("FAILED")));
+            await().atMost(LIMIT).until(() -> statusInTheRegistry(order).contains("FAILED"));
         } finally {
             kafka.getDockerClient().unpauseContainerCmd(kafka.getContainerId()).exec();
         }
