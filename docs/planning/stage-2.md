@@ -82,6 +82,7 @@ flowchart LR
   - The memory of Kafka is measured, with its conditions.
 
 ### S2-04. Tests with several programs
+- **Status:** ✅ Done in [PR #49](https://github.com/tomas-carrion-dev/butaca/pull/49)
 - **Depends on:** S2-03
 - **Files:** the tests of `backend/`
 - **Do:** tests that start several programs and check the invariants across several databases.

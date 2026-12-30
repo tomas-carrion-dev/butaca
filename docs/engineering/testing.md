@@ -29,7 +29,7 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - Always check both sides: exactly one winner, **and** every loser received a clear answer.
 - Print the seed when the test uses randomness.
 
-- End with the check of the invariants, for the shows of the test: `assertEverythingAddsUp` in Booking, `assertChargedOnce` in Payments and `assertTicketsAddUp` in Ticketing. If it finds data that the test wrote by hand, correct that data and never the query.
+- End with the check of the invariants, for the shows of the test: `assertEverythingAddsUp` in Booking, `assertChargedOnce` in Payments and `assertTicketsAddUp` in Ticketing. If it finds data that the test wrote by hand, correct that data and never the rule. Only a ticket of an order that the test invented is declared, with `CheckedShow.withInventedOrder`.
 
 ## Random runs
 
@@ -51,6 +51,27 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - Cover both ambiguous cases: the provider processed the request and the answer was lost, and the request never arrived.
 - Restart tests stop the process after each persisted step and check that the order finishes.
 - In stage 2, the [failure table](../planning/stage-2.md#s2-17-failure-table-and-stage-close) covers each service stopped at each step of the purchase.
+
+## Tests with several programs
+
+The classes are in `com.butaca.core.programs`, in the tests of `core`. Each program runs in the process of the test, with its own database.
+
+| Class | What it does |
+|---|---|
+| `Program` | Starts a program, stops it and starts it again with the same data, while the others go on |
+| `Butaca` | Joins the programs that form Butaca, and knows which one has each module. Today all are in `core` |
+| `ModuleDatabases` | Says where to read the tables of each module. A query reads only one module |
+| `MessagesOnTheirWay` | The only place that decides whether a message is still on its way |
+
+- **When a module leaves `core`,** change which program and database it has in `Butaca`. The checks of the invariants stay the same.
+- **Give each program its own configuration name and migration folder,** as `provider-simulator` does. Otherwise, one reads the files of the other, because they share the classpath.
+- **`backend/messaging` configures every program that shares the classpath.** One without the event registry excludes `EventRegistryAutoConfiguration` in its own configuration.
+- **Spring Modulith ignores the test classes.** An invented program of a test cannot use it.
+- **Never check the name of the program in the logs.** There is one for the whole process, so it can be the one of another program.
+- **An empty event registry is not enough with Kafka.** A message leaves it when Kafka confirms it, before anyone handles it. Whoever adds a consumer group adds its progress to `MessagesOnTheirWay`.
+- **A test that needs two services in its classpath** goes to `backend/system-tests`, a module that depends on all of them and that no other one uses. It does not exist yet: today only `core` has modules of Butaca, and its jar is executable, so no other module can use it as a library.
+
+`SeveralProgramsTest` is the example: two programs with two databases, and one of them stops and starts again.
 
 ## Tests with Kafka
 
