@@ -136,7 +136,7 @@ flowchart LR
     end
     nginx -->|/api| core[core, in both networks]
     core --> postgres
-    core <-->|shows and sales policies| kafka
+    core <-->|shows, sales policies and payments| kafka
     core -->|payments| simulator
     core -->|keys of the tokens| keycloak
 ```

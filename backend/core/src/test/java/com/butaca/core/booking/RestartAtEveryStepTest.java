@@ -44,7 +44,10 @@ class RestartAtEveryStepTest {
         KAFKA.stop();
     }
 
-    /** One stop with an order at each step. The listeners never notice it, so nothing is marked as failed. */
+    /**
+     * One stop with an order at each step. The listeners never notice it, so nothing is marked as failed. What goes
+     * through Kafka is held before it leaves: its group handles one message at a time.
+     */
     @Test
     void everyOrderFinishesInTheNextProcess() {
         Map<PurchaseStep, Purchase> stopped = stopAtEveryStep();
@@ -75,7 +78,7 @@ class RestartAtEveryStepTest {
                 "--butaca.events.resubmission-interval=1h")) {
             var purchases = new WholePurchase(first, simulator);
             for (PurchaseStep step : PurchaseStep.values()) {
-                var hold = first.bean(step.handler(), MessageFaults.class).holdNext(step.message());
+                var hold = first.bean(step.publisher(), MessageFaults.class).holdNextOnItsWay(step.message());
                 holds.add(hold);
                 var purchase = purchases.buy(step);
                 await().atMost(Duration.ofSeconds(20)).until(() -> hold.size() == 1);

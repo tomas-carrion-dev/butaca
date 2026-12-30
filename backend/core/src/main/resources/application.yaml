@@ -40,7 +40,7 @@ spring:
       # A completed publication is deleted: AuthorizePayment carries the payment token
       completion-mode: delete
       # What a stopped process left halfway counts as failed after this time, and is delivered again.
-      # Longer than the longest call to the provider, or a message would be delivered while it is handled
+      # Longer than the longest send to Kafka, or a message would be sent again while it is still leaving
       staleness:
         published: 2m
         processing: 2m

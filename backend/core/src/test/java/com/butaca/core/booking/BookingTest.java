@@ -34,6 +34,7 @@ import org.springframework.context.annotation.Import;
 @TypeExcludeFilters(WithoutPayments.class)
 @Import({
     PostgresTestConfiguration.class,
+    AnswersOfPayments.class,
     BookingScenario.class,
     OrderScenario.class,
     SentMessages.class,

@@ -1,6 +1,6 @@
 package com.butaca.core.booking;
 
-import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -97,16 +97,17 @@ class RecoveryWithoutRestartTest {
                 "--butaca.booking.deadline-interval=100ms",
                 "--butaca.booking.stuck-interval=100ms",
                 "--butaca.events.resubmission-interval=100ms",
-                "--butaca.events.shortest-wait=50ms");
+                "--butaca.events.shortest-wait=50ms",
+                "--butaca.messaging.shortest-wait=50ms");
     }
 
     private WholePurchase purchases() {
         return new WholePurchase(butaca, simulator);
     }
 
-    /** Of the messages that this module handles. */
-    private static MessageFaults faults(ButacaModule handler) {
-        return butaca.bean(handler, MessageFaults.class);
+    /** Of the messages that this module handles or sends. */
+    private static MessageFaults faults(ButacaModule module) {
+        return butaca.bean(module, MessageFaults.class);
     }
 
     @ParameterizedTest
@@ -123,13 +124,13 @@ class RecoveryWithoutRestartTest {
         bought.forEach((step, purchase) -> purchases.assertEndsAs(purchase, step.end()));
     }
 
-    /** A slow listener looks like a stopped one. Then its message is delivered again while it goes on. */
+    /** A slow listener, or a slow send, looks like a stopped one. Then its message is delivered again while it goes on. */
     @Test
     void everyMessageCanBeDeliveredAgainWhileItIsHandled() {
         var purchases = purchases();
         Map<PurchaseStep, Purchase> bought = new EnumMap<>(PurchaseStep.class);
         for (PurchaseStep step : PurchaseStep.values()) {
-            var hold = faults(step.handler()).holdNext(step.message());
+            var hold = faults(step.publisher()).holdNextOnItsWay(step.message());
             try {
                 var purchase = purchases.buy(step);
                 await().atMost(LIMIT).until(() -> hold.size() == 1);
@@ -161,8 +162,8 @@ class RecoveryWithoutRestartTest {
     @Test
     void anOverdueOrderKeepsItsPlacesUntilNothingCanBeCharged() {
         var purchases = purchases();
-        var results = faults(BOOKING).holdAll(AUTHORIZATION_RESULTS);
-        var voided = faults(BOOKING).holdAll(Set.of(PaymentVoided.class));
+        var results = faults(PAYMENTS).holdAllOnTheirWay(AUTHORIZATION_RESULTS);
+        var voided = faults(PAYMENTS).holdAllOnTheirWay(Set.of(PaymentVoided.class));
         try {
             var all = Stream.of(
                             "ok",
@@ -199,7 +200,7 @@ class RecoveryWithoutRestartTest {
     @Test
     void anOverdueOrderWaitsForAProviderThatIsDown(CapturedOutput output) {
         var purchases = purchases();
-        var results = faults(BOOKING).holdAll(AUTHORIZATION_RESULTS);
+        var results = faults(PAYMENTS).holdAllOnTheirWay(AUTHORIZATION_RESULTS);
         try {
             var authorized = purchases.buy("tok_ok");
             await().atMost(LIMIT).until(() -> results.size() == 1);

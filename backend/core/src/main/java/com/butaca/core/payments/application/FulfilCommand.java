@@ -8,7 +8,6 @@ import com.butaca.core.payments.domain.PaymentResult;
 import com.butaca.core.payments.domain.PaymentStatus;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -24,32 +23,30 @@ public class FulfilCommand {
 
     private final Payments payments;
     private final TakeStep takeStep;
-    private final AskProvider askProvider;
-    private final ProviderTurns turns;
+    private final CallInTurn callInTurn;
 
-    FulfilCommand(Payments payments, TakeStep takeStep, AskProvider askProvider, ProviderTurns turns) {
+    FulfilCommand(Payments payments, TakeStep takeStep, CallInTurn callInTurn) {
         this.payments = payments;
         this.takeStep = takeStep;
-        this.askProvider = askProvider;
-        this.turns = turns;
+        this.callInTurn = callInTurn;
     }
 
     public void authorize(PaymentOrder order, Purchase purchase) {
-        inTurn(() -> payments.createToAuthorize(order, purchase.amount())
+        callInTurn.saveAndCall(() -> payments.createToAuthorize(order, purchase.amount())
                 .map(payment -> new Authorize(payments.startAttempt(payment, Operation.AUTHORIZE), purchase)));
     }
 
     public void capture(PaymentOrder order) {
-        inTurn(() -> follow(order, Operation.CAPTURE, PaymentStatus::capture));
+        callInTurn.saveAndCall(() -> follow(order, Operation.CAPTURE, PaymentStatus::capture));
     }
 
     public void refund(PaymentOrder order) {
-        inTurn(() -> follow(order, Operation.REFUND, PaymentStatus::refund));
+        callInTurn.saveAndCall(() -> follow(order, Operation.REFUND, PaymentStatus::refund));
     }
 
     /** It can arrive before the authorization, which then finds the payment voided and does nothing. */
     public void voidPayment(PaymentOrder order) {
-        inTurn(() -> {
+        callInTurn.saveAndCall(() -> {
             var created = payments.createVoided(order);
             return created.isPresent()
                     ? takeStep.take(created.get(), new Finish(PaymentStatus.VOIDED, PaymentResult.VOIDED))
@@ -72,14 +69,5 @@ public class FulfilCommand {
         return payments.hasAttempt(payment, operation)
                 ? Optional.empty()
                 : takeStep.take(payment, command.apply(payment.status()));
-    }
-
-    private void inTurn(Supplier<Optional<ProviderRequest>> decision) {
-        turns.take();
-        try {
-            askProvider.ask(decision);
-        } finally {
-            turns.giveBack();
-        }
     }
 }

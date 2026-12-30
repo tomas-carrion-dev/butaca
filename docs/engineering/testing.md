@@ -82,7 +82,8 @@ In `core`:
 - **A context that sends or receives messages has `@KafkaTest`.** The others do not start Kafka or look for one, so what they publish for it does not leave.
 - **One Kafka for each database, never one for all.** Two programs with the same Kafka share the consumer group, and a message would end in the database of the other. `Butaca.start` receives the Kafka of its database. If that database belongs to a context that is running, give it another Kafka: `RestartAtEveryStepTest` does it.
 - `MessageFaults` also fails and holds what arrives through Kafka. There, a failure at the end is outside the transaction: the work is saved, and Kafka does not know it.
-- A group handles one message at a time. Holding one also holds the ones behind it.
+- A group handles one message at a time. Holding one also holds the ones behind it. To hold several, use `holdNextOnItsWay` or `holdAllOnTheirWay`: they stop each message before it leaves for Kafka, in its own thread.
+- A message that fails stops its group during its wait, 1 second at first. A test with many failures needs a shorter `butaca.messaging.shortest-wait`, and more attempts if they are random.
 - To repeat a message at once, give each copy its own id. Modulith takes equal messages that leave at the same time for the same one, and the rows of the others stay unfinished.
 - `MessageExamplesTest` fails if `core` declares a message without its [stored example](data-messaging.md#format-of-the-messages-from-stage-2).
 - The image is `apache/kafka-native`, only for these tests: the same version, compiled to start sooner.
