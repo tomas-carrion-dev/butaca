@@ -64,7 +64,7 @@ class KafkaMessagingAutoConfiguration {
 
     /**
      * The other value looks for the addresses again each time that no broker answers, and writes it. With
-     * Kafka stopped, that was up to a thousand lines a second. Here the address is always the same name.
+     * Kafka stopped, that was more than a thousand lines in a second. Here the address is always the same name.
      */
     private static final Map<String, Object> ONE_ADDRESS =
             Map.of(CommonClientConfigs.METADATA_RECOVERY_STRATEGY_CONFIG, "none");

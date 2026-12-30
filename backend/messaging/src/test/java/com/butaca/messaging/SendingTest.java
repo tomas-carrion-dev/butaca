@@ -38,7 +38,10 @@ class SendingTest {
     @Test
     void aMessageIsNotCompleteUntilKafkaConfirmsIt() {
         try (var service = SeatService.start("frozen")) {
-            new Topic("frozen.events").waitFor(0);
+            // With a first message, the client already knows the topic. Without it, the next one would not leave
+            service.publish(SeatTaken.any());
+            await().atMost(LIMIT)
+                    .untilAsserted(() -> assertThat(service.unconfirmed()).isEmpty());
             Servers.pause(KAFKA);
             SeatTaken message;
             try {
@@ -54,7 +57,7 @@ class SendingTest {
                     .untilAsserted(() -> assertThat(service.unconfirmed()).isEmpty());
             assertThat(new Topic("frozen.events").read())
                     .extracting(Topic::idOf)
-                    .containsOnly(message.id());
+                    .contains(message.id());
         }
     }
 
