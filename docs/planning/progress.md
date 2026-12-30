@@ -9,10 +9,10 @@ The current state of the project and how it got here. Read it first when resumin
 
 | | |
 |---|---|
-| **Stage** | 1, finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer and `v0.1.1` are pending |
+| **Stage** | 1, finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
 | **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27 |
-| **Published** | [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0), in `main`. `develop` has `0.2.0-SNAPSHOT` |
-| **Next** | The list of tasks of stage 2, and `v0.1.1` when the maintainer asks for it |
+| **Published** | [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), in `main`. `develop` has `0.2.0-SNAPSHOT` |
+| **Next** | The list of tasks of stage 2 |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
@@ -34,6 +34,15 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-29. Version 0.1.1
+
+[Release](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), [PR #45](https://github.com/tomas-carrion-dev/butaca/pull/45)
+
+- **Done:** the version that closes stage 1, in `main` and in the registry. It has the end-to-end tests and the documents of the close, without changes in the production code. `develop` goes on with `0.2.0-SNAPSHOT`.
+- **Evidence:** the end-to-end tests of `release.yml` ran on GitHub for the first time, against the downloaded images, and the 10 passed. The three published digests are the ones that were tested. From a clean clone of the tag, without an account and with the images downloaded from the registry, `verify.sh` passed its 37 checks.
+- **Pending, by the maintainer:** the two checks of [S1-25](stage-1.md#s1-25-stage-close) without a mark.
+- **Next:** the list of tasks of stage 2.
 
 ### 2026-12-27. S1-25, stage close
 

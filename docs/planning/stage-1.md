@@ -342,7 +342,7 @@ flowchart LR
   - A failure prints the seed needed to repeat it.
 
 ### S1-24. End-to-end tests
-- **Status:** ✅ Done in [PR #43](https://github.com/tomas-carrion-dev/butaca/pull/43). The job of `release.yml` is first seen on GitHub with `v0.1.1`
+- **Status:** ✅ Done in [PR #43](https://github.com/tomas-carrion-dev/butaca/pull/43). The job of `release.yml` ran on GitHub for the first time with `v0.1.1`, and passed
 - **Depends on:** S1-19, S1-20, S1-21, S1-22
 - **Files:** `frontend/e2e/`
 - **Do:** complete purchase of both section types, declined card, expired hold, limit reached and check-in. Automatic accessibility check on each page.
@@ -362,7 +362,7 @@ flowchart LR
   - Anyone can run a published version without building it.
 
 ### S1-25. Stage close
-- **Status:** documents done in [PR #44](https://github.com/tomas-carrion-dev/butaca/pull/44). The two checks without a mark in the table, and `v0.1.1`, depend on the maintainer
+- **Status:** documents done in [PR #44](https://github.com/tomas-carrion-dev/butaca/pull/44). [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1) closes the stage. The two checks without a mark in the table depend on the maintainer
 - **Depends on:** all
 - **Files:** `README.md`, `docs/`
 - **Do:** link the evidence of each exit criterion; update the README, concept matrix, risks and ADR; publish `v0.1.1`, which closes the stage, when the maintainer asks for it; summary and interview questions in chat. The load tests that were here moved to [stage 3](roadmap.md#stage-3-observability-and-lab), by decision of the maintainer.

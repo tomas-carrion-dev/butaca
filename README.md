@@ -8,7 +8,7 @@ When a popular show goes on sale, sites go down, seats are sold twice and people
 
 ## Status
 
-**A buyer can complete a purchase.** Stage 1 is finished, and [each exit criterion has its evidence](docs/planning/stage-1.md#s1-25-stage-close). The version that closes it, `v0.1.1`, is not published yet. Performance under load has not been measured: that is part of stage 3.
+**A buyer can complete a purchase.** Stage 1 is finished, and [each exit criterion has its evidence](docs/planning/stage-1.md#s1-25-stage-close). The version that closes it is [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1). Performance under load has not been measured: that is part of stage 3.
 
 | Works today | Planned |
 |---|---|

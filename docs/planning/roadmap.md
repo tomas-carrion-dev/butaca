@@ -12,7 +12,7 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 | 4. Kubernetes | Automatic rollback of a faulty canary | `v1.x` |
 | 5. Extras | Resale and experiments, each with its own ADR | `v1.x` |
 
-[ADR 0009](../adr/0009-git-flow-and-build-once.md) expected `v0.1.0` at the end of stage 1. The maintainer published it before, so `v0.1.1` closes the stage. The other numbers do not change.
+[ADR 0009](../adr/0009-git-flow-and-build-once.md) expected `v0.1.0` at the end of stage 1. The maintainer published it before, so [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1) closes the stage. The other numbers do not change.
 
 ## Stage 1: modular monolith
 
