@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
@@ -67,6 +68,16 @@ class SeveralProgramsTest {
             simulator.close();
         }
         POSTGRES.stop();
+    }
+
+    /** No test leaves its faults or its messages to the next one. */
+    @AfterEach
+    void finish() {
+        butaca.programs()
+                .forEach(program ->
+                        program.application().getBean(MessageFaults.class).clear());
+        await().atMost(Duration.ofSeconds(20))
+                .until(() -> butaca.messagesOnTheirWay().all().isEmpty());
     }
 
     @Test

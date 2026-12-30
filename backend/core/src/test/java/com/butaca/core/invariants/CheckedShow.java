@@ -3,6 +3,7 @@ package com.butaca.core.invariants;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.ShowId;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -12,6 +13,10 @@ import java.util.Set;
  * @param inventedOrders the ones that the test gave tickets to, and that Booking never had
  */
 public record CheckedShow(ShowId id, int highestLimit, Set<OrderId> inventedOrders) {
+
+    public CheckedShow {
+        inventedOrders = Set.copyOf(inventedOrders);
+    }
 
     public CheckedShow(ShowId id, int highestLimit) {
         this(id, highestLimit, Set.of());
@@ -29,6 +34,8 @@ public record CheckedShow(ShowId id, int highestLimit, Set<OrderId> inventedOrde
 
     /** Any other ticket without an order is still wrong. */
     public CheckedShow withInventedOrder(OrderId order) {
-        return new CheckedShow(id, highestLimit, Set.of(order));
+        var all = new HashSet<>(inventedOrders);
+        all.add(order);
+        return new CheckedShow(id, highestLimit, all);
     }
 }

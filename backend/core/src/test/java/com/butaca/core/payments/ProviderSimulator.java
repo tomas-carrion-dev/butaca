@@ -26,7 +26,12 @@ public final class ProviderSimulator implements AutoCloseable {
 
     public ProviderSimulator(PostgreSQLContainer postgres) throws SQLException {
         this.database = Database.create(postgres, DATABASE);
-        this.program = new Program(this::start);
+        try {
+            this.program = new Program(this::start);
+        } catch (RuntimeException | Error e) {
+            database.close();
+            throw e;
+        }
         this.port = ((WebServerApplicationContext) program.application())
                 .getWebServer()
                 .getPort();
@@ -93,7 +98,8 @@ public final class ProviderSimulator implements AutoCloseable {
 
     @Override
     public void close() {
-        program.close();
-        database.close();
+        try (database) {
+            program.close();
+        }
     }
 }

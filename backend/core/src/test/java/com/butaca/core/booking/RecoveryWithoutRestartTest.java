@@ -33,7 +33,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -56,9 +55,6 @@ class RecoveryWithoutRestartTest {
 
     @Autowired
     private ProviderSimulator simulator;
-
-    @Autowired
-    private JdbcClient jdbc;
 
     @BeforeAll
     static void start(@Autowired PostgreSQLContainer postgres, @Autowired ProviderSimulator simulator) {
@@ -144,7 +140,9 @@ class RecoveryWithoutRestartTest {
     }
 
     private int markAsFailed(Purchase purchase, PurchaseStep step) {
-        return jdbc.sql("""
+        return butaca.databases()
+                .of(step.publisher())
+                .sql("""
                         UPDATE events.event_publication SET status = 'FAILED'
                         WHERE event_type = ? AND strpos(serialized_event, ?) > 0
                         """)

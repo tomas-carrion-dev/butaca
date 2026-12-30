@@ -138,7 +138,7 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
     }
 
     /** Forgets what has not happened. */
-    void clear() {
+    public void clear() {
         faults.clear();
     }
 

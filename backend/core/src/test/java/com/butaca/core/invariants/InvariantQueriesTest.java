@@ -211,6 +211,13 @@ class InvariantQueriesTest {
         A_TICKET_OF_ANOTHER_SEAT(
                 "UPDATE ticketing.ticket SET seat_id = '%s' WHERE id = '%s'".formatted(id(23), id(73)),
                 ALWAYS_3_TICKETS_OF_FINISHED_ORDERS),
+        A_CHARGE_FOR_ANOTHER_SHOW(
+                "UPDATE payments.payment SET show_id = '%s' WHERE id = '%s'".formatted(id(2), id(61)),
+                ALWAYS_3_COMPLETED_ORDERS_ARE_CHARGED,
+                SETTLED_3_ORDERS_MATCH_THEIR_PAYMENT),
+        A_TICKET_FOR_ANOTHER_SHOW(
+                "UPDATE ticketing.ticket SET show_id = '%s' WHERE id = '%s'".formatted(id(2), id(72)),
+                ALWAYS_3_TICKETS_OF_FINISHED_ORDERS),
         A_PAYMENT_WITHOUT_AN_ORDER("""
                 INSERT INTO payments.payment (order_id, show_id, amount_minor_units, currency, status, correlation_id)
                 VALUES ('%s', '%s', 4500, 'EUR', 'DECLINED', gen_random_uuid())
@@ -396,6 +403,27 @@ class InvariantQueriesTest {
         assertThat(rule.wrongRows(inMotion, List.of(SHOW))).isEmpty();
 
         assertThat(readings).hasValue(2);
+    }
+
+    /** With both shows checked together, as the random purchases do. */
+    @Test
+    void anOrderOfOneShowDoesNotExplainWhatAnotherShowHas() {
+        apply(Damage.A_CHARGE_FOR_ANOTHER_SHOW);
+        apply(Damage.A_TICKET_FOR_ANOTHER_SHOW);
+        var another = CheckedShow.withoutBooking(new ShowId(UUID.fromString(id(2))));
+
+        assertThat(invariants.broken(List.of(SHOW, another)))
+                .extracting(Violation::rule)
+                .contains(ALWAYS_3_PAYMENTS_HAVE_AN_ORDER, ALWAYS_3_TICKETS_HAVE_AN_ORDER);
+    }
+
+    @Test
+    void anInventedOrderOnlyCountsInItsShow() {
+        apply(Damage.A_TICKET_WITHOUT_AN_ORDER);
+        var another = CheckedShow.withoutBooking(new ShowId(UUID.fromString(id(2))))
+                .withInventedOrder(new OrderId(UUID.fromString(id(49))));
+
+        assertThatThrownBy(() -> invariants.assertHold(SHOW, another)).isInstanceOf(AssertionError.class);
     }
 
     /** Only the order that the test names. */

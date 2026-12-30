@@ -55,11 +55,11 @@ final class RunningButaca implements AutoCloseable {
         testBeans.add(RepeatedCommands.class);
         this.faults = faults;
         this.butaca = Butaca.start(postgres, simulator, testBeans, PROPERTIES);
-        butaca.programs().forEach(this::failSome);
+        butaca.programs().forEach(program -> failSome(program.application()));
     }
 
-    private void failSome(Program program) {
-        program.application().getBean(MessageFaults.class).failSome(faults, ONE_LISTENER_FAILS_IN);
+    private void failSome(ApplicationContext application) {
+        application.getBean(MessageFaults.class).failSome(faults, ONE_LISTENER_FAILS_IN);
     }
 
     /** Uses the program that has this module, also if it stops meanwhile. */
@@ -87,8 +87,7 @@ final class RunningButaca implements AutoCloseable {
         try {
             cut(program);
             int read = whileStopped.getAsInt();
-            program.startAgain();
-            failSome(program);
+            program.startAgain(this::failSome);
             started = true;
             return read;
         } finally {

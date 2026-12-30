@@ -2,6 +2,7 @@ package com.butaca.core.programs;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.context.ApplicationContext;
@@ -56,7 +57,28 @@ public final class Program implements AutoCloseable {
 
     /** With the same data. */
     public void startAgain() {
-        current.complete(start.get());
+        startAgain(_ -> {});
+    }
+
+    /** @param prepare runs before anyone who waits can use the program */
+    public void startAgain(Consumer<ApplicationContext> prepare) {
+        var next = current;
+        try {
+            var started = start.get();
+            try {
+                prepare.accept(started);
+                if (!next.complete(started)) {
+                    throw new IllegalStateException("Only a stopped program can start again");
+                }
+            } catch (RuntimeException | Error e) {
+                started.close();
+                throw e;
+            }
+        } catch (RuntimeException | Error e) {
+            // Then nobody waits for a program that never comes
+            next.completeExceptionally(e);
+            throw e;
+        }
     }
 
     /** For good, so nobody waits for the next one. It may be stopped already. */

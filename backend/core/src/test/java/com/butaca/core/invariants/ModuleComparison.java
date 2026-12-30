@@ -10,14 +10,12 @@ import static java.util.stream.Collectors.toSet;
 import com.butaca.core.programs.ModuleDatabases;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -42,6 +40,7 @@ final class ModuleComparison {
     /** @param price the one of its hold */
     private record Order(
             UUID id,
+            UUID showId,
             String status,
             @Nullable String failureReason,
             int quantity,
@@ -53,6 +52,7 @@ final class ModuleComparison {
         private static Order of(ResultSet row, int rowNumber) throws SQLException {
             return new Order(
                     row.getObject("id", UUID.class),
+                    row.getObject("show_id", UUID.class),
                     row.getString("status"),
                     row.getString("failure_reason"),
                     row.getInt("quantity"),
@@ -63,6 +63,10 @@ final class ModuleComparison {
         }
 
         boolean hasPlaceOf(Ticket ticket) {
+            return showId.equals(ticket.showId()) && hasSeatOf(ticket);
+        }
+
+        private boolean hasSeatOf(Ticket ticket) {
             return numbered ? ticket.seatId() != null && seats.contains(ticket.seatId()) : ticket.seatId() == null;
         }
     }
@@ -73,12 +77,17 @@ final class ModuleComparison {
      */
     private record Payment(
             UUID orderId,
+            UUID showId,
             String status,
             @Nullable Long amount,
             @Nullable String currency,
             boolean charged) {}
 
-    private record Ticket(UUID orderId, @Nullable UUID seatId) {}
+    private record Ticket(
+            UUID orderId, UUID showId, @Nullable UUID seatId) {}
+
+    /** An order of one show does not explain a payment or a ticket of another one. */
+    private record OrderOfShow(UUID showId, UUID orderId) {}
 
     /** Invariant 3: a completed order is charged, for the price of its hold. */
     static List<Map<String, Object>> completedOrdersAreCharged(ModuleDatabases databases, List<CheckedShow> shows) {
@@ -89,6 +98,7 @@ final class ModuleComparison {
                 orders,
                 payments(databases, shows, orders),
                 (order, payment) -> payment != null
+                        && payment.showId().equals(order.showId())
                         && payment.status().equals("CAPTURED")
                         && payment.charged()
                         && Objects.equals(payment.amount(), order.price())
@@ -105,6 +115,7 @@ final class ModuleComparison {
                 orders,
                 payments(databases, shows, orders),
                 (order, payment) -> payment != null
+                        && payment.showId().equals(order.showId())
                         && payment.status().equals(paymentOfAnEnded(order))
                         && (payment.amount() == null || payment.amount() == order.price())
                         && (payment.currency() == null || payment.currency().equals(order.currency())));
@@ -164,30 +175,28 @@ final class ModuleComparison {
     /** Invariant 3: nobody pays for an order that does not exist, or that is of another show. */
     static List<Map<String, Object>> paymentsHaveAnOrder(ModuleDatabases databases, List<CheckedShow> shows) {
         var payments = payments(databases, shows, List.of());
-        return withoutAnOrder("payment", payments, Payment::orderId, idsOf(orders(databases, shows)));
-    }
-
-    /** Invariant 3: the same for the tickets, except the ones that the test invented. */
-    static List<Map<String, Object>> ticketsHaveAnOrder(ModuleDatabases databases, List<CheckedShow> shows) {
-        var tickets = tickets(databases, shows, List.of());
-        var known = Stream.concat(
-                        idsOf(orders(databases, shows)).stream(),
-                        shows.stream()
-                                .flatMap(show -> show.inventedOrders().stream().map(order -> order.value())))
-                .collect(toSet());
-        return withoutAnOrder("ticket", tickets, Ticket::orderId, known);
-    }
-
-    private static <T> List<Map<String, Object>> withoutAnOrder(
-            String name, List<T> found, Function<T, UUID> orderOf, Set<UUID> orders) {
-        return found.stream()
-                .filter(one -> !orders.contains(orderOf.apply(one)))
-                .map(one -> Map.<String, Object>of(name + " without an order", one))
+        var known = ordersOfShows(databases, shows).collect(toSet());
+        return payments.stream()
+                .filter(payment -> !known.contains(new OrderOfShow(payment.showId(), payment.orderId())))
+                .map(payment -> Map.<String, Object>of("payment without an order", payment))
                 .toList();
     }
 
-    private static Set<UUID> idsOf(Collection<Order> orders) {
-        return orders.stream().map(Order::id).collect(toSet());
+    /** Invariant 3: the same for the tickets, except the ones that the test invented for that show. */
+    static List<Map<String, Object>> ticketsHaveAnOrder(ModuleDatabases databases, List<CheckedShow> shows) {
+        var tickets = tickets(databases, shows, List.of());
+        var invented = shows.stream()
+                .flatMap(show -> show.inventedOrders().stream()
+                        .map(order -> new OrderOfShow(show.id().value(), order.value())));
+        var known = Stream.concat(ordersOfShows(databases, shows), invented).collect(toSet());
+        return tickets.stream()
+                .filter(ticket -> !known.contains(new OrderOfShow(ticket.showId(), ticket.orderId())))
+                .map(ticket -> Map.<String, Object>of("ticket without an order", ticket))
+                .toList();
+    }
+
+    private static Stream<OrderOfShow> ordersOfShows(ModuleDatabases databases, List<CheckedShow> shows) {
+        return orders(databases, shows).stream().map(order -> new OrderOfShow(order.showId(), order.id()));
     }
 
     private static List<Order> orders(ModuleDatabases databases, List<CheckedShow> shows) {

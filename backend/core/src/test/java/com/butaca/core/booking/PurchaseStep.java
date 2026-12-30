@@ -19,6 +19,7 @@ import com.butaca.contracts.payments.PaymentVoided;
 import com.butaca.contracts.ticketing.TicketIssueFailed;
 import com.butaca.contracts.ticketing.TicketsIssued;
 import com.butaca.core.programs.ButacaModule;
+import java.util.Locale;
 
 /**
  * Every message of a purchase, with a purchase that sends it. Together they go through all the states
@@ -62,6 +63,13 @@ enum PurchaseStep {
     /** The module that handles the message. */
     ButacaModule handler() {
         return handler;
+    }
+
+    /** The module whose registry has the message. The contracts of each module are in its own package. */
+    ButacaModule publisher() {
+        String contracts = message.getPackageName();
+        return ButacaModule.valueOf(
+                contracts.substring(contracts.lastIndexOf('.') + 1).toUpperCase(Locale.ROOT));
     }
 
     Class<?> message() {

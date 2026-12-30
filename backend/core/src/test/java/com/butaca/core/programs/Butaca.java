@@ -58,7 +58,11 @@ public final class Butaca implements AutoCloseable {
                 return program;
             })));
         } catch (RuntimeException | Error e) {
-            close();
+            try {
+                close();
+            } catch (RuntimeException another) {
+                e.addSuppressed(another);
+            }
             throw e;
         }
     }
@@ -125,14 +129,20 @@ public final class Butaca implements AutoCloseable {
         return messages;
     }
 
+    /** Closes everything, also after a failure. */
     @Override
     public void close() {
+        var failure = new IllegalStateException("Butaca did not close");
         for (var resource : opened) {
             try {
                 resource.close();
             } catch (Exception e) {
-                throw new IllegalStateException("Butaca did not close", e);
+                // The rest must close too
+                failure.addSuppressed(e);
             }
+        }
+        if (failure.getSuppressed().length > 0) {
+            throw failure;
         }
     }
 
