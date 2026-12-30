@@ -1,7 +1,7 @@
 # The website with Nginx, which is also the only entry to the API and to Keycloak.
 # Its context is the root of the repo. The addresses arrive when it starts, so one image fits anywhere
 
-FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS website
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS website
 WORKDIR /sources
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
