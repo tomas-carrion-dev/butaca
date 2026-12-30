@@ -181,13 +181,19 @@ final class Market implements AutoCloseable {
         }
     }
 
-    /** As another instance that comes too early, so the checks compete with the calls that go on. */
+    /**
+     * As another instance that comes too early, so the checks compete with the calls that go on. Only for half of
+     * the attempts, by the last byte of the id, which is random. The other half waits until its call ends.
+     * Otherwise, a retry charges before the call without an answer ends, and nobody sees an order that is
+     * completed without a charge.
+     */
     private void bringTheChecksOfPaymentsForward() {
         databases.of(PAYMENTS).sql("""
                         UPDATE payments.attempt SET next_check_at = now()
                         WHERE id IN (SELECT id FROM payments.attempt
                                      WHERE status IN ('REQUESTED', 'UNKNOWN') AND next_check_at > now()
                                        AND random() < 0.3
+                                       AND (status = 'UNKNOWN' OR get_byte(uuid_send(id), 15) % 2 = 0)
                                      FOR UPDATE SKIP LOCKED)
                         """).update();
     }

@@ -42,6 +42,7 @@ Newest first.
 - **Done:** the tests that prove the invariants read each module from its own database, and use the program that has it. Today that is always `core`, and [one class](../engineering/testing.md#tests-with-several-programs) says so. No production code changed.
 - **The three queries that joined two modules** are now two readings and a comparison in Java. Two new rules find a payment or a ticket whose order does not exist. All the `always-` rules still hold at any moment.
 - **Evidence:** `InvariantQueriesTest` gives each module a database with only its tables, and every rule finds its own damage. `SeveralProgramsTest` starts two programs with two databases, and stops and starts one of them. The rest of the evidence is in the PR.
+- **Learned:** `RandomPurchasesTest` did not find an unknown result that is taken as a charge. It repeated every call so early that the retry had already charged. Now half of the calls end before their retry, and it finds it.
 - **Not done:** `backend/system-tests`. Only `core` has modules of Butaca, and its jar is executable, so another module cannot use it. The first service that leaves `core` creates it.
 - **Not verified:** the messages that a consumer group has not handled count as being on their way, but only with invented numbers. Nothing reads them from a real Kafka until a message of the purchase uses it.
 - **Next:** the messages between the modules, through Kafka (S2-05, S2-06 and S2-08).
