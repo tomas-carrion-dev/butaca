@@ -114,6 +114,7 @@ backend/
   payments/ ticketing/ catalog/
                            stage 2, one service each
   messaging/               stage 2, sends and receives messages through Kafka
+  web/                     stage 2, the token, the permissions and the errors of every API
   provider-simulator/      independent payment provider with its own ledger
   contracts/               messages, as Java records
 frontend/                  Angular workspace
@@ -121,8 +122,6 @@ infra/                     Compose, Nginx, Keycloak realm
 load-tests/                stage 3
 docs/
 ```
-
-The common part of the web is another module of `backend/`. [S2-07](../planning/stage-2.md#s2-07-common-web-part) creates it.
 
 ## Cross-cutting decisions
 

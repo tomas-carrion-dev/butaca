@@ -65,7 +65,7 @@ The classes are in `com.butaca.core.programs`, in the tests of `core`. Each prog
 
 - **When a module leaves `core`,** change which program and database it has in `Butaca`. The checks of the invariants stay the same.
 - **Give each program its own configuration name and migration folder,** as `provider-simulator` does. Otherwise, one reads the files of the other, because they share the classpath.
-- **`backend/messaging` configures every program that shares the classpath.** One without the event registry excludes `EventRegistryAutoConfiguration` in its own configuration.
+- **`backend/messaging` configures every program that shares the classpath.** One without the event registry excludes `EventRegistryAutoConfiguration` in its own configuration. `backend/web` does the same with every API: one that is not of Butaca excludes `WebAutoConfiguration`.
 - **Spring Modulith ignores the test classes.** An invented program of a test cannot use it.
 - **Never check the name of the program in the logs.** There is one for the whole process, so it can be the one of another program.
 - **An empty event registry is not enough with Kafka.** A message leaves it when Kafka confirms it, before anyone handles it. `MessagesOnTheirWay` also asks Kafka for the progress of every group that the programs declare in their `IncomingMessages`. A message in the dead letters counts as not handled.

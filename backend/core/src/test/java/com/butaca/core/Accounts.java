@@ -2,6 +2,7 @@ package com.butaca.core;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.butaca.web.Role;
 import java.util.List;
 import java.util.Map;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -25,6 +26,6 @@ public final class Accounts {
 
     private static RequestPostProcessor account(String id, String role) {
         return jwt().jwt(token -> token.subject(id).claim("realm_access", Map.of("roles", List.of(role))))
-                .authorities(SecurityConfiguration::rolesOf);
+                .authorities(Role::authoritiesOf);
     }
 }

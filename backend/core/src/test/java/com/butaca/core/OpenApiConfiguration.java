@@ -2,6 +2,7 @@ package com.butaca.core;
 
 import com.butaca.shared.BuyerId;
 import com.butaca.shared.OrganizerId;
+import com.butaca.web.ValidationProblem;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;

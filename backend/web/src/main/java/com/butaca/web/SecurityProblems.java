@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.web;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

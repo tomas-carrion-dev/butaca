@@ -76,7 +76,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | Done | [`keycloak`](../../infra/keycloak), [`SecurityConfiguration`](../../backend/core/src/main/java/com/butaca/core/SecurityConfiguration.java), [`auth`](../../frontend/src/app/core/auth) | [0008](../adr/0008-browser-authentication.md) |
+| OAuth2 / OIDC | Keycloak, with one role per actor | 1 | Done | [`keycloak`](../../infra/keycloak), [`SecurityConfiguration`](../../backend/web/src/main/java/com/butaca/web/SecurityConfiguration.java), [`auth`](../../frontend/src/app/core/auth) | [0008](../adr/0008-browser-authentication.md) |
 | Zero Trust | Every service validates the token; deny by default in Kubernetes | 2 and 4 | Planned | — | — |
 | mTLS | Between services, through Istio | 4 | Planned | — | — |
 | Secret management | Outside the repo | 1 and 4 | In progress | [`secrets`](../../infra/secrets) | [0010](../adr/0010-secrets-and-public-repository.md) |
@@ -93,7 +93,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Structured logs and log levels | All services, without personal or payment data | 1 | Done | [`CorrelationFilter`](../../backend/core/src/main/java/com/butaca/core/CorrelationFilter.java), [`Dockerfile`](../../backend/Dockerfile) | — |
+| Structured logs and log levels | All services, without personal or payment data | 1 | Done | [`CorrelationFilter`](../../backend/web/src/main/java/com/butaca/web/CorrelationFilter.java), [`Dockerfile`](../../backend/Dockerfile) | — |
 | Counter | Orders by result | 3 | Planned | — | — |
 | UpDownCounter | Active holds | 3 | Planned | — | — |
 | Gauge | Available stock and consumer lag | 3 | Planned | — | — |
