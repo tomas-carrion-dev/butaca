@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.messaging;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -35,10 +35,6 @@ record EventsProperties(
 
     /** @param failures of the message, at least one */
     Duration waitAfter(int failures) {
-        var wait = shortestWait;
-        for (int failure = 1; failure < failures && wait.compareTo(longestWait) < 0; failure++) {
-            wait = wait.multipliedBy(2);
-        }
-        return wait.compareTo(longestWait) < 0 ? wait : longestWait;
+        return new GrowingWait(shortestWait, longestWait).after(failures);
     }
 }

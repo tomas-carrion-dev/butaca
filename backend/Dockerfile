@@ -10,6 +10,7 @@ WORKDIR /sources
 COPY pom.xml ./
 COPY shared-kernel/pom.xml shared-kernel/
 COPY contracts/pom.xml contracts/
+COPY messaging/pom.xml messaging/
 COPY core/pom.xml core/
 COPY provider-simulator/pom.xml provider-simulator/
 # With a fixed date in the files of a jar, the same code always gives the same layer
@@ -21,6 +22,7 @@ ENV MAVEN_ARGS="--batch-mode --no-transfer-progress -Dmaven.test.skip -Dspotless
 FROM modules AS core-layers
 COPY shared-kernel/src shared-kernel/src
 COPY contracts/src contracts/src
+COPY messaging/src messaging/src
 COPY core/src core/src
 # The tests of core use the simulator, so Maven builds it before core also here, where no test runs
 COPY provider-simulator/src provider-simulator/src

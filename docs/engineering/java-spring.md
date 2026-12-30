@@ -32,7 +32,7 @@ com.butaca.core.booking
     └── http/         controllers and their request and response types
 ```
 
-- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared` and `com.butaca.contracts` stay outside, so they are not taken for modules.
+- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared`, `com.butaca.contracts` and `com.butaca.messaging` stay outside, so they are not taken for modules.
 - The root package holds what the web needs once: error handling and the current account. Modules never use it.
 - Only `api` is visible to other modules. In stage 1 no module has it, because they only exchange messages. Expose it with `@NamedInterface` in its `package-info.java`.
 - Each module lists its `allowedDependencies`. The list starts empty; adding an entry is a design decision to justify in the PR.
@@ -85,12 +85,12 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 
 ## Events
 
-How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](data-messaging.md#sending-from-stage-2). Publishing does not change: the adapter does the same, and the registry sends the message to Kafka.
+How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](data-messaging.md#sending-from-stage-2). Publishing does not change: the adapter does the same, and the registry sends the message to Kafka. What a service sends and receives is declared [in its configuration](data-messaging.md#the-messaging-module).
 
 - Publish with `ApplicationEventPublisher` in the same transaction as the state change. The Modulith registry persists the publication.
 - Delivery is at least once, so listeners are idempotent.
 - `@ApplicationModuleListener` opens a transaction around the whole method. **Do not use it when the listener calls a provider.** Use `@Async` with `@TransactionalEventListener`, and open short transactions before and after the call.
-- Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob` delivers the failed ones again.
+- Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob`, of `backend/messaging`, delivers the failed ones again.
 - A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
 
 ## HTTP

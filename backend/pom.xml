@@ -20,6 +20,7 @@
     <modules>
         <module>shared-kernel</module>
         <module>contracts</module>
+        <module>messaging</module>
         <module>core</module>
         <module>provider-simulator</module>
     </modules>
@@ -30,6 +31,10 @@
         <argLine/>
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <archunit.version>1.5.1</archunit.version>
+        <!-- The versions that the Kafka client brings have known vulnerabilities. Spring Boot does not manage
+             them. Remove these two when the client brings fixed ones -->
+        <lz4-java.version>1.11.4</lz4-java.version>
+        <snappy-java.version>1.1.10.9</snappy-java.version>
 
         <checkstyle.version>14.5.0</checkstyle.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
@@ -59,9 +64,24 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>com.butaca</groupId>
+                <artifactId>messaging</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit</artifactId>
                 <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>${lz4-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.xerial.snappy</groupId>
+                <artifactId>snappy-java</artifactId>
+                <version>${snappy-java.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

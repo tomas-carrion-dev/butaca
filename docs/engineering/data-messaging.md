@@ -36,6 +36,36 @@ The decision and its costs are in [ADR 0013](../adr/0013-messages-through-kafka.
 - The longest time to send must be shorter than the time after which the registry sends again. Otherwise the same message leaves twice.
 - The service that publishes creates its topics when it starts. The broker does not create them, so a wrong name fails.
 
+## The messaging module
+
+`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages: no message of the purchase travels through Kafka yet. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka.
+
+```java
+@Bean
+OutgoingMessages paymentResults() {
+    return OutgoingMessages.to("payments.events")
+            .with("PaymentCaptured", PaymentCaptured.class, PaymentCaptured::headers, message -> message.orderId().value());
+}
+
+@Bean
+IncomingMessages bookingMessages(PaymentResults results) {
+    return IncomingMessages.of("booking", "payments.events").with("PaymentCaptured", PaymentCaptured.class, results::on);
+}
+```
+
+- The content is the whole record in JSON. The [headers](../architecture/contracts.md#headers) repeat its ids, so the logs and the dead letters have them also when the content cannot be read.
+- A handler ends its own transaction before it returns. Then the message counts as handled.
+- A group handles one message at a time. While one waits for another attempt, the rest of its topics wait too.
+- The service starts without Kafka. It creates its topics and begins to receive when Kafka answers.
+- `spring.modulith.events.staleness.processing` is required, and must be longer than the longest send. Otherwise the service does not start.
+
+| Limit | Value | Where |
+|---|---|---|
+| Longest send | 10 s until Kafka answers, plus 30 s until it confirms | `butaca.messaging` |
+| Attempts of a message that fails | 4, with waits of 1, 2 and 4 s | `butaca.messaging` |
+| Wait of a transient failure | From 1 s to 1 min. From attempt 10, an `ERROR` | `butaca.messaging` |
+| A consumer that dies without closing keeps its partitions | 10 s, instead of the 45 of Kafka. Until then, nobody receives its messages | Fixed |
+
 ## Format of the messages, from stage 2
 
 - Add a field only as optional. Never rename one, or change its type or its meaning: that is a new message type.
@@ -58,10 +88,11 @@ From stage 2, for the messages that arrive through Kafka:
 | **Of the message:** the handler always fails with it, or the error is not known | A few attempts with a growing wait, and then to `<consumer-group>.dlq`, with an `ERROR` |
 | **Unreadable,** or of an unknown type | Straight to `<consumer-group>.dlq`, with an `ERROR` |
 
+- Transient is only what the SQL state or the network error says: connection, resources, a server that stops, or a lock. A lost connection and a broken constraint have the same Java class in the driver of PostgreSQL.
 - The longest wait must be shorter than `max.poll.interval.ms`, or Kafka takes the consumer for dead.
 - A dead-letter message keeps its key, content, headers, topic, partition and offset, plus the type of error.
 - The logs never show the content, or the text of an exception that may have a part of it.
-- Each service creates its own dead-letter topic when it starts, without an expiry: its messages wait for a person. Each topic has a documented way to return them to their topic.
+- Each service creates its own dead-letter topic when it starts, without an expiry: its messages wait for a person. [A command](../../infra/README.md#messages-that-failed) returns them to their topic.
 
 ## One retry owner per hop
 

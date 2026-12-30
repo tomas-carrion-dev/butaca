@@ -69,6 +69,7 @@ flowchart LR
   - No document says that something of stage 2 already works.
 
 ### S2-03. Kafka and the common messaging module
+- **Status:** ✅ Done in [PR #48](https://github.com/tomas-carrion-dev/butaca/pull/48)
 - **Critical**
 - **Depends on:** S2-02
 - **Files:** `backend/messaging/`, `backend/`, `infra/`

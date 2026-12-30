@@ -1,6 +1,6 @@
 # Local environment
 
-All of Butaca in containers: the website, the API, the payment provider simulator, Keycloak and PostgreSQL. One command starts it, and everything is at `http://localhost:8090`.
+All of Butaca in containers: the website, the API, the payment provider simulator, Keycloak, PostgreSQL and Kafka. One command starts it, and everything is at `http://localhost:8090`.
 
 It needs Docker with Compose. Run every command from the root of the repo.
 
@@ -10,7 +10,7 @@ It needs Docker with Compose. Run every command from the root of the repo.
 | `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
 | `docker compose -f infra/compose.yaml down --volumes` | Also deletes the data and the passwords |
 | `docker compose -f infra/compose.yaml logs core` | Shows the logs of the API |
-| `bash infra/verify.sh` | Checks the environment on a disposable copy, in about two minutes. On Windows, use Git Bash. With `BUTACA_VERSION=0.1.0` before it, checks that published version |
+| `bash infra/verify.sh` | Checks the environment on a disposable copy, in a few minutes. On Windows, use Git Bash. With `BUTACA_VERSION` before it, checks the images of that published version. Use the script of its tag: a newer one also checks what that version does not have |
 
 ## Addresses and accounts
 
@@ -97,6 +97,31 @@ BUTACA_SAMPLE_DATA=true \
 
 It listens on `http://localhost:8091` and runs its migrations when it starts. Without `BUTACA_DB_PASSWORD` the start fails with `no password was provided`: the command above reads it. It also needs `BUTACA_TICKET_SIGNING_KEY`, which signs the QR codes. The command creates another key on each start, so the codes from before stop being valid. `BUTACA_SAMPLE_DATA=true` publishes fictional shows, only if the database has none.
 
+## Messages that failed
+
+A message that a service cannot handle goes to the dead-letter topic of its group, `<consumer-group>.dlq`, with an `ERROR` in the logs. It stays there until a person acts. [The rules](../docs/engineering/data-messaging.md#failures) say which ones arrive there. No service uses it yet. In these examples, the group is `booking`.
+
+To see which ones there are, where they come from and what failed, without their content, which can have names and payment tokens:
+
+```shell
+docker compose -f infra/compose.yaml exec -e KAFKA_HEAP_OPTS=-Xmx64m kafka \
+  /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic booking.dlq --from-beginning \
+  --timeout-ms 10000 --formatter-property print.headers=true --formatter-property print.value=false
+```
+
+After fixing the cause, this returns all of them to the topics that they came from, with the same key, content and headers, and removes them from the dead-letter topic:
+
+```shell
+docker compose -f infra/compose.yaml exec core \
+  java -Xmx64m -cp app.jar com.butaca.messaging.ReturnFailedMessages kafka:9092 booking.dlq
+```
+
+- One that fails again comes back to the dead-letter topic.
+- Every group that reads the original topic receives them again. All of them accept repeated messages.
+- If it stops in the middle, run it again.
+
+On Windows, in Git Bash, write `MSYS_NO_PATHCONV=1` before the first command. Otherwise it changes the path of the program.
+
 ## How it is built
 
 ```mermaid
@@ -107,6 +132,7 @@ flowchart LR
     end
     subgraph data[data network, no way out]
         simulator[Provider simulator] --> postgres[(PostgreSQL)]
+        kafka[(Kafka, not used yet)]
     end
     nginx -->|/api| core[core, in both networks]
     core --> postgres
@@ -117,6 +143,7 @@ flowchart LR
 - **Passwords.** `secrets` runs first and creates the missing ones. Each application has a volume with only its own, as files, so `docker inspect` does not show them. The key that signs the QR codes is there too, so the codes stay valid after a restart.
 - **Database of the simulator.** `provider-database` runs on each start and creates the role and the database if they are missing. That way an environment from before the simulator is updated with `up`, and keeps its data.
 - **The simulator** has no authentication, so it is only in the `data` network and has no port.
+- **Kafka** has no authentication either, so it is also only in the `data` network. It is one node, without copies, and keeps the messages for 7 days in its own volume. It does not create topics by itself: each service creates its own. No message travels through it yet, and `core` starts without it.
 - **Database role.** The application uses `butaca_core`, which owns the database and is not a superuser.
 - **Keycloak keeps nothing.** The realm file is the only source. The identifiers of the accounts are fixed there, so the data of a buyer still belongs to them after a restart.
 - **Changes to the realm** apply when the container is created again: `docker compose -f infra/compose.yaml up -d --wait --force-recreate keycloak`. Changes made in the console are lost.
@@ -126,4 +153,4 @@ flowchart LR
 - **One image for any address.** Nginx receives the ones of the API and of Keycloak when it starts, and writes the public one of Keycloak in the page. It also adds the [content policy](../docs/adr/0008-browser-authentication.md).
 - **Logs.** The Java containers write one JSON object per line. Each request has a `correlationId`, which is also in its answer, as `X-Correlation-Id`, in its messages and in the logs of whoever receives them.
 - **Vulnerabilities.** CI scans the images with [`scan-image.sh`](scan-image.sh) and fails with a critical one that has a fix.
-- **Memory.** The limits follow the budget of [`load-testing.md`](../docs/planning/load-testing.md), without swap.
+- **Memory.** The limits follow the budget of [`load-testing.md`](../docs/planning/load-testing.md), without swap. Kafka has 1 GB, half of it for its heap. At rest it used 397 MiB: `docker stats`, one minute after its first start, alone, without topics or clients, on Docker Desktop with 16 CPUs. Its highest point, with the health check, was 498 MiB.
