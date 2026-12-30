@@ -79,7 +79,8 @@ class FailedMessagesJobTest {
         FailedEventPublications publications = mock();
         doAnswer(call -> runs.add(call.getArgument(0))).when(publications).resubmit(any());
         var second = Duration.ofSeconds(1);
-        new FailedMessagesJob(publications, new EventsProperties(second, 2, 1, second, second, 10)).run();
+        newJob(publications, new EventsProperties(second, 2, 1, second, second, 10))
+                .run();
         var filter = runs.getLast().getFilter();
         var messages =
                 Stream.generate(() -> message(1, Duration.ofHours(1))).limit(3).toList();
@@ -117,7 +118,7 @@ class FailedMessagesJobTest {
     @Test
     void doesNotStartWhileTheRunBeforeGoesOn() {
         FailedEventPublications publications = mock();
-        var job = new FailedMessagesJob(publications, PROPERTIES);
+        var job = newJob(publications, PROPERTIES);
         doAnswer(call -> {
                     runs.add(call.getArgument(0));
                     if (runs.size() == 1) {
@@ -138,8 +139,12 @@ class FailedMessagesJobTest {
     private ResubmissionOptions run() {
         FailedEventPublications publications = mock();
         doAnswer(call -> runs.add(call.getArgument(0))).when(publications).resubmit(any());
-        new FailedMessagesJob(publications, PROPERTIES).run();
+        newJob(publications, PROPERTIES).run();
         return runs.getLast();
+    }
+
+    private static FailedMessagesJob newJob(FailedEventPublications publications, EventsProperties properties) {
+        return new FailedMessagesJob(publications, new UnreadableMessages(properties.batchSize()), properties);
     }
 
     private static EventPublication message(int failures, Duration age) {
