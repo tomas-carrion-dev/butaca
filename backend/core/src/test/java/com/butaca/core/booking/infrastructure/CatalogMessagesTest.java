@@ -12,6 +12,7 @@ import com.butaca.contracts.catalog.SalesPolicyChanged;
 import com.butaca.contracts.catalog.ShowPublished;
 import com.butaca.core.booking.BookingTest;
 import com.butaca.core.booking.Race;
+import com.butaca.core.programs.MessagesOnTheirWay;
 import com.butaca.shared.Money;
 import com.butaca.shared.SeatId;
 import com.butaca.shared.SectionId;
@@ -48,6 +49,9 @@ class CatalogMessagesTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private MessagesOnTheirWay messages;
+
     private final ShowId show = new ShowId(UUID.randomUUID());
     private final SectionId numbered = new SectionId(UUID.randomUUID());
     private final SectionId generalAdmission = new SectionId(UUID.randomUUID());
@@ -81,9 +85,11 @@ class CatalogMessagesTest {
 
     @Test
     void aRepeatedMessageCreatesOneInventory() throws Exception {
+        // Each one with its own id: Modulith takes equal messages that leave at once for the same one
+        Race.run(6, () -> publish(message()));
+        awaitDelivery();
         var message = message();
-
-        Race.run(6, () -> publish(message));
+        publish(message);
         awaitDelivery();
         publish(message);
 
@@ -152,15 +158,10 @@ class CatalogMessagesTest {
         return true;
     }
 
-    /** A publication is deleted only when its listener succeeds. */
+    /** Until Booking has handled everything that was sent. */
     private void awaitDelivery() {
-        await().atMost(Duration.ofSeconds(10))
-                .untilAsserted(() -> assertThat(jdbc.sql(
-                                        "SELECT status FROM events.event_publication WHERE strpos(serialized_event, ?) > 0")
-                                .param(show.value().toString())
-                                .query(String.class)
-                                .list())
-                        .isEmpty());
+        await().atMost(Duration.ofSeconds(20))
+                .untilAsserted(() -> assertThat(messages.of(show)).isEmpty());
     }
 
     private void assertPolicy(int version) {

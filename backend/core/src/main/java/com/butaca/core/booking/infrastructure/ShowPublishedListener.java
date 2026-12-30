@@ -9,7 +9,6 @@ import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.booking.domain.SalesPolicy;
 import com.butaca.core.booking.domain.Seat;
 import java.util.stream.Stream;
-import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,7 +24,6 @@ class ShowPublishedListener {
         this.createInventory = createInventory;
     }
 
-    @ApplicationModuleListener
     void on(ShowPublished message) {
         var numbered = message.numberedSections().stream()
                 .map(section -> new NewNumberedSection(

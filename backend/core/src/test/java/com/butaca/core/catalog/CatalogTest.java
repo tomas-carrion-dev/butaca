@@ -1,5 +1,6 @@
 package com.butaca.core.catalog;
 
+import com.butaca.core.KafkaTest;
 import com.butaca.core.PostgresTestConfiguration;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -14,5 +15,6 @@ import org.springframework.context.annotation.Import;
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(properties = "butaca.events.resubmission-interval=1h")
 @AutoConfigureMockMvc
+@KafkaTest
 @Import({PostgresTestConfiguration.class, CatalogScenario.class, PublishedMessages.class})
 public @interface CatalogTest {}

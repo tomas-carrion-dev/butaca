@@ -78,10 +78,10 @@ Local environment, from the root. Requires Docker. Accounts, passwords and desig
 | `bash infra/verify.sh` | Checks the environment on a disposable copy. Run it after any change in `infra/` |
 | `bash frontend/e2e/run.sh` | Runs the end-to-end tests on another disposable copy. [What it needs](docs/engineering/testing.md#end-to-end-tests) |
 
-To run `core` outside Docker against the local database, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
+To run `core` outside Docker against the local database and Kafka, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
 
 ```shell
-docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
+docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres kafka keycloak nginx
 (cd backend && ./mvnw -pl core -am clean package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import com.butaca.core.KafkaTest;
 import com.butaca.core.PostgresTestConfiguration;
 import com.butaca.core.catalog.CatalogScenario;
 import com.butaca.core.catalog.CatalogTest;
@@ -28,6 +29,7 @@ class SampleShowsTest {
     @Nested
     @SpringBootTest(properties = "butaca.catalog.sample-data=true")
     @AutoConfigureMockMvc
+    @KafkaTest
     @Import({PostgresTestConfiguration.class, CatalogScenario.class})
     class WithSampleData {
 

@@ -3,6 +3,7 @@ package com.butaca.core.booking;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.butaca.core.KafkaTestConfiguration;
 import com.butaca.core.booking.MessageFaults.Hold;
 import com.butaca.core.booking.WholePurchase.Purchase;
 import com.butaca.core.payments.PaymentsTest;
@@ -13,13 +14,19 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Invariants 2 and 3: the process stops in every state that is not final, and the order still finishes once. */
 @PaymentsTest
 class RestartAtEveryStepTest {
+
+    /** Not the one of the context, which has another instance with the same group. */
+    private static final KafkaContainer KAFKA = KafkaTestConfiguration.newKafka();
 
     @Autowired
     private PostgreSQLContainer postgres;
@@ -27,13 +34,27 @@ class RestartAtEveryStepTest {
     @Autowired
     private ProviderSimulator simulator;
 
+    @BeforeAll
+    static void startKafka() {
+        KAFKA.start();
+    }
+
+    @AfterAll
+    static void stopKafka() {
+        KAFKA.stop();
+    }
+
     /** One stop with an order at each step. The listeners never notice it, so nothing is marked as failed. */
     @Test
     void everyOrderFinishesInTheNextProcess() {
         Map<PurchaseStep, Purchase> stopped = stopAtEveryStep();
 
         try (var restarted = Butaca.start(
-                postgres, simulator, WholePurchase.TEST_BEANS, "--butaca.payments.reconciliation-interval=200ms")) {
+                postgres,
+                KAFKA,
+                simulator,
+                WholePurchase.TEST_BEANS,
+                "--butaca.payments.reconciliation-interval=200ms")) {
             var purchases = new WholePurchase(restarted, simulator);
             stopped.forEach((step, purchase) -> purchases.assertEndsAs(purchase, step.end()));
         }
@@ -44,6 +65,7 @@ class RestartAtEveryStepTest {
         List<Hold> holds = new ArrayList<>();
         try (var first = Butaca.start(
                 postgres,
+                KAFKA,
                 simulator,
                 WholePurchase.TEST_BEANS,
                 // Each stopped listener keeps the connection of its transaction

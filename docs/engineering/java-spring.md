@@ -14,7 +14,7 @@ Checked against official registries on 2026-12-24, and the ones of Kafka on 2026
 | Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Not used yet: the circuit breaker is [for later](../planning/roadmap.md#left-for-later) |
 | Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0. From stage 2, also its `spring-modulith-events-kafka` |
 | Spring for Apache Kafka | 4.2.1 | Managed by Boot. From stage 2 |
-| Apache Kafka | 4.4.0 | The client is managed by Boot. The image is `apache/kafka:4.4.0`. From stage 2 |
+| Apache Kafka | 4.4.0 | The client is managed by Boot. The image is `apache/kafka:4.4.0`, and in the tests of `core` `apache/kafka-native:4.4.0`. From stage 2 |
 | Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Not used yet, for the same reason |
 | springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0. Only for tests: the application never publishes its documentation |
 | ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module. Also at runtime, where Modulith uses it to find the modules |
@@ -81,7 +81,7 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - `V1` of each module only creates its schema, so its first tables go in `V2`. The event registry belongs to the root folder, `db/migration/__root`.
 - The JVM runs in UTC, set in `main` and in Surefire. The driver sends the JVM's zone when it connects, and PostgreSQL rejects old aliases such as `America/Buenos_Aires`.
 - Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`. One that runs outside a transaction, such as `CREATE INDEX CONCURRENTLY`, uses `SET` and then `RESET`: there `SET LOCAL` only warns.
-- A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context.
+- A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context. If it sends or receives messages, it also has [`@KafkaTest`](testing.md#tests-with-kafka).
 
 ## Events
 

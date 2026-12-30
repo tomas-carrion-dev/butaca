@@ -69,21 +69,21 @@ An urgent fix does the same from `main`, as `hotfix/0.1.1`.
 
 In the registry, `candidate-` images were only built and `tested-` ones passed. Both end with the hash of the content of the repo, which is how `main` finds the images of its own content. If the last step fails halfway, run it again: it repeats the same tags.
 
-## PostgreSQL from outside Docker
+## PostgreSQL and Kafka from outside Docker
 
-By default nothing outside the `data` network reaches PostgreSQL. A backend that runs on the computer needs its port, so add the second file:
+By default nothing outside the `data` network reaches PostgreSQL or Kafka. A backend that runs on the computer needs their ports, so add the second file:
 
 ```shell
-docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
+docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres kafka keycloak nginx
 ```
 
-The names at the end leave out the `core` of the containers, so yours is the only one that uses the database. If it was already running, stop it with `docker compose -f infra/compose.yaml stop core`.
+The names at the end leave out the `core` of the containers, so yours is the only one that uses the database and receives the messages. If it was already running, stop it with `docker compose -f infra/compose.yaml stop core`.
 
-It listens on `localhost:5433`: database `butaca`, user `butaca_core`. Running `up` without the second file closes the port again. Use both files with `down` too, or an empty network stays behind.
+PostgreSQL listens on `localhost:5433`: database `butaca`, user `butaca_core`. Kafka listens on `localhost:9094`. To change a port, use `infra/.env`. Running `up` without the second file closes both again. Use both files with `down` too, or an empty network stays behind.
 
-It is a separate file because of what it costs. With Docker Desktop, a container of the `edge` network can then reach PostgreSQL through `host.docker.internal`. Only the password protects it.
+It is a separate file because of what it costs. With Docker Desktop, a container of the `edge` network can then reach both through `host.docker.internal`. Only the password protects PostgreSQL, and nothing protects Kafka.
 
-### Run `core` against it
+### Run `core` against them
 
 In Bash, from the root. Git Bash on Windows. `java` must be version 25.
 
@@ -99,7 +99,7 @@ It listens on `http://localhost:8091` and runs its migrations when it starts. Wi
 
 ## Messages that failed
 
-A message that a service cannot handle goes to the dead-letter topic of its group, `<consumer-group>.dlq`, with an `ERROR` in the logs. It stays there until a person acts. [The rules](../docs/engineering/data-messaging.md#failures) say which ones arrive there. No service uses it yet. In these examples, the group is `booking`.
+A message that a service cannot handle goes to the dead-letter topic of its group, `<consumer-group>.dlq`, with an `ERROR` in the logs. It stays there until a person acts. [The rules](../docs/engineering/data-messaging.md#failures) say which ones arrive there. Today the only group is `booking`.
 
 To see which ones there are, where they come from and what failed, without their content, which can have names and payment tokens:
 
@@ -132,10 +132,11 @@ flowchart LR
     end
     subgraph data[data network, no way out]
         simulator[Provider simulator] --> postgres[(PostgreSQL)]
-        kafka[(Kafka, not used yet)]
+        kafka[(Kafka)]
     end
     nginx -->|/api| core[core, in both networks]
     core --> postgres
+    core <-->|shows and sales policies| kafka
     core -->|payments| simulator
     core -->|keys of the tokens| keycloak
 ```
@@ -143,7 +144,7 @@ flowchart LR
 - **Passwords.** `secrets` runs first and creates the missing ones. Each application has a volume with only its own, as files, so `docker inspect` does not show them. The key that signs the QR codes is there too, so the codes stay valid after a restart.
 - **Database of the simulator.** `provider-database` runs on each start and creates the role and the database if they are missing. That way an environment from before the simulator is updated with `up`, and keeps its data.
 - **The simulator** has no authentication, so it is only in the `data` network and has no port.
-- **Kafka** has no authentication either, so it is also only in the `data` network. It is one node, without copies, and keeps the messages for 7 days in its own volume. It does not create topics by itself: each service creates its own. No message travels through it yet, and `core` starts without it.
+- **Kafka** has no authentication either, so it is also only in the `data` network. It is one node, without copies, and keeps the messages for 7 days in its own volume. It does not create topics by itself: each service creates its own. `core` waits for it only when Compose starts both, so the sample shows go on sale at once. After that, `core` works and starts again without it, and its messages leave when it answers.
 - **Database role.** The application uses `butaca_core`, which owns the database and is not a superuser.
 - **Keycloak keeps nothing.** The realm file is the only source. The identifiers of the accounts are fixed there, so the data of a buyer still belongs to them after a restart.
 - **Changes to the realm** apply when the container is created again: `docker compose -f infra/compose.yaml up -d --wait --force-recreate keycloak`. Changes made in the console are lost.

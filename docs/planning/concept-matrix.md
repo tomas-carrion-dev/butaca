@@ -12,7 +12,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | Monolith | First version, modular | 1 | Done | [`core`](../../backend/core), [`ModulesTest`](../../backend/core/src/test/java/com/butaca/core/ModulesTest.java) | [0001](../adr/0001-modular-monolith-first.md) |
 | Microservices | Four services in stage 2, Waiting Room in stage 3 | 2 and 3 | Planned | — | [0012](../adr/0012-four-services-one-database-server.md) |
-| Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md), [0013](../adr/0013-messages-through-kafka.md) |
+| Event-Driven Architecture | Domain events; on Kafka from stage 2. Missing: the ones of the purchase | 2 | In progress | [`CatalogConfiguration`](../../backend/core/src/main/java/com/butaca/core/catalog/infrastructure/CatalogConfiguration.java), [`BookingConfiguration`](../../backend/core/src/main/java/com/butaca/core/booking/infrastructure/BookingConfiguration.java) | [0006](../adr/0006-events-in-process-first.md), [0013](../adr/0013-messages-through-kafka.md) |
 | DDD, ubiquitous language, Bounded Context | Modules and [glossary](../product/glossary.md) | 1 | Done | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
 | Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | In progress | [`shared-kernel`](../../backend/shared-kernel), [`contracts`](../../backend/contracts) | [0001](../adr/0001-modular-monolith-first.md) |
 
@@ -33,7 +33,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Sidecar and Service Mesh | Istio | 4 | Planned | — | — |
 | API Composition | "My purchases" in the buyer BFF | Later | Planned | — | — |
 | Message queues and Pub/Sub | Commands and events. Missing: the messages of the purchase | 2 | In progress | [`messaging`](../../backend/messaging) | [0013](../adr/0013-messages-through-kafka.md) |
-| Contract versioning and Tolerant Reader | JSON messages, with a stored example of each one that must still be read | 2 | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
+| Contract versioning and Tolerant Reader | JSON messages, with a stored example of each one that must still be read. Missing: the ones of the purchase | 2 | In progress | [`StoredExamplesTest`](../../backend/contracts/src/test/java/com/butaca/contracts/StoredExamplesTest.java), [`MessageExamplesTest`](../../backend/core/src/test/java/com/butaca/core/MessageExamplesTest.java) | [0013](../adr/0013-messages-through-kafka.md) |
 
 ## Data
 
@@ -42,7 +42,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Database per Service | One database and credentials per service, in one server | 2 | Planned | — | [0012](../adr/0012-four-services-one-database-server.md) |
 | Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | In progress | [`OrderState`](../../backend/core/src/main/java/com/butaca/core/booking/domain/OrderState.java), [`ApplyOrderMessage`](../../backend/core/src/main/java/com/butaca/core/booking/application/ApplyOrderMessage.java), [`ApplyOrderDeadlines`](../../backend/core/src/main/java/com/butaca/core/booking/application/ApplyOrderDeadlines.java) | [0003](../adr/0003-own-order-process.md) |
 | Choreographed saga | Show cancellation | Later | Planned | — | [0003](../adr/0003-own-order-process.md) |
-| Eventual consistency | Between services: a published show goes on sale when its message reaches Booking | 2 | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
+| Eventual consistency | Between services: a published show goes on sale when its message reaches Booking. Missing: two services | 2 | In progress | [`CatalogThroughKafkaTest`](../../backend/core/src/test/java/com/butaca/core/booking/CatalogThroughKafkaTest.java) | [0013](../adr/0013-messages-through-kafka.md) |
 | Transactional Outbox and CDC | All producers, with the event registry of Spring Modulith. CDC with Debezium is for later. Missing: the messages of the purchase | 2 and later | In progress | [`OutgoingRoutes`](../../backend/messaging/src/main/java/com/butaca/messaging/OutgoingRoutes.java), [`FailedMessagesJob`](../../backend/messaging/src/main/java/com/butaca/messaging/FailedMessagesJob.java) | [0013](../adr/0013-messages-through-kafka.md) |
 | CQRS and materialized views | Organizer sales in stage 3. The copy of the availability in Catalog is for later | 3 and later | Planned | — | — |
 | Sharding | Booking by `showId`, with 2 shards | 5 | Planned | — | — |

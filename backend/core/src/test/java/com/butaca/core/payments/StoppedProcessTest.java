@@ -4,6 +4,7 @@ import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.butaca.core.KafkaTestConfiguration;
 import com.butaca.core.payments.application.PaymentProvider;
 import com.butaca.core.payments.domain.Operation;
 import com.butaca.core.programs.Butaca;
@@ -12,13 +13,19 @@ import java.time.Duration;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** The process stops after the provider did its work and before the answer is saved. */
 @PaymentsTest
 class StoppedProcessTest {
+
+    /** The context of the test has none. */
+    private static final KafkaContainer KAFKA = KafkaTestConfiguration.newKafka();
 
     private static final Duration LIMIT = Duration.ofSeconds(20);
 
@@ -31,6 +38,16 @@ class StoppedProcessTest {
     @Autowired
     private PaymentProvider provider;
 
+    @BeforeAll
+    static void startKafka() {
+        KAFKA.start();
+    }
+
+    @AfterAll
+    static void stopKafka() {
+        KAFKA.stop();
+    }
+
     /** One restart for the four operations. The new instance also receives the unfinished commands again. */
     @Test
     void anotherInstanceFinishesEachOperationOnce(@Autowired PostgreSQLContainer postgres) {
@@ -41,6 +58,7 @@ class StoppedProcessTest {
 
         try (var restarted = Butaca.start(
                 postgres,
+                KAFKA,
                 simulator,
                 List.of(ReceivedResults.class),
                 "--butaca.payments.reconciliation-interval=200ms")) {

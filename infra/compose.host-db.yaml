@@ -1,9 +1,19 @@
-# Optional: publishes PostgreSQL on this computer, for a backend that runs outside Docker.
+# Optional: publishes PostgreSQL and Kafka on this computer, for a backend that runs outside Docker.
 # With Docker Desktop, containers of the edge network can then reach it through the host.
 services:
   postgres:
     networks: [data, host-access]
     ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
+
+  # Kafka tells each client which address to use next, so this computer needs a listener of its own: the
+  # name kafka only exists inside Docker
+  kafka:
+    environment:
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:9094,CONTROLLER://127.0.0.1:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:${KAFKA_PORT:-9094}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+    networks: [data, host-access]
+    ports: ["127.0.0.1:${KAFKA_PORT:-9094}:9094"]
 
 networks:
   host-access:

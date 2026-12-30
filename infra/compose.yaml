@@ -66,8 +66,8 @@ services:
       - ./postgres/create-provider-database.sql:/create-provider-database.sql:ro
       - postgres-secrets:/run/butaca:ro
 
-  # Carries the messages between services. No service needs it yet to start. One node, which is also its
-  # own controller. It has no authentication, so only the data network reaches it
+  # Carries the messages between modules and services. One node, which is also its own controller. It has no
+  # authentication, so only the data network reaches it
   kafka:
     image: apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
     environment:
@@ -145,10 +145,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # Only for the first start, so the sample shows go on sale at once. Without Kafka, core starts and
+      # works, and its messages leave later
+      kafka:
+        condition: service_healthy
     environment:
       # One file for each secret, so docker inspect does not show them
       SPRING_CONFIG_IMPORT: configtree:/run/butaca/
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/butaca
+      SPRING_KAFKA_BOOTSTRAPSERVERS: kafka:9092
       # The issuer is the address inside the token, the one of the browser. The keys come from the network
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: http://localhost:${BUTACA_PORT:-8090}/auth/realms/butaca
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/auth/realms/butaca/protocol/openid-connect/certs

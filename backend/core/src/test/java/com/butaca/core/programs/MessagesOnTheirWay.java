@@ -1,31 +1,41 @@
 package com.butaca.core.programs;
 
 import com.butaca.shared.OrderId;
+import com.butaca.shared.ShowId;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 /**
  * What was sent and nobody has handled yet. Every test that waits for the messages asks here.
  *
  * <p>A message leaves the registry of its program when Kafka confirms it, not when somebody handles it. So the
- * registries are not enough: what each consumer group has not handled counts too. No message of the purchase
- * goes through Kafka yet, so there are no groups.
+ * registries are not enough: what each consumer group has not handled counts too. The groups are the ones that
+ * the programs declare, so nobody has to add them here.
  */
-public final class MessagesOnTheirWay {
+public final class MessagesOnTheirWay implements AutoCloseable {
 
     private final ModuleDatabases databases;
     private final List<ConsumerGroup> groups;
 
-    public MessagesOnTheirWay(ModuleDatabases databases, List<ConsumerGroup> groups) {
+    public MessagesOnTheirWay(ModuleDatabases databases, List<? extends ConsumerGroup> groups) {
         this.databases = databases;
-        this.groups = List.copyOf(groups);
+        this.groups = new CopyOnWriteArrayList<>(groups);
+    }
+
+    /** Of a program that started later. */
+    void add(ConsumerGroup group) {
+        groups.add(group);
     }
 
     /** One that receives messages from Kafka. */
     @FunctionalInterface
-    public interface ConsumerGroup {
+    public interface ConsumerGroup extends AutoCloseable {
         Progress progress();
+
+        @Override
+        default void close() {}
     }
 
     /**
@@ -43,6 +53,10 @@ public final class MessagesOnTheirWay {
     /** Kafka does not say of which order a message is, so any message of a group counts. */
     public List<String> of(OrderId order) {
         return pending("strpos(serialized_event, ?) > 0", order.value().toString());
+    }
+
+    public List<String> of(ShowId show) {
+        return pending("strpos(serialized_event, ?) > 0", show.value().toString());
     }
 
     public List<String> of(OrderId order, Class<?> type) {
@@ -79,5 +93,10 @@ public final class MessagesOnTheirWay {
 
     private List<Progress> progress() {
         return groups.stream().map(ConsumerGroup::progress).toList();
+    }
+
+    @Override
+    public void close() {
+        groups.forEach(ConsumerGroup::close);
     }
 }

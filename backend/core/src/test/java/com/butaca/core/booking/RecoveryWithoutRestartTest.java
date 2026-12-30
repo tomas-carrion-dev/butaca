@@ -8,6 +8,7 @@ import com.butaca.contracts.payments.PaymentAuthorized;
 import com.butaca.contracts.payments.PaymentDeclined;
 import com.butaca.contracts.payments.PaymentUnavailable;
 import com.butaca.contracts.payments.PaymentVoided;
+import com.butaca.core.KafkaTestConfiguration;
 import com.butaca.core.booking.MessageFaults.Moment;
 import com.butaca.core.booking.WholePurchase.Purchase;
 import com.butaca.core.payments.PaymentsTest;
@@ -33,6 +34,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -48,6 +50,8 @@ class RecoveryWithoutRestartTest {
             Set.of(PaymentAuthorized.class, PaymentDeclined.class, PaymentUnavailable.class);
     private static final int PURCHASES_OF_EACH_BUYER = 6;
 
+    private static final KafkaContainer KAFKA = KafkaTestConfiguration.newKafka();
+
     private static Butaca butaca;
 
     @Autowired
@@ -58,6 +62,7 @@ class RecoveryWithoutRestartTest {
 
     @BeforeAll
     static void start(@Autowired PostgreSQLContainer postgres, @Autowired ProviderSimulator simulator) {
+        KAFKA.start();
         butaca = startInstance(postgres, simulator);
     }
 
@@ -66,6 +71,7 @@ class RecoveryWithoutRestartTest {
         if (butaca != null) {
             butaca.close();
         }
+        KAFKA.stop();
     }
 
     /** A test that fails must not leave its faults to the next one. */
@@ -79,6 +85,7 @@ class RecoveryWithoutRestartTest {
     private static Butaca startInstance(PostgreSQLContainer postgres, ProviderSimulator simulator) {
         return Butaca.start(
                 postgres,
+                KAFKA,
                 simulator,
                 WholePurchase.TEST_BEANS,
                 "--spring.datasource.hikari.maximum-pool-size=20",

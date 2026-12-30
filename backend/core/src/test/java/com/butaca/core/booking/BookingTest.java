@@ -1,5 +1,6 @@
 package com.butaca.core.booking;
 
+import com.butaca.core.KafkaTest;
 import com.butaca.core.PostgresTestConfiguration;
 import com.butaca.core.WithoutPayments;
 import com.butaca.core.ticketing.TicketingScenario;
@@ -29,6 +30,7 @@ import org.springframework.context.annotation.Import;
             "butaca.events.resubmission-interval=1h"
         })
 @AutoConfigureMockMvc
+@KafkaTest
 @TypeExcludeFilters(WithoutPayments.class)
 @Import({
     PostgresTestConfiguration.class,
