@@ -234,7 +234,8 @@ kafka_port() { # network, host
 }
 kafka_creates_no_topic_by_itself() {
   echo lost | kafka console-producer --topic wrong-name --command-property max.block.ms=3000 > /dev/null 2>&1 || true
-  [[ $(kafka topics --list) != *wrong-name* ]]
+  local topics
+  topics=$(kafka topics --list) && [[ $topics != *wrong-name* ]]
 }
 save_a_message() {
   kafka topics --create --topic survivors --partitions 1 > /dev/null &&
