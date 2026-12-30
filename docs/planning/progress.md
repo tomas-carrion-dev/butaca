@@ -10,7 +10,7 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 2, phase 1. Stage 1 is finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04, S2-07, S2-08 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04, S2-07, S2-08, S2-09 |
 | **Published** | [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), in `main`. `develop` has `0.2.0-SNAPSHOT` |
 | **Next** | Phase 1, messages through Kafka: [S2-05](stage-2.md#s2-05-messages-between-booking-and-payments) and [S2-06](stage-2.md#s2-06-messages-between-booking-and-ticketing) |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak, PostgreSQL and Kafka. A published show and its sales policy reach Booking through Kafka. The other messages do not use it yet, and `core` starts without it. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
@@ -19,14 +19,13 @@ The current state of the project and how it got here. Read it first when resumin
 
 | # | Item | Closes with |
 |---|---|---|
-| 1 | Nothing updates the pinned versions of actions, CI tools and container images | [S2-09](stage-2.md#s2-09-ci-and-compose-ready-for-more-services), with Dependabot |
+| 1 | Nothing updates the tools that CI downloads, such as Gitleaks and OSV-Scanner. Dependabot has not run yet: GitHub only reads its configuration from `main` | A decision about the tools. The rest, with the first PRs of Dependabot after `v0.2.0` |
 | 2 | Rules marked **[CI: test]** need features to test: pagination, idempotency, query counts | The task that adds each feature |
 | 4 | The project uses PostgreSQL 18, and 19 is already out. It no longer waits for Debezium, which is not used | A decision about the upgrade |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | Stage 3, before its first load test |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
 | 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Without a date: it is [for later](roadmap.md#left-for-later) |
-| 10 | A message of the registry that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | When the start stops delivering them without a filter. [S2-03](stage-2.md#s2-03-kafka-and-the-common-messaging-module) closed it for the messages that arrive through Kafka: they go to a dead-letter topic, and the service starts |
 | 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | [S2-16](stage-2.md#s2-16-shows-that-already-started) |
 | 12 | Two concepts of stage 1 are still *In progress* in the [matrix](concept-matrix.md): the interceptors only add the token, and no service is provided by a route | A decision by the maintainer: which stage needs them, or a comparison in an ADR |
 | 13 | The guided code reviews of the critical tasks S1-08, S1-10, S1-11, S1-12, S1-13, S1-14 and S1-23 are pending, although their PRs are merged | The maintainer, with the explanation that S1-25 asks for |
@@ -34,6 +33,21 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-30. S2-09, CI and Compose ready for more services
+
+[PR #53](https://github.com/tomas-carrion-dev/butaca/pull/53)
+
+- **Done:** CI, the releases and `verify.sh` read [one list of services](../../infra/README.md#add-a-service), and CI fails if a published version would not have all of them. The Java services have a readiness check that asks for the database and not for Kafka. When `core` stops, it finishes the messages that it is handling before it closes the database. When it starts, a message of the registry that cannot be read no longer stops it.
+- **Dependabot:** it covers the actions, Maven, npm, the two `Dockerfile` and Compose, once a week and towards `develop`. **It has not run yet**, because GitHub only reads its configuration from `main`. [What it does not change](../../infra/README.md#review-an-update-of-dependabot) is written for whoever reviews its PRs.
+- **Found and fixed:**
+  - When a service stopped, Modulith read every unfinished message again, and Spring logged the error of an unreadable one with its content. It could be a name or the payment token. Now the error only has its type.
+  - Kafka gives several messages at once, and a consumer that was stopping still handled the ones that it had read. Now it ends the current one.
+  - Dependabot could not change the image of PostgreSQL, because an anchor of YAML was between `image:` and its name.
+  - `FailedMessagesTest` failed sometimes: it now saves its messages by hand, instead of making them fail first.
+- **Evidence:** each protection was removed in a disposable copy and its test failed. The details are in the PR.
+- **Known limits:** the steps of `release.yml` ran here with the real list, but without a registry. The first version that uses them is `v0.2.0`.
+- **Next:** the messages of the purchase (S2-05 and S2-06).
 
 ### 2026-12-30. S2-08, messages between Catalog and Booking
 

@@ -57,11 +57,11 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Rate limit, Fixed Window | Public queries | 3 | Planned | — | — |
 | Rate limit, Sliding Window | Purchase attempts per user | 3 | Planned | — | — |
 | Load shedding | Waiting Room and the services drop the least critical work first | 3 | Planned | — | — |
-| Startup, liveness and readiness health checks | All services; liveness does not depend on the database | 2 and 4 | Planned | — | — |
+| Startup, liveness and readiness health checks | All services; liveness does not depend on the database. Missing: startup and liveness | 2 and 4 | In progress | [`application.yaml`](../../backend/core/src/main/resources/application.yaml), [`compose.yaml`](../../infra/compose.yaml) | — |
 | Dead-Letter Queue | All consumers. Missing: the ones of the purchase | 2 | In progress | [`FailedDeliveries`](../../backend/messaging/src/main/java/com/butaca/messaging/FailedDeliveries.java), [`ReturnFailedMessages`](../../backend/messaging/src/main/java/com/butaca/messaging/ReturnFailedMessages.java) | [0013](../adr/0013-messages-through-kafka.md) |
 | Redundancy and replication | 3 brokers and a PostgreSQL replica | 4 | Planned | — | — |
 | Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`StartOrder`](../../backend/core/src/main/java/com/butaca/core/booking/application/StartOrder.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java), [`ProcessOperation`](../../backend/provider-simulator/src/main/java/com/butaca/provider/application/ProcessOperation.java), [`FulfilCommand`](../../backend/core/src/main/java/com/butaca/core/payments/application/FulfilCommand.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
-| Graceful shutdown | Finishes or returns work in progress | 2 | Planned | — | — |
+| Graceful shutdown | Finishes or returns work in progress | 2 | Done | [`WorkInProgress`](../../backend/messaging/src/main/java/com/butaca/messaging/WorkInProgress.java), [`StopAndStartTest`](../../backend/messaging/src/test/java/com/butaca/messaging/StopAndStartTest.java) | — |
 | Chaos testing | Random purchases with failures and restarts in stage 1; Toxiproxy in Compose, then pod failures | 1, 3 and 4 | In progress | [`RandomPurchasesTest`](../../backend/core/src/test/java/com/butaca/core/invariants/RandomPurchasesTest.java) | — |
 
 ## Scalability

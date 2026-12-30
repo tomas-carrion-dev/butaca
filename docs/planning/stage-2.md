@@ -128,6 +128,7 @@ flowchart LR
   - Each message has its stored example.
 
 ### S2-09. CI and Compose ready for more services
+- **Status:** ✅ Done in [PR #53](https://github.com/tomas-carrion-dev/butaca/pull/53)
 - **Depends on:** S2-08
 - **Files:** `.github/`, `infra/`, the health and the shutdown of `backend/`
 - **Do:** one list of images for CI, the releases and the environment. Dependabot for the pinned versions. One health check that every service can use, also without a web API, and a shutdown that finishes or returns the work in progress.
