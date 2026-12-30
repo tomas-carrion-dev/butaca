@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the local environment on a disposable copy, with its own name, port and volumes.
 # With BUTACA_VERSION it checks the images of that version. Without it, it builds them.
-# Needs Docker and curl. Takes about two minutes, and longer the first time, when it builds the images.
+# Needs Docker, Node.js and curl. Takes about two minutes, and longer the first time, when it builds the images.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -12,8 +12,11 @@ if [ -n "${BUTACA_VERSION:-}" ]; then files+=(--file compose.published.yaml); fi
 site=http://localhost:$BUTACA_PORT
 auth=$site/auth
 roles=(buyer organizer gate-staff)
-# The images of this repo
-own=(core provider-simulator nginx)
+# The services of this repo, and the ones of them that are in Java
+services=$(node own-services.mjs)
+read -ra own <<< "${services//$'\n'/ }"
+java=()
+for service in "${own[@]}"; do [ "$service" = nginx ] || java+=("$service"); done
 failed=0
 
 # Git Bash on Windows would change the paths of the containers
@@ -268,6 +271,45 @@ failed_messages_return() {
   [ "$answer" = "message-type:Verify"$'\t'"failed" ]
 }
 
+# The one that its health check asks
+health_address() { # service
+  docker inspect --format '{{range .Config.Healthcheck.Test}}{{println .}}{{end}}' "$(compose ps --quiet "$1")" |
+    grep '^http'
+}
+readiness() { # service
+  compose exec -T "$1" /usr/bin/wget -q -T 15 -O - "$(health_address "$1")" 2>&1 || true
+}
+java_services_are_ready_without_details() {
+  local service
+  for service in "${java[@]}"; do
+    [ "$(readiness "$service")" = '{"status":"UP"}' ] || return 1
+  done
+}
+java_services_are_not_ready() {
+  local service
+  for service in "${java[@]}"; do
+    [[ $(readiness "$service") == *' 503'* ]] || return 1
+  done
+}
+# Nginx answers with the website or an error, and never with the health
+nobody_outside_reaches_actuator() {
+  local start path answer
+  for start in '' api/ api/../ api/%2e%2e/; do
+    for path in actuator/health/readiness actuator; do
+      answer=$(http --path-as-is "$site/$start$path") && [ -n "$answer" ] || return 1
+      [[ $answer != *'"UP"'* && $answer != *'"_links"'* ]] || return 1
+    done
+  done
+}
+# Docker gives 137 to what it had to kill. Java ends with 143 after the signal to stop, and Nginx with 0
+own_containers_stop_by_themselves() {
+  local service code
+  compose --progress quiet stop "${own[@]}" || return 1
+  for service in "${own[@]}"; do
+    code=$(docker inspect --format '{{.State.ExitCode}}' "$(compose ps --all --quiet "$service")")
+    case $code in 0 | 143) ;; *) return 1 ;; esac
+  done
+}
 own_containers_are_not_root() {
   local service user
   for service in "${own[@]}"; do
@@ -275,18 +317,14 @@ own_containers_are_not_root() {
     case $user in '' | root* | 0*) return 1 ;; esac
   done
 }
-can_write() { # service, file, address. The three images have wget, so it is what writes
+can_write() { # service, file, address. Every image has wget, so it is what writes
   compose exec -T "$1" /usr/bin/wget -q -O "$2" "$3" 2> /dev/null
 }
 own_containers_write_only_in_memory() {
   local service memory disk address
   for service in "${own[@]}"; do
-    memory=/tmp disk=/app
-    case $service in
-      core) address='http://127.0.0.1:8091/api/v1/shows?limit=1' ;;
-      provider-simulator) address='http://127.0.0.1:8092/v1/ledger?reference=verify' ;;
-      nginx) memory=/run disk=/usr/share/nginx/html address=http://127.0.0.1:8080/ ;;
-    esac
+    memory=/tmp disk=/app address=$(health_address "$service")
+    if [ "$service" = nginx ]; then memory=/run disk=/usr/share/nginx/html address=http://127.0.0.1:8080/; fi
     can_write "$service" "$memory/verify" "$address" || return 1
     ! can_write "$service" "$disk/verify" "$address" || return 1
     [ "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$(compose ps --quiet "$service")")" = true ] ||
@@ -370,8 +408,10 @@ check 'the simulator cannot open the database of core' provider_cannot_open_the_
 check 'the images of the repo do not run as root' own_containers_are_not_root
 check 'the images of the repo write only in memory' own_containers_write_only_in_memory
 check 'docker inspect shows no password' inspect_shows_no_password
-check 'the logs of core are JSON' logs_are_json core
-check 'the logs of the simulator are JSON' logs_are_json provider-simulator
+for service in "${java[@]}"; do check "the logs of $service are JSON" logs_are_json "$service"; done
+check 'the readiness of the Java services shows no details' java_services_are_ready_without_details
+check 'nobody outside Docker reaches the readiness' nobody_outside_reaches_actuator
+check 'the images of the repo stop by themselves' own_containers_stop_by_themselves
 
 passwords=$(all_passwords)
 compose --progress quiet down
@@ -380,5 +420,9 @@ check 'the passwords stay the same' [ "$(all_passwords)" = "$passwords" ]
 check 'the data stays' [ "$(sql "SELECT to_regnamespace('survivor')")" = survivor ]
 check 'the message is still in Kafka' the_message_stays
 check 'the accounts still log in' can_log_in buyer
+compose --progress quiet stop kafka
+check 'the Java services are ready without Kafka' java_services_are_ready_without_details
+compose --progress quiet stop postgres
+check 'the Java services are not ready without PostgreSQL' java_services_are_not_ready
 
 exit "$failed"
