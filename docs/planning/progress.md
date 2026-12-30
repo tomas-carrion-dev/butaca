@@ -11,7 +11,7 @@ The current state of the project and how it got here. Read it first when resumin
 |---|---|
 | **Stage** | 2, phase 2. Phase 1 is finished. Stage 1 is finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
 | **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04, S2-05, S2-06, S2-07, S2-08, S2-09 |
-| **Published** | [`v0.2.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.2.0), in `main` |
+| **Published** | [`v0.2.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.2.0), in `main`. `develop` has `0.3.0-SNAPSHOT` |
 | **Next** | Phase 2, the three moves: [S2-10](stage-2.md#s2-10-payments) |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak, PostgreSQL and Kafka. A published show and its sales policy reach Booking through Kafka, and so do the commands and the results of each payment, the paid orders and the result of issuing their tickets. `core` starts without it. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
@@ -19,7 +19,7 @@ The current state of the project and how it got here. Read it first when resumin
 
 | # | Item | Closes with |
 |---|---|---|
-| 1 | Nothing updates the tools that CI downloads, such as Gitleaks and OSV-Scanner. Dependabot has not run yet: GitHub only reads its configuration from `main` | A decision about the tools. The rest, with the first PRs of Dependabot after `v0.2.0` |
+| 1 | Nothing updates the tools that CI downloads, such as Gitleaks and OSV-Scanner. Dependabot runs since `v0.2.0`. Its first PRs also propose Node 26, Java 27 for the image of Maven and another line of Nginx, which are not simple updates | A decision about the tools and about those versions |
 | 2 | Rules marked **[CI: test]** need features to test: pagination, idempotency, query counts | The task that adds each feature |
 | 4 | The project uses PostgreSQL 18, and 19 is already out. It no longer waits for Debezium, which is not used | A decision about the upgrade |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
@@ -33,6 +33,16 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-30. Version 0.2.0
+
+[Release](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.2.0), [PR #55](https://github.com/tomas-carrion-dev/butaca/pull/55)
+
+- **Done:** the version that closes phase 1 of stage 2, in `main` and in the registry. Every message between the modules goes through Kafka, and `core` is still one program. `develop` goes on with `0.3.0-SNAPSHOT`.
+- **Evidence:** the steps of `release.yml` that read the list of services ran on GitHub for the first time, and passed. The three published digests are the ones that were tested. From a clean clone of the tag, without an account and with the images downloaded from the registry, `verify.sh` passed its 48 checks.
+- **Found:** the first build of the candidate failed because Maven Central rejected the downloads of that runner with a 429. The same commit passed when it ran again. Nothing changed in `release.yml`, so it can happen again.
+- **Known limits:** going back to `v0.1.1` with the same data is not supported. [`infra/README.md`](../../infra/README.md#run-a-published-version) says why.
+- **Next:** phase 2, first Payments (S2-10), when the maintainer asks for it.
 
 ### 2026-12-30. S2-06, messages between Booking and Ticketing
 
