@@ -12,11 +12,14 @@ import com.butaca.core.programs.Program;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import org.springframework.context.ApplicationContext;
+import org.springframework.kafka.listener.AbstractMessageListenerContainer;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -111,9 +114,19 @@ final class RunningButaca implements AutoCloseable {
             await().atMost(Duration.ofSeconds(LIMIT_IN_SECONDS)).until(() -> cut.size() >= LISTENERS_CUT_SHORT);
         } finally {
             count(application);
+            doNotWaitForTheConsumers(application);
             program.stop();
             cut.stopProcess();
         }
+    }
+
+    /** As a process that is cut. By default, it would wait 10 seconds for each consumer that is held. */
+    private static void doNotWaitForTheConsumers(ApplicationContext application) {
+        var consumers = (List<?>) Objects.requireNonNull(
+                ReflectionTestUtils.getField(application.getBean("messagingStart"), "consumers"));
+        consumers.forEach(consumer -> ((AbstractMessageListenerContainer<?, ?>) consumer)
+                .getContainerProperties()
+                .setShutdownTimeout(1));
     }
 
     private void count(ApplicationContext application) {
