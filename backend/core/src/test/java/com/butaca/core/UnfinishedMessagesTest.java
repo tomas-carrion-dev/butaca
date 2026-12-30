@@ -2,17 +2,30 @@ package com.butaca.core;
 
 import static com.butaca.core.programs.ButacaModule.BOOKING;
 import static com.butaca.core.programs.ButacaModule.CATALOG;
+import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.butaca.contracts.MessageHeaders;
+import com.butaca.contracts.booking.AuthorizePayment;
+import com.butaca.contracts.booking.CapturePayment;
+import com.butaca.contracts.booking.RefundPayment;
+import com.butaca.contracts.booking.VoidPayment;
 import com.butaca.contracts.catalog.GeneralAdmissionSection;
 import com.butaca.contracts.catalog.SalesPolicy;
 import com.butaca.contracts.catalog.SalesPolicyChanged;
 import com.butaca.contracts.catalog.ShowPublished;
+import com.butaca.contracts.payments.PaymentAuthorized;
+import com.butaca.contracts.payments.PaymentCaptureFailed;
+import com.butaca.contracts.payments.PaymentCaptured;
+import com.butaca.contracts.payments.PaymentDeclined;
+import com.butaca.contracts.payments.PaymentRefunded;
+import com.butaca.contracts.payments.PaymentUnavailable;
+import com.butaca.contracts.payments.PaymentVoided;
 import com.butaca.core.payments.ProviderSimulator;
 import com.butaca.core.programs.Butaca;
 import com.butaca.shared.Money;
+import com.butaca.shared.OrderId;
 import com.butaca.shared.SectionId;
 import com.butaca.shared.ShowId;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +39,11 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -35,15 +53,30 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 /** What v0.1.1 saved and did not deliver is delivered after the update, although its listeners changed. */
+@ExtendWith(OutputCaptureExtension.class)
 class UnfinishedMessagesTest {
 
     private static final PostgreSQLContainer POSTGRES = PostgresTestConfiguration.newPostgres();
     private static final KafkaContainer KAFKA = KafkaTestConfiguration.newKafka();
 
-    private static final String LISTENERS = "com.butaca.core.booking.infrastructure.";
-    private static final String MIGRATION = "db/migration/__root/V2__send_unfinished_show_messages_to_kafka.sql";
+    private static final String BOOKING_LISTENERS = "com.butaca.core.booking.infrastructure.";
+    private static final String RESULTS_LISTENER = BOOKING_LISTENERS + "PaymentResultsListener";
+    private static final String COMMANDS_LISTENER = "com.butaca.core.payments.infrastructure.PaymentCommandListener";
     private static final Instant SALES_OPEN_AT = Instant.parse("2027-01-10T10:00:00Z");
     private static final ShowId SHOW = new ShowId(UUID.randomUUID());
+    private static final OrderId TO_AUTHORIZE = new OrderId(UUID.randomUUID());
+    private static final OrderId TO_VOID = new OrderId(UUID.randomUUID());
+    /** Without a payment, so the only effect of these commands is an error in the logs. */
+    private static final OrderId UNKNOWN = new OrderId(UUID.randomUUID());
+
+    private static final List<Record> RESULTS = List.of(
+            new PaymentAuthorized(headers(), UNKNOWN),
+            new PaymentDeclined(headers(), UNKNOWN),
+            new PaymentUnavailable(headers(), UNKNOWN),
+            new PaymentCaptured(headers(), UNKNOWN),
+            new PaymentCaptureFailed(headers(), UNKNOWN),
+            new PaymentVoided(headers(), UNKNOWN),
+            new PaymentRefunded(headers(), UNKNOWN));
 
     private static ProviderSimulator simulator;
     private static Butaca butaca;
@@ -52,8 +85,15 @@ class UnfinishedMessagesTest {
     static void updateWithUnfinishedMessages() throws SQLException {
         Startables.deepStart(POSTGRES, KAFKA).join();
         createTheRegistryOfTheEarlierVersion();
-        leaveUnfinished("FAILED", published(), "ShowPublishedListener");
-        leaveUnfinished("PUBLISHED", policyChanged(), "SalesPolicyChangedListener");
+        leaveUnfinished("FAILED", published(), BOOKING_LISTENERS + "ShowPublishedListener");
+        leaveUnfinished("PUBLISHED", policyChanged(), BOOKING_LISTENERS + "SalesPolicyChangedListener");
+        leaveUnfinished("PUBLISHED", authorization(), COMMANDS_LISTENER);
+        leaveUnfinished("FAILED", new VoidPayment(headers(), TO_VOID, SHOW), COMMANDS_LISTENER);
+        leaveUnfinished("PROCESSING", new CapturePayment(headers(), UNKNOWN, SHOW), COMMANDS_LISTENER);
+        leaveUnfinished("FAILED", new RefundPayment(headers(), UNKNOWN, SHOW), COMMANDS_LISTENER);
+        for (var result : RESULTS) {
+            leaveUnfinished("FAILED", result, RESULTS_LISTENER);
+        }
         simulator = new ProviderSimulator(POSTGRES);
         butaca = Butaca.start(POSTGRES, KAFKA, simulator, List.of());
     }
@@ -71,7 +111,7 @@ class UnfinishedMessagesTest {
     }
 
     @Test
-    void theyAreDeliveredThroughKafka() {
+    void theyAreDeliveredThroughKafka(CapturedOutput output) {
         await().atMost(Duration.ofSeconds(30))
                 .untilAsserted(
                         () -> assertThat(butaca.messagesOnTheirWay().all()).isEmpty());
@@ -80,11 +120,41 @@ class UnfinishedMessagesTest {
                 .isOne();
         assertThat(inBooking("SELECT version FROM booking.sales_policy WHERE show_id = ?"))
                 .isEqualTo(2);
+        await().atMost(Duration.ofSeconds(30))
+                .untilAsserted(() -> assertThat(statusOf(TO_AUTHORIZE)).isEqualTo("AUTHORIZED"));
+        assertThat(statusOf(TO_VOID)).isEqualTo("VOIDED");
+        // Their orders do not exist, and whoever receives them says it
+        assertThat(output.getAll())
+                .contains("order " + UNKNOWN.value() + " has no payment for CAPTURE")
+                .contains("order " + UNKNOWN.value() + " has no payment for REFUND");
+        assertThat(RESULTS)
+                .allSatisfy(result -> assertThat(output.getAll().lines())
+                        .anyMatch(line -> line.contains("which does not exist")
+                                && line.contains(idOf(result).toString())));
     }
 
-    /** The migration has the name of a class of Modulith, which another version can change. */
-    @Test
-    void theMigrationNamesTheListenerThatSendsToKafka() throws Exception {
+    private static UUID idOf(Record result) {
+        return UUID.fromString(
+                JsonMapper.shared().valueToTree(result).at("/headers/messageId").stringValue());
+    }
+
+    private static String statusOf(OrderId order) {
+        return butaca.databases()
+                .of(PAYMENTS)
+                .sql("SELECT status FROM payments.payment WHERE order_id = ?")
+                .param(order.value())
+                .query(String.class)
+                .single();
+    }
+
+    /** The migrations have the name of a class of Modulith, which another version can change. */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "V2__send_unfinished_show_messages_to_kafka.sql",
+                "V3__send_unfinished_payment_messages_to_kafka.sql"
+            })
+    void theMigrationNamesTheListenerThatSendsToKafka(String file) throws Exception {
         var listeners = butaca.bean(CATALOG, TransactionTemplate.class).execute(transaction -> {
             transaction.setRollbackOnly();
             butaca.programOf(CATALOG).application().publishEvent(published());
@@ -98,7 +168,7 @@ class UnfinishedMessagesTest {
                     .list();
         });
 
-        var migration = new ClassPathResource(MIGRATION).getContentAsString(StandardCharsets.UTF_8);
+        var migration = new ClassPathResource("db/migration/__root/" + file).getContentAsString(StandardCharsets.UTF_8);
         assertThat(listeners)
                 .singleElement()
                 .satisfies(listener -> assertThat(migration).contains("SET listener_id = '" + listener + "'"));
@@ -130,7 +200,7 @@ class UnfinishedMessagesTest {
                         VALUES (gen_random_uuid(), ?, ?, ?, now() - INTERVAL '1 hour', ?, 1)
                         """)) {
             var type = message.getClass().getName();
-            insert.setString(1, LISTENERS + listener + ".on(" + type + ")");
+            insert.setString(1, listener + ".on(" + type + ")");
             insert.setString(2, type);
             insert.setString(3, JsonMapper.shared().writeValueAsString(message));
             insert.setString(4, status);
@@ -150,6 +220,11 @@ class UnfinishedMessagesTest {
                 new SalesPolicy(1, SALES_OPEN_AT, 4),
                 List.of(),
                 List.of(floor));
+    }
+
+    private static AuthorizePayment authorization() {
+        return new AuthorizePayment(
+                headers(), TO_AUTHORIZE, SHOW, new Money(4500, Currency.getInstance("EUR")), "tok_ok");
     }
 
     private static SalesPolicyChanged policyChanged() {

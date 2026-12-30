@@ -10,13 +10,11 @@ import com.butaca.core.payments.application.PaymentOrder;
 import com.butaca.core.payments.application.Purchase;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.ShowId;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Not with {@code @ApplicationModuleListener}: it would keep a transaction open during the call to the
- * provider. The order and the operation identify each attempt, so the id of the message is not saved.
+ * The order and the operation identify each attempt, so the id of the message is not saved. When a method
+ * returns, the attempt is in the database and the command counts as handled.
  */
 @Component
 class PaymentCommandListener {
@@ -27,28 +25,20 @@ class PaymentCommandListener {
         this.fulfilCommand = fulfilCommand;
     }
 
-    @Async
-    @TransactionalEventListener
     void on(AuthorizePayment message) {
         fulfilCommand.authorize(
                 order(message.headers(), message.orderId(), message.showId()),
                 new Purchase(message.orderId(), message.amount(), message.paymentToken()));
     }
 
-    @Async
-    @TransactionalEventListener
     void on(CapturePayment message) {
         fulfilCommand.capture(order(message.headers(), message.orderId(), message.showId()));
     }
 
-    @Async
-    @TransactionalEventListener
     void on(VoidPayment message) {
         fulfilCommand.voidPayment(order(message.headers(), message.orderId(), message.showId()));
     }
 
-    @Async
-    @TransactionalEventListener
     void on(RefundPayment message) {
         fulfilCommand.refund(order(message.headers(), message.orderId(), message.showId()));
     }

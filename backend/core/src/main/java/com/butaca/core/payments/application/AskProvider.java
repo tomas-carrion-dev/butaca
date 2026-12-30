@@ -25,7 +25,8 @@ class AskProvider {
     private final TransactionOperations transaction;
     private final DispatchDeadline deadline;
 
-    private record SavedRequest(ProviderRequest request, Instant sendBefore) {}
+    /** An attempt that is already in the database, and until when its request can leave. */
+    record SavedRequest(ProviderRequest request, Instant sendBefore) {}
 
     AskProvider(
             PaymentProvider provider,
@@ -38,9 +39,9 @@ class AskProvider {
         this.deadline = deadline;
     }
 
-    /** @param decision saves the attempt in the database and returns its request, if there is one */
-    void ask(Supplier<Optional<ProviderRequest>> decision) {
-        var next = save(decision);
+    /** Calls, saves the answer, and does the same with what follows from it. */
+    void ask(SavedRequest saved) {
+        var next = Optional.of(saved);
         while (next.isPresent()) {
             var request = next.get().request();
             var answer = send(next.get());
@@ -52,16 +53,19 @@ class AskProvider {
         switch (attempt) {
             case Lookup(var key, var arrivalOver) -> {
                 var answer = provider.find(key).orElseGet(() -> arrivalOver ? new NotProcessed() : new Unknown());
-                ask(() -> recordAnswer.record(key, Operation.AUTHORIZE, answer));
+                save(() -> recordAnswer.record(key, Operation.AUTHORIZE, answer))
+                        .ifPresent(this::ask);
             }
             case Repetition(var request) -> {
                 var answer = provider.send(request);
-                ask(() -> recordAnswer.record(request.key(), request.operation(), answer));
+                save(() -> recordAnswer.record(request.key(), request.operation(), answer))
+                        .ifPresent(this::ask);
             }
         }
     }
 
-    private Optional<SavedRequest> save(Supplier<Optional<ProviderRequest>> step) {
+    /** @param step saves the attempt in the database and returns its request, if there is one */
+    Optional<SavedRequest> save(Supplier<Optional<ProviderRequest>> step) {
         return transaction.execute(_ -> {
             // Before the first statement, so it never starts later than the time of the attempt in the database
             var sendBefore = deadline.fromNow();

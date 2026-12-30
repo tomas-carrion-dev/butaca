@@ -53,6 +53,20 @@ class RepeatedCommandTest {
         checkItHappenedOnce(order, operation);
     }
 
+    /** As when Kafka does not know that it was handled. */
+    @ParameterizedTest
+    @EnumSource
+    void theSameMessageAgain(Operation operation) {
+        var order = scenario.readyFor(operation, APPROVED);
+        var command = PaymentsScenario.command(order, operation);
+        for (int delivery = 0; delivery < 3; delivery++) {
+            scenario.send(command);
+            scenario.awaitNoMessageOf(order);
+        }
+
+        checkItHappenedOnce(order, operation);
+    }
+
     @ParameterizedTest
     @EnumSource
     void allAtOnce(Operation operation) throws Exception {

@@ -92,13 +92,17 @@ class PaymentsScenario {
     }
 
     void send(OrderId order, Operation operation) {
-        send(
-                switch (operation) {
-                    case AUTHORIZE -> authorization(order, APPROVED);
-                    case CAPTURE -> new CapturePayment(headers(order), order, showOf(order));
-                    case VOID -> new VoidPayment(headers(order), order, showOf(order));
-                    case REFUND -> new RefundPayment(headers(order), order, showOf(order));
-                });
+        send(command(order, operation));
+    }
+
+    /** With an id of its own. */
+    static Object command(OrderId order, Operation operation) {
+        return switch (operation) {
+            case AUTHORIZE -> authorization(order, APPROVED);
+            case CAPTURE -> new CapturePayment(headers(order), order, showOf(order));
+            case VOID -> new VoidPayment(headers(order), order, showOf(order));
+            case REFUND -> new RefundPayment(headers(order), order, showOf(order));
+        };
     }
 
     void send(Object command) {
