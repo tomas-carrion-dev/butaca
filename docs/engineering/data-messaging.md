@@ -1,6 +1,6 @@
 # Data and messaging guide
 
-Read before touching SQL, migrations, events, Kafka or Protobuf. It adds to [`standards.md`](standards.md). Message names, topics and keys are in [`contracts.md`](../architecture/contracts.md).
+Read before touching SQL, migrations, events or Kafka. It adds to [`standards.md`](standards.md). Message names, topics and keys are in [`contracts.md`](../architecture/contracts.md).
 
 ## Inventory SQL
 
@@ -27,19 +27,41 @@ The model is explained in [ADR 0004](../adr/0004-inventory-concurrency.md).
 - Create indexes on large tables with `CONCURRENTLY`.
 - Each migration must work with the previous application version. Otherwise a rollback fails.
 
+## Sending, from stage 2
+
+The decision and its costs are in [ADR 0013](../adr/0013-messages-through-kafka.md). How to publish from the code is in [`java-spring.md`](java-spring.md#events).
+
+- The topic and the key of each message are configuration of the service that sends it. `contracts` does not know Kafka or Spring.
+- A message is complete only when Kafka confirms it, with `acks=all` and an idempotent producer.
+- The longest time to send must be shorter than the time after which the registry sends again. Otherwise the same message leaves twice.
+- The service that publishes creates its topics when it starts. The broker does not create them, so a wrong name fails.
+
+## Format of the messages, from stage 2
+
+- Add a field only as optional. Never rename one, or change its type or its meaning: that is a new message type.
+- Each message has a stored example, and a test requires that it can still be read. Never edit an example to make the test pass.
+
 ## Consumers
 
-- Record the message id in the same transaction as its effect. A repeated id is acknowledged and ignored.
+- Every handler accepts a repeated message. Booking knows it by the message id, Payments by the order and the operation, and Ticketing by the order. The record is saved in the same transaction as the effect.
 - The domain also rejects invalid transitions, so a late or repeated message cannot move an order backwards.
-- There is no order guarantee across topics or across different keys. Each service stores what it must remember, such as a cancelled show.
-- Commit the offset after the database transaction, never before.
+- There is no order guarantee, not even for one key: a message that is sent again can arrive after a later one. Each service stores what it must remember.
+- One consumer group for each service. Commit the offset after the database transaction, never before.
 
 ## Failures
 
-- Transient error: limited retries with exponential backoff and jitter.
-- Permanent error, such as an unreadable message: straight to the dead-letter topic.
-- A dead-letter message keeps its original key, headers, topic, partition and offset, plus the error.
-- Every dead-letter topic has an alert and a documented reprocessing procedure.
+From stage 2, for the messages that arrive through Kafka:
+
+| Failure | What happens |
+|---|---|
+| **Transient:** the database or the network do not answer | Retried without a limit, with a growing wait up to a maximum. Never goes to the dead-letter topic. If it lasts, an `ERROR`, because a person may have to act |
+| **Of the message:** the handler always fails with it, or the error is not known | A few attempts with a growing wait, and then to `<consumer-group>.dlq`, with an `ERROR` |
+| **Unreadable,** or of an unknown type | Straight to `<consumer-group>.dlq`, with an `ERROR` |
+
+- The longest wait must be shorter than `max.poll.interval.ms`, or Kafka takes the consumer for dead.
+- A dead-letter message keeps its key, content, headers, topic, partition and offset, plus the type of error.
+- The logs never show the content, or the text of an exception that may have a part of it.
+- Each service creates its own dead-letter topic when it starts, without an expiry: its messages wait for a person. Each topic has a documented way to return them to their topic.
 
 ## One retry owner per hop
 
@@ -47,24 +69,7 @@ Retrying at several layers multiplies the calls.
 
 | Hop | Owner | Everyone else |
 |---|---|---|
-| Browser to gateway | The user, with the same idempotency key | Interceptor retries `GET` only |
-| Gateway to services | Nobody | Fail fast |
-| BFF to services | BFF, `GET` only | |
+| Browser to services, through Nginx | The user, with the same idempotency key | Interceptor retries `GET` only |
 | Payments to provider | Payments reconciliation, never the adapter | Mesh retries disabled |
 | Kafka consumer | The consumer | |
-| Outbox to Kafka | Debezium | |
-
-## Outbox, from stage 2
-
-- The outbox row is written in the same transaction as the state change.
-- It stores the serialised Protobuf bytes in a `bytea` column, plus key, type, version and trace context.
-- Debezium's outbox event router publishes the bytes unchanged with `BinaryDataConverter`. Metadata goes in headers.
-- Rows are deleted on a schedule after publication. Monitor the replication slot: a stopped connector makes the write-ahead log grow.
-
-## Protobuf, from stage 2
-
-- `.proto` files live in `backend/contracts`. Java code is generated by the build and never committed.
-- Never reuse or retype a field number. Mark removed fields and names as `reserved`.
-- Enum value 0 is always `*_UNSPECIFIED`. Unknown values map to a safe behaviour.
-- CI runs `buf lint` and `buf breaking` against `main` and also against `develop`, because staging already holds messages from `develop`.
-- Generated types stay in `infrastructure`. Map them to domain types at the edge.
+| Service to Kafka | The event registry of the service that sends | |

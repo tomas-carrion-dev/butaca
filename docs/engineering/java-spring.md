@@ -4,20 +4,22 @@ Read before touching `backend/`. It adds to [`standards.md`](standards.md) and d
 
 ## Versions
 
-Checked against official registries on 2026-12-24. Spring Boot's dependency management decides the version of everything it covers; do not override it.
+Checked against official registries on 2026-12-24, and the ones of Kafka on 2026-12-29. Spring Boot's dependency management decides the version of everything it covers; do not override it.
 
 | Component | Version | Note |
 |---|---|---|
 | Java | 25 LTS | No preview features |
 | Maven | 3.9 or 3.10, pinned by the wrapper | |
 | Spring Boot | 4.2.1 | Supports Java 17 to 27 |
-| Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Needed from stage 2 |
-| Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0 |
-| Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Needed from stage 2 |
+| Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Not used yet: the circuit breaker is [for later](../planning/roadmap.md#left-for-later) |
+| Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0. From stage 2, also its `spring-modulith-events-kafka` |
+| Spring for Apache Kafka | 4.2.1 | Managed by Boot. From stage 2 |
+| Apache Kafka | 4.4.0 | The client is managed by Boot. The image is `apache/kafka:4.4.0`. From stage 2 |
+| Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Not used yet, for the same reason |
 | springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0. Only for tests: the application never publishes its documentation |
 | ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module. Also at runtime, where Modulith uses it to find the modules |
 | Testcontainers | 2.0.5 | Managed by Boot |
-| PostgreSQL | 18 | 19 was released on 2026-11-19. Wait for Debezium support to be confirmed |
+| PostgreSQL | 18 | 19 was released on 2026-11-19. Moving to it is an [open item](../planning/progress.md#open-items) |
 
 ## Module layout
 
@@ -81,7 +83,9 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`. One that runs outside a transaction, such as `CREATE INDEX CONCURRENTLY`, uses `SET` and then `RESET`: there `SET LOCAL` only warns.
 - A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context.
 
-## Events in stage 1
+## Events
+
+How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](data-messaging.md#sending-from-stage-2). Publishing does not change: the adapter does the same, and the registry sends the message to Kafka.
 
 - Publish with `ApplicationEventPublisher` in the same transaction as the state change. The Modulith registry persists the publication.
 - Delivery is at least once, so listeners are idempotent.

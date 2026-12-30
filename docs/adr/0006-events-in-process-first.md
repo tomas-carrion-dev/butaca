@@ -1,6 +1,6 @@
 # 0006. Persisted in-process events first, Outbox with CDC later
 
-- **Status:** Accepted
+- **Status:** Accepted. [0013](0013-messages-through-kafka.md) replaces the part about stage 2: there is no Debezium or outbox table. Saving each message with its state change, `contracts` and the adapters still hold
 - **Date:** 2026-12-24
 
 ## Context

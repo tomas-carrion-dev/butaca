@@ -25,13 +25,13 @@ An invariant is required from the stage where its feature appears, and in every 
 ### 2. One charge
 
 - **Guarantee:** a unique payment per order; the attempt is saved before calling the provider; one idempotency key per operation; no fallback while an attempt is unresolved; capture only at the provider that authorized.
-- **Tests:** `DuplicateSubmitTest`: the same request in parallel creates one order. `AmbiguousTimeoutTest`: the answer is lost and the ledger shows one capture. `OpenCircuitAfterUnknownTest` (stage 2): an open circuit does not enable the fallback if there is an unresolved attempt.
+- **Tests:** `DuplicateSubmitTest`: the same request in parallel creates one order. `AmbiguousTimeoutTest`: the answer is lost and the ledger shows one capture. `OpenCircuitAfterUnknownTest` ([later](../planning/roadmap.md#left-for-later), with the second provider): an open circuit does not enable the fallback if there is an unresolved attempt.
 - **Witness:** the provider simulator's own ledger, not our database.
 
 ### 3. No captured payment in limbo
 
 - **Guarantee:** persisted process, at-least-once messages, idempotent handlers, and a reconciliation job that looks for captured payments without tickets or a refund.
-- **Tests:** `RestartAtEveryStepTest`: the process stops after each step and the order still finishes. `IssueImpossibleTest`: refund and seats returned. `CaptureAfterCancellationTest` (stage 2): the late capture is refunded.
+- **Tests:** `RestartAtEveryStepTest`: the process stops after each step and the order still finishes. `IssueImpossibleTest`: refund and seats returned. `CaptureAfterCancellationTest` ([later](../planning/roadmap.md#left-for-later), with the cancellation of a show): the late capture is refunded.
 
 ### 4. One entry
 
@@ -45,8 +45,8 @@ An invariant is required from the stage where its feature appears, and in every 
 
 ### 6. Queue admission
 
-- **Guarantee:** Booking verifies the signature, buyer, show and expiry of the token when it creates the hold. The gateway may check earlier, but Booking decides.
-- **Tests:** `AdmissionRequiredTest`: missing, expired, foreign and altered tokens are rejected, even when the gateway is bypassed.
+- **Guarantee:** Booking verifies the signature, buyer, show and expiry of the token when it creates the hold. Whatever is in front may check earlier, but Booking decides.
+- **Tests:** `AdmissionRequiredTest`: missing, expired, foreign and altered tokens are rejected, even when the request skips Waiting Room.
 
 ### 7. Safe resale
 

@@ -10,7 +10,7 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 |---|---|
 | Understand the project in a minute | [Vision](product/vision.md) |
 | Prepare an interview or a review | [Architecture](architecture/overview.md), [flows](architecture/flows.md), [ADRs](adr/README.md) |
-| Write code | [Standards](engineering/standards.md), then the area guide and your [task](planning/stage-1.md) |
+| Write code | [Standards](engineering/standards.md), then the area guide and your [task](planning/stage-2.md) |
 | Resume work, or see what is done | [Progress](planning/progress.md) |
 | Know what comes next | [Roadmap](planning/roadmap.md) |
 
@@ -32,7 +32,7 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 - [`standards.md`](engineering/standards.md): **mandatory for every change**.
 - [`java-spring.md`](engineering/java-spring.md): backend.
 - [`angular.md`](engineering/angular.md): frontend.
-- [`data-messaging.md`](engineering/data-messaging.md): SQL, migrations, Kafka and Protobuf.
+- [`data-messaging.md`](engineering/data-messaging.md): SQL, migrations and Kafka.
 - [`performance.md`](engineering/performance.md): method, targets and hot paths.
 - [`testing.md`](engineering/testing.md): levels, concurrency and failures.
 - [`infra/README.md`](../infra/README.md): local environment, its accounts and its design.
@@ -41,7 +41,8 @@ Each fact lives in one file; the others link to it. If two files disagree, fix t
 
 - [`progress.md`](planning/progress.md): current state, open items and log.
 - [`roadmap.md`](planning/roadmap.md): stages, exit criteria and what to reduce.
-- [`stage-1.md`](planning/stage-1.md): detailed backlog.
+- [`stage-2.md`](planning/stage-2.md): detailed backlog of the current stage.
+- [`stage-1.md`](planning/stage-1.md): backlog of stage 1, finished, with its evidence.
 - [`concept-matrix.md`](planning/concept-matrix.md): concepts, status and evidence.
 - [`load-testing.md`](planning/load-testing.md): limits that protect the computer.
 - [`risks.md`](planning/risks.md): risks, warning signs and mitigation.

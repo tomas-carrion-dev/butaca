@@ -11,7 +11,7 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 | Integration | Testcontainers | SQL, security, listeners | Every PR |
 | Concurrency | JUnit, Testcontainers | Invariants under races | Every PR |
 | Failure | Provider simulator, Toxiproxy from stage 3 | Invariants under faults | Every PR. Long runs by hand |
-| Contract | OpenAPI snapshot, Buf from stage 2 | Compatibility | Every PR |
+| Contract | OpenAPI snapshot and, from stage 2, [stored examples of the messages](data-messaging.md#format-of-the-messages-from-stage-2) | Compatibility | Every PR |
 | Component | Vitest, Testing Library | Interface behaviour | Every PR |
 | End to end | Playwright, axe | A few complete journeys and the accessibility of each page | Every PR that changes code, and the candidate of a version |
 | Load | k6 | Capacity and limits | By hand, from stage 3. See [`load-testing.md`](../planning/load-testing.md) |
@@ -50,7 +50,7 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - The provider simulator keeps its own ledger. It is the independent witness for "at most one effective charge".
 - Cover both ambiguous cases: the provider processed the request and the answer was lost, and the request never arrived.
 - Restart tests stop the process after each persisted step and check that the order finishes.
-- From stage 2, a matrix covers each service stopped at each step of the purchase.
+- In stage 2, the [failure table](../planning/stage-2.md#s2-17-failure-table-and-stage-close) covers each service stopped at each step of the purchase.
 
 ## End-to-end tests
 
