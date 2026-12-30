@@ -8,6 +8,9 @@ spring:
       connection-timeout: 1000
   jackson:
     default-property-inclusion: non_null
+    # A service can be strict with its HTTP requests. Its messages still accept new fields
+    deserialization:
+      fail-on-unknown-properties: true
   modulith:
     events:
       republish-outstanding-events-on-restart: true

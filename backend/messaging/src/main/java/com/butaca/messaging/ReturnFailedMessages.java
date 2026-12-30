@@ -37,6 +37,9 @@ public final class ReturnFailedMessages {
 
     private static final Duration POLL = Duration.ofSeconds(1);
 
+    /** About half a minute. A stopped Kafka is not an error for the client, which only returns nothing. */
+    private static final int POLLS_WITHOUT_MESSAGES = 30;
+
     private ReturnFailedMessages() {}
 
     public static void main(String[] arguments) throws InterruptedException, ExecutionException {
@@ -51,27 +54,46 @@ public final class ReturnFailedMessages {
     /** Only the ones that are there when it starts: one that fails again waits for the next time. */
     static int returnAll(String address, String deadLetterTopic) throws InterruptedException, ExecutionException {
         Map<String, Object> connection = Map.of("bootstrap.servers", address);
-        int returned = 0;
         try (var consumer = new KafkaConsumer<>(connection, new ByteArrayDeserializer(), new ByteArrayDeserializer());
                 var producer = new KafkaProducer<>(connection, new ByteArraySerializer(), new ByteArraySerializer());
                 var admin = Admin.create(connection)) {
-            var ends = goToTheBeginning(consumer, deadLetterTopic);
-            while (ends.entrySet().stream().anyMatch(end -> consumer.position(end.getKey()) < end.getValue())) {
-                var letters = new ArrayList<ConsumerRecord<byte[], byte[]>>();
-                consumer.poll(POLL).forEach(letters::add);
-                letters.removeIf(letter -> letter.offset() >= requireNonNull(ends.get(partitionOf(letter))));
-                send(letters, producer);
-                delete(letters, admin);
-                returned += letters.size();
-            }
+            return returnAll(consumer, producer, admin, deadLetterTopic);
+        }
+    }
+
+    static int returnAll(
+            Consumer<byte[], byte[]> consumer, Producer<byte[], byte[]> producer, Admin admin, String deadLetterTopic)
+            throws InterruptedException, ExecutionException {
+        var ends = goToTheBeginning(consumer, deadLetterTopic);
+        int returned = 0;
+        while (ends.entrySet().stream().anyMatch(end -> consumer.position(end.getKey()) < end.getValue())) {
+            var letters = next(consumer);
+            letters.removeIf(letter -> letter.offset() >= requireNonNull(ends.get(partitionOf(letter))));
+            send(letters, producer);
+            delete(letters, admin);
+            returned += letters.size();
         }
         return returned;
+    }
+
+    private static List<ConsumerRecord<byte[], byte[]>> next(Consumer<byte[], byte[]> consumer) {
+        for (int poll = 0; poll < POLLS_WITHOUT_MESSAGES; poll++) {
+            var letters = new ArrayList<ConsumerRecord<byte[], byte[]>>();
+            consumer.poll(POLL).forEach(letters::add);
+            if (!letters.isEmpty()) {
+                return letters;
+            }
+        }
+        throw new IllegalStateException("Kafka stopped answering. Run it again: some messages may still be there");
     }
 
     private static Map<TopicPartition, Long> goToTheBeginning(Consumer<?, ?> consumer, String topic) {
         var partitions = consumer.partitionsFor(topic).stream()
                 .map(partition -> new TopicPartition(topic, partition.partition()))
                 .toList();
+        if (partitions.isEmpty()) {
+            throw new IllegalArgumentException("There is no topic " + topic);
+        }
         consumer.assign(partitions);
         consumer.seekToBeginning(partitions);
         return consumer.endOffsets(partitions);
@@ -79,9 +101,11 @@ public final class ReturnFailedMessages {
 
     private static void send(List<ConsumerRecord<byte[], byte[]>> letters, Producer<byte[], byte[]> producer)
             throws InterruptedException, ExecutionException {
+        // All of them before sending the first one, so that a wrong one leaves the batch as it was
+        var originals = letters.stream().map(ReturnFailedMessages::original).toList();
         var confirmations = new ArrayList<Future<?>>();
-        for (var letter : letters) {
-            confirmations.add(producer.send(original(letter)));
+        for (var original : originals) {
+            confirmations.add(producer.send(original));
         }
         for (var confirmation : confirmations) {
             confirmation.get();
@@ -90,7 +114,7 @@ public final class ReturnFailedMessages {
 
     private static ProducerRecord<byte[], byte[]> original(ConsumerRecord<byte[], byte[]> letter) {
         var topic = KafkaHeader.DEAD_LETTER_TOPIC.textIn(letter.headers());
-        if (topic == null) {
+        if (topic == null || topic.isBlank()) {
             throw new IllegalStateException("The message " + letter.offset() + " does not say its topic");
         }
         var message = new ProducerRecord<>(topic, letter.key(), letter.value());

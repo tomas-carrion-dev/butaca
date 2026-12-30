@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.listener.MessageListenerContainer;
@@ -24,20 +25,29 @@ final class MessagingStart implements SmartLifecycle {
     private final List<NewTopic> topics;
     private final List<? extends MessageListenerContainer> consumers;
 
+    private final int attemptsBeforeAlert;
+
+    private volatile Thread starting = Thread.ofVirtual().unstarted(() -> {});
+
     /** Open while this runs. A new one for each start. */
     private volatile CountDownLatch stopped = new CountDownLatch(0);
 
-    MessagingStart(KafkaAdmin admin, List<NewTopic> topics, List<? extends MessageListenerContainer> consumers) {
+    MessagingStart(
+            KafkaAdmin admin,
+            List<NewTopic> topics,
+            List<? extends MessageListenerContainer> consumers,
+            int attemptsBeforeAlert) {
         this.admin = admin;
         this.topics = topics;
         this.consumers = consumers;
+        this.attemptsBeforeAlert = attemptsBeforeAlert;
     }
 
     @Override
     public void start() {
         var thisStart = new CountDownLatch(1);
         stopped = thisStart;
-        Thread.ofVirtual().name("messaging-start").start(() -> tryUntilItStarts(thisStart));
+        starting = Thread.ofVirtual().name("messaging-start").start(() -> tryUntilItStarts(thisStart));
     }
 
     @Override
@@ -45,6 +55,8 @@ final class MessagingStart implements SmartLifecycle {
         synchronized (consumers) {
             stopped.countDown();
         }
+        // It may be waiting for a Kafka that does not answer
+        starting.interrupt();
         consumers.forEach(MessageListenerContainer::stop);
     }
 
@@ -54,16 +66,18 @@ final class MessagingStart implements SmartLifecycle {
     }
 
     private void tryUntilItStarts(CountDownLatch stop) {
+        int attempts = 1;
         try {
-            while (!createTopicsAndStart(stop) && !stop.await(BETWEEN_ATTEMPTS.toMillis(), TimeUnit.MILLISECONDS)) {
-                LOG.debug("Another attempt to reach Kafka");
+            while (!createTopicsAndStart(stop, attempts)
+                    && !stop.await(BETWEEN_ATTEMPTS.toMillis(), TimeUnit.MILLISECONDS)) {
+                attempts++;
             }
         } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
     }
 
-    private boolean createTopicsAndStart(CountDownLatch stop) {
+    private boolean createTopicsAndStart(CountDownLatch stop, int attempt) {
         try {
             admin.createOrModifyTopics(topics.toArray(NewTopic[]::new));
             synchronized (consumers) {
@@ -73,7 +87,13 @@ final class MessagingStart implements SmartLifecycle {
             }
             return true;
         } catch (RuntimeException e) {
-            LOG.warn("The topics are not ready: {}. Nothing is received until they are", Failure.describe(e));
+            if (stop.getCount() > 0) {
+                LOG.atLevel(attempt >= attemptsBeforeAlert ? Level.ERROR : Level.WARN)
+                        .log(
+                                "The topics are not ready after {} attempts: {}. Nothing is received until they are",
+                                attempt,
+                                Failure.describe(e));
+            }
             return false;
         }
     }

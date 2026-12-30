@@ -4,6 +4,7 @@ import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.KafkaMessageListenerContainer;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Creates the consumer of each group: one thread, which handles its messages one after the other. */
@@ -22,7 +23,10 @@ final class ConsumerContainers {
         this.consumers = consumers;
         this.kafka = kafka;
         this.properties = properties;
-        this.json = json;
+        // The service may be strict with its HTTP requests. A message with a new field is still valid
+        this.json = json.rebuild()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build();
     }
 
     KafkaMessageListenerContainer<Object, Object> create(IncomingMessages incoming) {

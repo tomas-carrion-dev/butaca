@@ -7,9 +7,13 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import java.util.List;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.MDC;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.json.JsonMapper;
 
+@ExtendWith(OutputCaptureExtension.class)
 class DeclaredMessagesTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -31,7 +35,7 @@ class DeclaredMessagesTest {
 
     /** Modulith writes the text of this exception in the logs. */
     @Test
-    void aMessageThatCannotBeWrittenIsNotInTheError() {
+    void aMessageThatCannotBeWrittenIsInTheLogsWithoutItsContent(CapturedOutput output) {
         var outgoing = OutgoingMessages.to("broken")
                 .with(
                         "Broken",
@@ -45,6 +49,7 @@ class DeclaredMessagesTest {
                 .withMessageContaining("cannot be written")
                 .withMessageNotContaining(SeatTaken.SECRET)
                 .withNoCause();
+        assertThat(output.getAll()).contains("ERROR", "Broken").doesNotContain(SeatTaken.SECRET);
     }
 
     /** It could be anything, also a line that looks like another log. */

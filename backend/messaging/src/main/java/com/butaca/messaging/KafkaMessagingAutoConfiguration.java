@@ -4,13 +4,9 @@ import com.butaca.messaging.KafkaMessagingAutoConfiguration.SomethingToSendOrRec
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Stream;
 import org.apache.kafka.clients.CommonClientConfigs;
-import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.common.config.TopicConfig;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.springframework.beans.factory.ObjectProvider;
@@ -36,7 +32,6 @@ import org.springframework.kafka.support.SimpleKafkaHeaderMapper;
 import org.springframework.kafka.support.converter.MessagingMessageConverter;
 import org.springframework.modulith.events.EventExternalizationConfiguration;
 import org.springframework.modulith.events.config.EventExternalizationAutoConfiguration;
-import org.springframework.util.function.SingletonSupplier;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Only for a service that declares {@link OutgoingMessages} or {@link IncomingMessages}. */
@@ -46,9 +41,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Conditional(SomethingToSendOrReceive.class)
 @EnableConfigurationProperties(MessagingProperties.class)
 class KafkaMessagingAutoConfiguration {
-
-    /** Enough for the consumers of several instances. It can grow later, but the keys then change place. */
-    private static final int PARTITIONS = 6;
 
     /**
      * A consumer that dies without closing keeps its partitions for this long. The default is 45 seconds.
@@ -80,10 +72,13 @@ class KafkaMessagingAutoConfiguration {
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-    static EventExternalizationConfiguration messagesThatLeave(
-            ObjectProvider<OutgoingMessages> outgoing, ObjectProvider<JsonMapper> json) {
-        return OutgoingRoutes.asConfiguration(SingletonSupplier.of(
-                () -> new OutgoingRoutes(outgoing.orderedStream().toList(), json.getObject())));
+    static EventExternalizationConfiguration messagesThatLeave(ObjectProvider<OutgoingRoutes> routes) {
+        return OutgoingRoutes.asConfiguration(routes::getObject);
+    }
+
+    @Bean
+    OutgoingRoutes outgoingRoutes(DeclaredMessages declared, JsonMapper json) {
+        return new OutgoingRoutes(declared.outgoing(), json);
     }
 
     /** Without the one of Modulith, which adds a header with the name of the Java class. */
@@ -166,19 +161,23 @@ class KafkaMessagingAutoConfiguration {
     }
 
     @Bean
+    DeclaredMessages declaredMessages(
+            ObjectProvider<OutgoingMessages> outgoing, ObjectProvider<IncomingMessages> incoming) {
+        return new DeclaredMessages(
+                outgoing.stream().toList(), incoming.stream().toList());
+    }
+
+    @Bean
     MessagingStart messagingStart(
             KafkaAdmin admin,
-            ObjectProvider<OutgoingMessages> outgoing,
-            ObjectProvider<IncomingMessages> incoming,
-            ConsumerContainers containers) {
-        var topics = Stream.concat(
-                outgoing.stream()
-                        .map(messages -> new NewTopic(messages.topic(), Optional.of(PARTITIONS), Optional.empty())),
-                incoming.stream().map(messages -> deadLetterTopic(messages.deadLetterTopic())));
+            DeclaredMessages declared,
+            ConsumerContainers containers,
+            MessagingProperties properties) {
         return new MessagingStart(
                 ownAdmin(admin),
-                topics.toList(),
-                incoming.stream().map(containers::create).toList());
+                declared.topics(),
+                declared.incoming().stream().map(containers::create).toList(),
+                properties.attemptsBeforeAlert());
     }
 
     private static KafkaAdmin ownAdmin(KafkaAdmin admin) {
@@ -187,12 +186,6 @@ class KafkaMessagingAutoConfiguration {
         var ownAdmin = new KafkaAdmin(configuration);
         ownAdmin.setOperationTimeout(ADMIN_TIMEOUT_IN_SECONDS);
         return ownAdmin;
-    }
-
-    /** Its messages wait for a person, so they do not expire. */
-    private static NewTopic deadLetterTopic(String name) {
-        return new NewTopic(name, Optional.of(1), Optional.empty())
-                .configs(Map.of(TopicConfig.RETENTION_MS_CONFIG, "-1"));
     }
 
     static class SomethingToSendOrReceive extends AnyNestedCondition {

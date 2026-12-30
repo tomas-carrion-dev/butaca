@@ -72,6 +72,27 @@ class MessagingPropertiesTest {
         sending.withPropertyValues(property).run(context -> assertThat(context).hasFailed());
     }
 
+    /** If not, it would fail with the first message, and not when the service starts. */
+    @Test
+    void doesNotStartIfATypeGoesToTwoTopics() {
+        var one = OutgoingMessages.to("one").with("SeatTaken", SeatTaken.class, SeatTaken::headers, SeatTaken::seat);
+        idle.withBean("one", OutgoingMessages.class, () -> one)
+                .withBean("two", OutgoingMessages.class, () -> new OutgoingMessages("two", one.routes()))
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    /** Each one would send the types of the other to the dead letters. */
+    @Test
+    void doesNotStartWithTwoDeclarationsOfOneGroup() {
+        idle.withBean("one", IncomingMessages.class, () -> IncomingMessages.of("group", "seats"))
+                .withBean("two", IncomingMessages.class, () -> IncomingMessages.of("group", "others"))
+                .run(context -> assertThat(context)
+                        .getFailure()
+                        .rootCause()
+                        .hasMessageContaining("group")
+                        .isInstanceOf(IllegalStateException.class));
+    }
+
     /** Without it, nobody sends again what a stopped process left halfway. */
     @Test
     void doesNotStartWithoutTheStaleness() {
