@@ -47,6 +47,8 @@ docker compose -f infra/compose.yaml -f infra/compose.published.yaml up -d --wai
 
 Use both files with `down` too. It has the same name, port and volumes as the environment built from the sources, so it replaces it and uses its data. The images are only for `amd64`.
 
+Do not go back from `0.2.0` to `0.1.1` with the same data. The update gives the unfinished messages to the listener that sends to Kafka, which `0.1.1` does not have, so it would never deliver them.
+
 They are ready to deploy, but this environment is not: see [development mode](#how-it-is-built).
 
 ## Publish a version
