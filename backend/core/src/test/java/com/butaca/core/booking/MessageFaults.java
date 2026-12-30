@@ -17,35 +17,27 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.aop.framework.Advised;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.core.MethodIntrospector;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.modulith.events.support.EventExternalizerModuleListener;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Goes between the messages and whoever handles them. For a listener of the process, inside its transaction if it
- * has one. For what arrives through Kafka, outside: after a failure at the end, the work is saved, but Kafka
- * does not know it.
+ * Goes between the messages and whoever handles them, outside its transaction: after a failure at the end, the
+ * work is saved, but Kafka does not know it.
  *
  * <p>It can also hold a message before it leaves for Kafka. There, each one has its own thread and the others go
  * on. A group handles one at a time, so holding one that arrived also holds the ones behind it.
  */
-public final class MessageFaults implements BeanPostProcessor, MethodInterceptor {
+public final class MessageFaults implements BeanPostProcessor {
 
     private final List<Fault> faults = new CopyOnWriteArrayList<>();
     private final AtomicInteger failures = new AtomicInteger();
 
     private sealed interface Fault {}
 
-    /** Where a message passes. One of the process has only the first place, and one of Kafka the other two. */
+    /** Where a message can be held. */
     private enum Place {
-        LISTENER,
         BEFORE_KAFKA,
         AFTER_KAFKA
     }
-
-    private static final Set<Place> HANDLING = Set.of(Place.LISTENER, Place.AFTER_KAFKA);
-    private static final Set<Place> ON_ITS_WAY = Set.of(Place.LISTENER, Place.BEFORE_KAFKA);
 
     /** Before the listener starts, or after it finishes and before anyone knows. */
     public enum Moment {
@@ -138,17 +130,17 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
 
     /** The next message of this type, in the hands of whoever handles it. */
     public Hold holdNext(Class<?> type) {
-        return add(new Hold(HANDLING, type::isInstance, true));
+        return add(new Hold(Set.of(Place.AFTER_KAFKA), type::isInstance, true));
     }
 
-    /** The next message of this type, before Kafka if it goes through it. The ones after it go on. */
+    /** The next message of this type, before Kafka. The ones after it go on. */
     public Hold holdNextOnItsWay(Class<?> type) {
-        return add(new Hold(ON_ITS_WAY, type::isInstance, true));
+        return add(new Hold(Set.of(Place.BEFORE_KAFKA), type::isInstance, true));
     }
 
-    /** Every message of these types until it is released, before Kafka if it goes through it. */
+    /** Every message of these types until it is released, before Kafka. */
     public Hold holdAllOnTheirWay(Set<Class<?>> types) {
-        return add(new Hold(ON_ITS_WAY, message -> types.contains(message.getClass()), false));
+        return add(new Hold(Set.of(Place.BEFORE_KAFKA), message -> types.contains(message.getClass()), false));
     }
 
     /** Every message from now on, as the first half of a stop of the process. */
@@ -171,12 +163,6 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         faults.clear();
     }
 
-    @Override
-    public Object invoke(MethodInvocation invocation) throws Throwable {
-        var message = invocation.getArguments().length == 1 ? invocation.getArguments()[0] : null;
-        return message == null ? invocation.proceed() : handle(message, Place.LISTENER, invocation::proceed);
-    }
-
     /** It only holds: what fails is always whoever handles the message. */
     private Object send(MethodInvocation invocation) throws Throwable {
         if (invocation.getMethod().getName().equals("externalize")) {
@@ -190,7 +176,7 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         @Nullable Object run() throws E;
     }
 
-    private <E extends Throwable> @Nullable Object handle(Object message, Place place, Work<E> work) throws E {
+    private <E extends Throwable> @Nullable Object handle(Object message, Work<E> work) throws E {
         var failure = takeFailure(message);
         if (failure != null) {
             failures.incrementAndGet();
@@ -198,7 +184,7 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         if (failure == Moment.BEFORE) {
             throw new FailsOnPurpose();
         }
-        holdIfAsked(message, place);
+        holdIfAsked(message, Place.AFTER_KAFKA);
         var result = work.run();
         if (failure == Moment.AFTER) {
             throw new FailsOnPurpose();
@@ -230,12 +216,8 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         }
     }
 
-    /** The last one of the chain, so it is as close to the listener as possible. */
     @Override
     public Object postProcessAfterInitialization(Object bean, String name) {
-        if (bean instanceof Advised proxy && isListener(AopUtils.getTargetClass(bean))) {
-            proxy.addAdvice(this);
-        }
         if (bean instanceof Advised proxy && AopUtils.getTargetClass(bean) == EventExternalizerModuleListener.class) {
             proxy.addAdvice((MethodInterceptor) this::send);
         }
@@ -253,18 +235,9 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
     private <T> Handler<T> withFaults(Handler<T> handler) {
         return new Handler<>(
                 handler.javaType(),
-                message -> handle(message, Place.AFTER_KAFKA, () -> {
+                message -> handle(message, () -> {
                     handler.action().accept(message);
                     return null;
                 }));
-    }
-
-    private static boolean isListener(Class<?> type) {
-        return type.getName().startsWith("com.butaca.core.")
-                && !MethodIntrospector.selectMethods(
-                                type,
-                                (java.lang.reflect.Method method) ->
-                                        AnnotatedElementUtils.hasAnnotation(method, TransactionalEventListener.class))
-                        .isEmpty();
     }
 }
