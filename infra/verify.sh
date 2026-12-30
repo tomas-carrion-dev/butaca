@@ -215,6 +215,48 @@ only_the_data_network_reaches_the_simulator() {
     ! can_get nginx "http://$address:8092/$path" && ! can_get nginx "http://provider-simulator:8092/$path" &&
     [ -z "$(docker port "$simulator")" ]
 }
+# Each of its tools is a JVM, which would take the heap of the broker
+kafka() { # tool, arguments
+  local tool=$1
+  shift
+  compose exec -T --env KAFKA_HEAP_OPTS=-Xmx64m kafka "/opt/kafka/bin/kafka-$tool.sh" --bootstrap-server kafka:9092 "$@"
+}
+only_the_data_network_reaches_kafka() {
+  local kafka address
+  kafka=$(compose ps --quiet kafka)
+  address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$kafka")
+  [ -n "$address" ] && [ -z "$(docker port "$kafka")" ] && [ "$(kafka_port data "$address")" = open ] &&
+    [ "$(kafka_port edge "$address")" = closed ] && [ "$(kafka_port edge kafka)" = closed ]
+}
+kafka_port() { # network, host
+  docker run --rm --network "${project}_$1" --entrypoint /bin/bash "$image" -c \
+    'timeout 3 bash -c "exec 3<>/dev/tcp/$1/9092" 2> /dev/null && echo open || echo closed' bash "$2"
+}
+kafka_creates_no_topic_by_itself() {
+  echo lost | kafka console-producer --topic wrong-name --command-property max.block.ms=3000 > /dev/null 2>&1 || true
+  [[ $(kafka topics --list) != *wrong-name* ]]
+}
+save_a_message() {
+  kafka topics --create --topic survivors --partitions 1 > /dev/null &&
+    echo survivor | kafka console-producer --topic survivors > /dev/null
+}
+the_message_stays() {
+  [ "$(kafka console-consumer --topic survivors --from-beginning --max-messages 1 --timeout-ms 20000 2> /dev/null)" = survivor ]
+}
+# As infra/README.md says. With one message that says where it was
+failed_messages_return() {
+  local answer
+  kafka topics --create --topic verify.dlq --partitions 1 > /dev/null &&
+    kafka topics --create --topic returned --partitions 1 > /dev/null &&
+    echo 'dlq-topic:returned,message-type:Verify|failed' | kafka console-producer --topic verify.dlq \
+      --reader-property parse.headers=true --reader-property 'headers.delimiter=|' > /dev/null || return 1
+  answer=$(compose exec -T core java -Xmx64m -cp app.jar com.butaca.messaging.ReturnFailedMessages \
+    kafka:9092 verify.dlq) && [[ $answer == *'1 messages returned'* ]] || return 1
+  answer=$(kafka console-consumer --topic returned --from-beginning --max-messages 1 --timeout-ms 20000 \
+    --formatter-property print.headers=true 2> /dev/null)
+  [ "$answer" = "message-type:Verify"$'\t'"failed" ]
+}
+
 own_containers_are_not_root() {
   local service user
   for service in "${own[@]}"; do
@@ -308,6 +350,10 @@ check 'the API answers, with its own correlation id' api_answers_with_its_own_co
 check 'the API accepts a real login and rejects a changed token' api_accepts_a_real_login
 check 'one image of the website works with two APIs' one_image_works_with_two_apis
 check 'only the data network reaches the simulator' only_the_data_network_reaches_the_simulator
+check 'only the data network reaches Kafka' only_the_data_network_reaches_kafka
+check 'Kafka does not create a topic with a wrong name' kafka_creates_no_topic_by_itself
+check 'Kafka saves a message' save_a_message
+check 'the failed messages return to their topic' failed_messages_return
 check 'the simulator cannot open the database of core' provider_cannot_open_the_database_of_core
 check 'the images of the repo do not run as root' own_containers_are_not_root
 check 'the images of the repo write only in memory' own_containers_write_only_in_memory
@@ -320,6 +366,7 @@ compose --progress quiet down
 check 'it starts again after being removed' start
 check 'the passwords stay the same' [ "$(all_passwords)" = "$passwords" ]
 check 'the data stays' [ "$(sql "SELECT to_regnamespace('survivor')")" = survivor ]
+check 'the message is still in Kafka' the_message_stays
 check 'the accounts still log in' can_log_in buyer
 
 exit "$failed"

@@ -66,6 +66,48 @@ services:
       - ./postgres/create-provider-database.sql:/create-provider-database.sql:ro
       - postgres-secrets:/run/butaca:ro
 
+  # Carries the messages between services. No service needs it yet to start. One node, which is also its
+  # own controller. It has no authentication, so only the data network reaches it
+  kafka:
+    image: apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://127.0.0.1:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@127.0.0.1:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # A wrong name fails, instead of creating another topic
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      # The topics of Kafka itself, which by default want three nodes
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      # Half of the limit. The other half is for everything outside the heap, and for the health check
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    networks: [data]
+    mem_limit: 1g
+    memswap_limit: 1g
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      # A real client. The port is open before Kafka can answer
+      test:
+        - CMD-SHELL
+        - KAFKA_HEAP_OPTS=-Xmx64m /opt/kafka/bin/kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --list
+      start_period: 120s
+      start_interval: 2s
+      # It starts a JVM, so less often than the others
+      interval: 30s
+      timeout: 15s
+      retries: 5
+
   # It plays another company and has no authentication, so only the data network reaches it
   provider-simulator:
     build:
@@ -205,6 +247,7 @@ networks:
 
 volumes:
   postgres-data:
+  kafka-data:
   postgres-secrets:
   keycloak-secrets:
   core-secrets:
