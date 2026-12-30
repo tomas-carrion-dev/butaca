@@ -9,6 +9,7 @@ import static org.awaitility.Awaitility.await;
 import com.butaca.contracts.catalog.ShowPublished;
 import com.butaca.core.KafkaTest;
 import com.butaca.core.PostgresTestConfiguration;
+import com.butaca.core.booking.MessageFaults.Hold;
 import com.butaca.core.booking.MessageFaults.Moment;
 import com.butaca.core.catalog.CatalogScenario;
 import com.butaca.core.programs.MessagesOnTheirWay;
@@ -83,11 +84,16 @@ class CatalogThroughKafkaTest {
     void aMessageThatWasHandledButNotConfirmedArrivesAgainAndChangesNothing() throws Exception {
         faults.failNext(ShowPublished.class, Moment.AFTER);
         var first = faults.holdNext(ShowPublished.class);
-        var show = catalog.published(aShow().numbered("Stalls", 9000, 2, 5).generalAdmission("Floor", 3000, 100));
-        await().atMost(LIMIT).until(() -> first.size() == 1);
-        // Before the first delivery goes on, so the second one cannot pass by
-        var second = faults.holdNext(ShowPublished.class);
-        first.release();
+        UUID show;
+        Hold second;
+        try {
+            show = catalog.published(aShow().numbered("Stalls", 9000, 2, 5).generalAdmission("Floor", 3000, 100));
+            await().atMost(LIMIT).until(() -> first.size() == 1);
+            // Before the first delivery goes on, so the second one cannot pass by
+            second = faults.holdNext(ShowPublished.class);
+        } finally {
+            first.release();
+        }
         try {
             await().atMost(LIMIT).until(() -> second.size() == 1);
             assertThat(isOnSale(show)).as("Saved by the first delivery").isTrue();
