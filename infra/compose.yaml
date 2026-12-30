@@ -145,8 +145,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      # Only for the first start, so the sample shows are on sale when it is ready. Without Kafka, core
-      # starts and works, and its messages leave later
+      # Only for the first start, so the sample shows go on sale at once. Without Kafka, core starts and
+      # works, and its messages leave later
       kafka:
         condition: service_healthy
     environment:
