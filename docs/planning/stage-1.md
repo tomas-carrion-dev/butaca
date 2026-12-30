@@ -342,7 +342,7 @@ flowchart LR
   - A failure prints the seed needed to repeat it.
 
 ### S1-24. End-to-end tests
-- **Status:** ✅ Done in [PR #43](https://github.com/tomas-carrion-dev/butaca/pull/43). The job of `release.yml` is first seen on GitHub with `v0.1.1`
+- **Status:** ✅ Done in [PR #43](https://github.com/tomas-carrion-dev/butaca/pull/43). The job of `release.yml` ran on GitHub for the first time with `v0.1.1`, and passed
 - **Depends on:** S1-19, S1-20, S1-21, S1-22
 - **Files:** `frontend/e2e/`
 - **Do:** complete purchase of both section types, declined card, expired hold, limit reached and check-in. Automatic accessibility check on each page.

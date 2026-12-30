@@ -35,6 +35,15 @@ The current state of the project and how it got here. Read it first when resumin
 
 Newest first.
 
+### 2026-12-29. Version 0.1.1
+
+[Release](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), [PR #45](https://github.com/tomas-carrion-dev/butaca/pull/45)
+
+- **Done:** the version that closes stage 1, in `main` and in the registry. It has the end-to-end tests and the documents of the close, without changes in the production code. `develop` goes on with `0.2.0-SNAPSHOT`.
+- **Evidence:** the end-to-end tests of `release.yml` ran on GitHub for the first time, against the downloaded images, and the 10 passed. The three published digests are the ones that were tested. From a clean clone of the tag, without an account and with the images downloaded from the registry, `verify.sh` passed its 37 checks.
+- **Pending, by the maintainer:** the two checks of [S1-25](stage-1.md#s1-25-stage-close) without a mark.
+- **Next:** the list of tasks of stage 2.
+
 ### 2026-12-27. S1-25, stage close
 
 [PR #44](https://github.com/tomas-carrion-dev/butaca/pull/44)
