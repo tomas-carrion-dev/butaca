@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
@@ -44,6 +45,47 @@ class ReceivingTest {
                     .untilAsserted(() -> assertThat(handler.received).containsExactly(message, message));
             assertThat(handler.correlationIds)
                     .containsOnly(message.headers().correlationId().toString());
+        }
+    }
+
+    /** Not even the ones that it had already read together with the one that it is handling. */
+    @Test
+    void aServiceThatIsStoppingTakesNoOtherMessage() throws InterruptedException {
+        var topic = new Topic("stopping.events");
+        var messages = Stream.generate(SeatTaken::any).limit(10).toList();
+        var beforeTheStop = messages.subList(0, 5);
+        var allSent = new CountDownLatch(1);
+        var holding = new CountDownLatch(1);
+        var stopping = new CountDownLatch(1);
+        var service = SeatService.start("stopping");
+        topic.waitFor(0);
+        var handler = service.handler();
+        var start = service.context().getBean(MessagingStart.class);
+        handler.behaviour = message -> {
+            if (message.equals(messages.getFirst())) {
+                // So that the consumer reads several of them at once
+                waitFor(allSent);
+            } else if (message.equals(beforeTheStop.getLast())) {
+                holding.countDown();
+                waitFor(stopping);
+            }
+        };
+        messages.forEach(
+                message -> topic.send("same", Topic.headersOf(message, "SeatTaken"), JSON.writeValueAsString(message)));
+        allSent.countDown();
+        waitFor(holding);
+
+        var closing = Thread.ofPlatform().start(service::close);
+        // It is already waiting for the consumer
+        await().atMost(LIMIT).until(() -> !start.isRunning() && closing.getState() == Thread.State.TIMED_WAITING);
+        stopping.countDown();
+        closing.join();
+        assertThat(handler.received).containsExactlyElementsOf(beforeTheStop);
+
+        try (var next = SeatService.start("stopping")) {
+            await().atMost(LIMIT)
+                    .untilAsserted(() ->
+                            assertThat(next.handler().received).containsExactlyElementsOf(messages.subList(5, 10)));
         }
     }
 
@@ -267,6 +309,14 @@ class ReceivingTest {
     private static void awaitWithLimit(CountDownLatch latch) {
         try {
             assertThat(latch.await(LIMIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void waitFor(CountDownLatch event) {
+        try {
+            assertThat(event.await(LIMIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
         } catch (InterruptedException e) {
             throw new IllegalStateException(e);
         }

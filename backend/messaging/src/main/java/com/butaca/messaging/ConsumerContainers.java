@@ -32,6 +32,8 @@ final class ConsumerContainers {
     KafkaMessageListenerContainer<Object, Object> create(IncomingMessages incoming) {
         var settings = new ContainerProperties(incoming.topics().toArray(String[]::new));
         settings.setGroupId(incoming.group());
+        // When the service stops, it ends the message that it has and leaves the others that it read with it
+        settings.setStopImmediate(true);
         settings.setMessageListener(new MessageDispatcher(incoming, json));
         var container = new KafkaMessageListenerContainer<>(consumers, settings);
         container.setBeanName(incoming.group());
