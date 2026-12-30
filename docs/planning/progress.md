@@ -10,9 +10,9 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 2, phase 0. Stage 1 is finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04 |
 | **Published** | [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), in `main`. `develop` has `0.2.0-SNAPSHOT` |
-| **Next** | [S2-04](stage-2.md#s2-04-tests-with-several-programs), tests with several programs |
+| **Next** | Phase 1, messages through Kafka: [S2-05](stage-2.md#s2-05-messages-between-booking-and-payments), [S2-06](stage-2.md#s2-06-messages-between-booking-and-ticketing) and [S2-08](stage-2.md#s2-08-messages-between-catalog-and-booking), in parallel |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak, PostgreSQL and Kafka. No message of the purchase uses Kafka yet, and `core` starts without it. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
@@ -34,6 +34,17 @@ The current state of the project and how it got here. Read it first when resumin
 ## Log
 
 Newest first.
+
+### 2026-12-30. S2-04, tests with several programs
+
+[PR #49](https://github.com/tomas-carrion-dev/butaca/pull/49)
+
+- **Done:** the tests that prove the invariants read each module from its own database, and use the program that has it. Today that is always `core`, and [one class](../engineering/testing.md#tests-with-several-programs) says so. No production code changed.
+- **The three queries that joined two modules** are now two readings and a comparison in Java. Two new rules find a payment or a ticket whose order does not exist. All the `always-` rules still hold at any moment.
+- **Evidence:** `InvariantQueriesTest` gives each module a database with only its tables, and every rule finds its own damage. `SeveralProgramsTest` starts two programs with two databases, and stops and starts one of them. The rest of the evidence is in the PR.
+- **Not done:** `backend/system-tests`. Only `core` has modules of Butaca, and its jar is executable, so another module cannot use it. The first service that leaves `core` creates it.
+- **Not verified:** the messages that a consumer group has not handled count as being on their way, but only with invented numbers. Nothing reads them from a real Kafka until a message of the purchase uses it.
+- **Next:** the messages between the modules, through Kafka (S2-05, S2-06 and S2-08).
 
 ### 2026-12-29. S2-03, Kafka and the common messaging module
 
