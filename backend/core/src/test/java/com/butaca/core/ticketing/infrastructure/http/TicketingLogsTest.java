@@ -22,9 +22,11 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -179,6 +181,9 @@ class TicketingLogsTest {
                 Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
             admin.deleteTopics(List.of("ticketing.dlq")).all().get();
             await().atMost(LIMIT).until(() -> !admin.listTopics().names().get().contains("ticketing.dlq"));
+            admin.createTopics(List.of(new NewTopic("ticketing.dlq", Optional.empty(), Optional.empty())))
+                    .all()
+                    .get();
         }
     }
 
