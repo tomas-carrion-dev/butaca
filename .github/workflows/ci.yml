@@ -233,10 +233,11 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/workflows/install-osv-scanner.sh
+      # Before the build, because it fails if a published version would not have all of them
+      - run: node infra/own-services.mjs
       - run: docker compose -f infra/compose.yaml build
       - name: Scan the images
         run: |
-          # It fails if a published version would not have all of them
           services=$(node infra/own-services.mjs)
           failed=0
           for service in $services; do

@@ -127,7 +127,7 @@ On Windows, in Git Bash, write `MSYS_NO_PATHCONV=1` before the first command. Ot
 CI, the releases and `verify.sh` read the list of services from `compose.yaml`, with [`own-services.mjs`](own-services.mjs). To add one, change only this:
 
 1. [`compose.yaml`](compose.yaml): the service, with `build`, `<<: *own-service` and a health check with `<<: *own-healthcheck`. Its image is `butaca-<service>`.
-2. [`compose.published.yaml`](compose.published.yaml): its image. If you forget it, CI fails.
+2. [`compose.published.yaml`](compose.published.yaml): its image, with `<<: *published` and `build: !reset null`. If you forget one, CI fails.
 3. [`backend/Dockerfile`](../backend/Dockerfile): its `pom.xml`, its layers and its target, with the name of the service.
 4. Its configuration: `spring-boot-starter-actuator` and the `readiness` group, [as in `core`](../backend/core/src/main/resources/application.yaml). With an API, `backend/web` already lets anyone read `/actuator/health/readiness`. Without one, it needs no security, and goes only in the `data` network.
 5. Its database and its password: [`postgres/`](postgres) and [`secrets/generate.sh`](secrets/generate.sh), and `all_passwords` in `verify.sh`.

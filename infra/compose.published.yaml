@@ -1,4 +1,6 @@
 # Optional: runs the images of a published version, without building anything. See README.md
+#
+# Each service says `build: !reset null`, because some versions of Compose do not take it from the anchor
 services:
   core: &published
     build: !reset null
@@ -7,8 +9,10 @@ services:
 
   provider-simulator:
     <<: *published
+    build: !reset null
     image: ghcr.io/tomas-carrion-dev/butaca-provider-simulator:${BUTACA_VERSION}
 
   nginx:
     <<: *published
+    build: !reset null
     image: ghcr.io/tomas-carrion-dev/butaca-nginx:${BUTACA_VERSION}

@@ -25,7 +25,9 @@ const own = servicesOf('compose.yaml')
 const published = servicesOf('compose.yaml', 'compose.published.yaml')
   .filter(
     ([name, service]) =>
-      !service.build && service.image === `ghcr.io/tomas-carrion-dev/butaca-${name}:${VERSION}`,
+      !service.build &&
+      service.pull_policy === 'missing' &&
+      service.image === `ghcr.io/tomas-carrion-dev/butaca-${name}:${VERSION}`,
   )
   .map(([name]) => name);
 
