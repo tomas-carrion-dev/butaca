@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,17 @@ class PermissionsTest {
             for (var role : ROLES) {
                 assertRejected(403, get(path).with(account(role)));
             }
+        }
+    }
+
+    /** This service does not have it, and the answer says so. The test of core proves the answer of a real one. */
+    @Test
+    void anyoneCanAskIfAServiceIsReady() throws Exception {
+        assertThat(status(get("/actuator/health/readiness"))).isEqualTo(404);
+        assertRejected(401, post("/actuator/health/readiness"));
+        for (var path : List.of("/actuator", "/actuator/health", "/actuator/health/liveness", "/actuator/env")) {
+            assertRejected(401, get(path));
+            assertRejected(403, get(path).with(account("organizer")));
         }
     }
 

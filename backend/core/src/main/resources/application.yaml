@@ -36,7 +36,6 @@ spring:
       # One migration folder and one history table per module
       flyway-enabled: true
     events:
-      republish-outstanding-events-on-restart: true
       # A completed publication is deleted: AuthorizePayment carries the payment token
       completion-mode: delete
       # What a stopped process left halfway counts as failed after this time, and is delivered again.
@@ -67,6 +66,15 @@ spring:
     # Validation messages would follow the language of the server or of the browser
     locale: en
     locale-resolver: fixed
+
+management:
+  endpoint:
+    health:
+      group:
+        # The only address of Actuator that is used, /actuator/health/readiness. Without Kafka, core
+        # still serves, so Kafka is not here
+        readiness:
+          include: readinessState, db
 
 logging:
   level:

@@ -90,7 +90,7 @@ How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](dat
 - Publish with `ApplicationEventPublisher` in the same transaction as the state change. The Modulith registry persists the publication.
 - Delivery is at least once, so listeners are idempotent.
 - `@ApplicationModuleListener` opens a transaction around the whole method. **Never call a provider from it, or from a handler of Kafka.** Save the attempt in a short transaction and call from another thread, as `CallInTurn` does. Give it the `applicationTaskExecutor` by name: there are two beans of that type.
-- Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob`, of `backend/messaging`, delivers the failed ones again.
+- `backend/messaging` delivers the unfinished ones when the service starts, and the failed ones while it runs. It also [waits for the listeners](data-messaging.md#the-messaging-module) when the service stops.
 - `backend/messaging` also carries the correlation id to the thread of an asynchronous listener, so its logs have it.
 - A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
 
@@ -117,6 +117,7 @@ Permissions ticketingEndpoints() {
 
 - What nobody declares is rejected: `401` without an account and `403` with any role. A service that declares nothing rejects everything.
 - A request has to meet every rule that matches it, so a module cannot open what another one declares. Wildcards are not accepted.
+- `/actuator/health/readiness` is open for every service, without an account. The rest of Actuator is rejected.
 - A new endpoint also goes, by hand, in the table of `PermissionsTest` in `core`.
 - `ValidationProblem` is public only to describe the API. A module that needs the same answer has its own type.
 

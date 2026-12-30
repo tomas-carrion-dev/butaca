@@ -59,6 +59,9 @@ IncomingMessages bookingMessages(PaymentResults results) {
 - A group handles one message at a time. While one waits for another attempt, the rest of its topics wait too.
 - **A handler never waits for a provider.** Payments takes a turn, saves the attempt and returns, and another thread calls. With every turn taken, the group waits for one. If the call fails or the process stops, the reconciliation ends the attempt: nobody sends the command again.
 - The service starts without Kafka. It creates its topics and begins to receive when Kafka answers.
+- **When a service stops,** each consumer ends the message that it has and leaves the others that it had read. Then the service waits for the listeners that run in other threads, with its database still open. What does not end in time is cut and delivered again. Spring Boot can also wait for them, with `spring.task.execution.shutdown`, but only after it closes the database.
+- **When it starts,** it delivers what was left unfinished, without waiting for `staleness`. A message of the registry that cannot be read is reported as an `ERROR`, without its content, and the rest are delivered. Never enable `republish-outstanding-events-on-restart`: with it, that message stops the start.
+- It needs `spring.threads.virtual.enabled`. Otherwise the service does not start.
 - `spring.modulith.events.staleness.processing` is required, and must be longer than the longest send. Otherwise the service does not start.
 
 | Limit | Value | Where |
@@ -66,6 +69,7 @@ IncomingMessages bookingMessages(PaymentResults results) {
 | Longest send | 10 s until Kafka answers, plus 30 s until it confirms | `butaca.messaging` |
 | Attempts of a message that fails | 4, with waits of 1, 2 and 4 s | `butaca.messaging` |
 | Wait of a transient failure | From 1 s to 1 min. From attempt 10, an `ERROR` | `butaca.messaging` |
+| When it stops, the wait for the listeners in other threads | 10 s, after the up to 10 s of each consumer. [Docker waits longer](../../infra/compose.yaml) | Fixed |
 | A consumer that dies without closing keeps its partitions | 10 s, instead of the 45 of Kafka. Until then, nobody receives its messages | Fixed |
 
 ## Format of the messages, from stage 2

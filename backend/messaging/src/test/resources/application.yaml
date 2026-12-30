@@ -13,7 +13,6 @@ spring:
       fail-on-unknown-properties: true
   modulith:
     events:
-      republish-outstanding-events-on-restart: true
       completion-mode: delete
       staleness:
         published: 10s

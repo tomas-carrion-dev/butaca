@@ -10,7 +10,7 @@ It needs Docker with Compose. Run every command from the root of the repo.
 | `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
 | `docker compose -f infra/compose.yaml down --volumes` | Also deletes the data and the passwords |
 | `docker compose -f infra/compose.yaml logs core` | Shows the logs of the API |
-| `bash infra/verify.sh` | Checks the environment on a disposable copy, in a few minutes. On Windows, use Git Bash. With `BUTACA_VERSION` before it, checks the images of that published version. Use the script of its tag: a newer one also checks what that version does not have |
+| `bash infra/verify.sh` | Checks the environment on a disposable copy, in a few minutes. It also needs Node.js and curl. On Windows, use Git Bash. With `BUTACA_VERSION` before it, checks the images of that published version. Use the script of its tag: a newer one also checks what that version does not have |
 
 ## Addresses and accounts
 
@@ -61,7 +61,7 @@ Only the coordinating agent does it, at the end of a phase and with every check 
    (cd frontend && npm version "$version" --no-git-tag-version)
    ```
 
-2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them by digest on two other machines, scans them, and runs `verify.sh` and the [end-to-end tests](../docs/engineering/testing.md#end-to-end-tests). A fix goes to the same branch and makes another candidate.
+2. Open its PR to `main`. `Release candidate` builds the images, uploads them, downloads them by digest on two other machines, scans them, and runs `verify.sh` and the [end-to-end tests](../docs/engineering/testing.md#end-to-end-tests). A fix goes to the same branch and makes another candidate.
 3. With every check green, merge it with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
 4. Bring `main` back to `develop` with a PR from `backport/0.1.0`, and change the version to `0.2.0-SNAPSHOT` in it, in the same way. With that name, CI skips what is the same as in `main`, because it was already tested.
 
@@ -122,6 +122,29 @@ docker compose -f infra/compose.yaml exec core \
 
 On Windows, in Git Bash, write `MSYS_NO_PATHCONV=1` before the first command. Otherwise it changes the path of the program.
 
+## Add a service
+
+CI, the releases and `verify.sh` read the list of services from `compose.yaml`, with [`own-services.mjs`](own-services.mjs). To add one, change only this:
+
+1. [`compose.yaml`](compose.yaml): the service, with `build`, `<<: *own-service` and a health check with `<<: *own-healthcheck`. Its image is `butaca-<service>`.
+2. [`compose.published.yaml`](compose.published.yaml): its image, with `<<: *published` and `build: !reset null`. If you forget one, CI fails.
+3. [`backend/Dockerfile`](../backend/Dockerfile): its `pom.xml`, its layers and its target, with the name of the service.
+4. Its configuration: `spring-boot-starter-actuator` and the `readiness` group, [as in `core`](../backend/core/src/main/resources/application.yaml). With an API, `backend/web` already lets anyone read `/actuator/health/readiness`. Without one, it needs no security, and goes only in the `data` network.
+5. Its database and its password: [`postgres/`](postgres) and [`secrets/generate.sh`](secrets/generate.sh), and `all_passwords` in `verify.sh`.
+6. If the browser calls it, its path in [`website.conf.template`](nginx/website.conf.template).
+
+## Review an update of Dependabot
+
+[`dependabot.yml`](../.github/dependabot.yml) opens a PR to `develop` for the actions, the dependencies and the images. It does not see these, so change them by hand:
+
+| When it changes | Change also, in the same PR |
+|---|---|
+| `postgres` in `compose.yaml` | The tests of `core`, `messaging` and the simulator, and the README of the simulator: `git grep 'postgres:18'` |
+| `apache/kafka` in `compose.yaml` | The tests of `core`, with `apache/kafka-native`, the ones of `messaging`, and the table of versions of `java-spring.md`: `git grep 'apache/kafka'` |
+| `maven` in `backend/Dockerfile` | The Maven wrapper, in `backend/.mvn/wrapper` |
+
+Nothing updates the tools that CI downloads: Gitleaks, OSV-Scanner, CycloneDX and `diff-cover`. A major version of PostgreSQL is never proposed, because its data has to be migrated.
+
 ## How it is built
 
 ```mermaid
@@ -144,7 +167,7 @@ flowchart LR
 - **Passwords.** `secrets` runs first and creates the missing ones. Each application has a volume with only its own, as files, so `docker inspect` does not show them. The key that signs the QR codes is there too, so the codes stay valid after a restart.
 - **Database of the simulator.** `provider-database` runs on each start and creates the role and the database if they are missing. That way an environment from before the simulator is updated with `up`, and keeps its data.
 - **The simulator** has no authentication, so it is only in the `data` network and has no port.
-- **Kafka** has no authentication either, so it is also only in the `data` network. It is one node, without copies, and keeps the messages for 7 days in its own volume. It does not create topics by itself: each service creates its own. `core` waits for it only when Compose starts both, so the sample shows go on sale at once. After that, `core` works and starts again without it, and its messages leave when it answers.
+- **Kafka** has no authentication either, so it is also only in the `data` network. It is one node, without copies, and keeps the messages for 7 days in its own volume. It does not create topics by itself: each service creates its own. `core` waits for it only when Compose starts both, so the sample shows go on sale soon. They can take a moment more after `up` ends. After that, `core` works and starts again without it, and its messages leave when it answers.
 - **Database role.** The application uses `butaca_core`, which owns the database and is not a superuser.
 - **Keycloak keeps nothing.** The realm file is the only source. The identifiers of the accounts are fixed there, so the data of a buyer still belongs to them after a restart.
 - **Changes to the realm** apply when the container is created again: `docker compose -f infra/compose.yaml up -d --wait --force-recreate keycloak`. Changes made in the console are lost.
@@ -153,5 +176,7 @@ flowchart LR
 - **BusyBox in the Java images.** It is there only for the health check, as `wget`. Whoever already runs code inside the container can also use it as a shell. The scan does not see it, so its version is checked by hand when its digest changes.
 - **One image for any address.** Nginx receives the ones of the API and of Keycloak when it starts, and writes the public one of Keycloak in the page. It also adds the [content policy](../docs/adr/0008-browser-authentication.md).
 - **Logs.** The Java containers write one JSON object per line. Each request has a `correlationId`, which is also in its answer, as `X-Correlation-Id`, in its messages and in the logs of whoever receives them.
+- **Health.** The Java services answer at `/actuator/health/readiness`, in their own port and only inside Docker: it says if they are ready and if their database answers, without details. It does not ask for Kafka, because they also work without it.
+- **Stopping.** A service first stops receiving, then finishes what it has, and then closes its database. Docker waits longer than all of that before it kills it: [`compose.yaml`](compose.yaml) says how long and why.
 - **Vulnerabilities.** CI scans the images with [`scan-image.sh`](scan-image.sh) and fails with a critical one that has a fix.
 - **Memory.** The limits follow the budget of [`load-testing.md`](../docs/planning/load-testing.md), without swap. Kafka has 1 GB, half of it for its heap. At rest it used 397 MiB: `docker stats`, one minute after its first start, alone, without topics or clients, on Docker Desktop with 16 CPUs. Its highest point, with the health check, was 498 MiB.

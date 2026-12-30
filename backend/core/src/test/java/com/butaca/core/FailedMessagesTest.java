@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 /** A message whose listener failed is delivered again without a restart. */
 @SpringBootTest(
@@ -96,19 +97,24 @@ class FailedMessagesTest {
         assertThat(listener.handled(recent)).as("One that may still be handled").isFalse();
     }
 
-    /** Fails until it is saved like this, so that only a new delivery can handle it. */
+    /** Written by hand, so that only a new delivery can handle it. */
     private UUID leaveAs(String status, String age) {
-        var id = publish(ALWAYS);
-        await().atMost(LIMIT)
-                .until(() ->
-                        jdbc.sql("""
-                                UPDATE events.event_publication
-                                SET status = ?, publication_date = now() - CAST(? AS INTERVAL),
-                                    last_resubmission_date = now() - CAST(? AS INTERVAL)
-                                WHERE strpos(serialized_event, ?) > 0 AND status = 'FAILED'
-                                """).params(status, age, age, id.toString()).update() == 1);
-        listener.repair(id);
-        return id;
+        var message = new Message(UUID.randomUUID(), SECRET);
+        listener.fail(message.id(), 0);
+        jdbc.sql("""
+                        INSERT INTO events.event_publication
+                          (id, listener_id, event_type, serialized_event, publication_date, last_resubmission_date,
+                           status, completion_attempts)
+                        VALUES (gen_random_uuid(), :listener, :type, :message, now() - CAST(:age AS INTERVAL),
+                                now() - CAST(:age AS INTERVAL), :status, 1)
+                        """)
+                .param("listener", Listener.class.getName() + ".on(" + Message.class.getName() + ")")
+                .param("type", Message.class.getName())
+                .param("message", JsonMapper.shared().writeValueAsString(message))
+                .param("age", age)
+                .param("status", status)
+                .update();
+        return message.id();
     }
 
     private UUID publish(int failures) {
@@ -149,10 +155,6 @@ class FailedMessagesTest {
 
         void fail(UUID id, int times) {
             failuresLeft.put(id, new AtomicInteger(times));
-        }
-
-        void repair(UUID id) {
-            fail(id, 0);
         }
 
         boolean handled(UUID id) {
