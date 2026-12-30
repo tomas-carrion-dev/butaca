@@ -10,6 +10,8 @@ import com.butaca.core.payments.domain.ProviderAnswer.Unknown;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -19,6 +21,8 @@ import org.springframework.transaction.support.TransactionOperations;
  */
 @Component
 class AskProvider {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AskProvider.class);
 
     private final PaymentProvider provider;
     private final RecordAnswer recordAnswer;
@@ -39,13 +43,29 @@ class AskProvider {
         this.deadline = deadline;
     }
 
-    /** Calls, saves the answer, and does the same with what follows from it. */
+    /**
+     * Calls, saves the answer, and does the same with what follows from it. A failure is only reported, because
+     * the attempt is saved and {@link ReconcileAttempts} ends it.
+     */
     void ask(SavedRequest saved) {
         var next = Optional.of(saved);
         while (next.isPresent()) {
-            var request = next.get().request();
-            var answer = send(next.get());
-            next = save(() -> recordAnswer.record(request.key(), request.operation(), answer));
+            next = askOnce(next.get());
+        }
+    }
+
+    private Optional<SavedRequest> askOnce(SavedRequest saved) {
+        var request = saved.request();
+        try {
+            var answer = send(saved);
+            return save(() -> recordAnswer.record(request.key(), request.operation(), answer));
+        } catch (RuntimeException e) {
+            // Without the text of the exception, which could have a part of the request, such as the token
+            LOG.warn(
+                    "Attempt {} did not end: {}. The reconciliation will end it",
+                    request.key(),
+                    e.getClass().getName());
+            return Optional.empty();
         }
     }
 

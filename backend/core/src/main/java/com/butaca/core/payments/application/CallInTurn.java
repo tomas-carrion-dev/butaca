@@ -30,8 +30,7 @@ class CallInTurn {
     }
 
     /**
-     * Waits for a turn before it saves. A failure to save goes up, so the command is delivered again. After that,
-     * a failure is only reported, because the attempt is saved and {@link ReconcileAttempts} ends it.
+     * Waits for a turn before it saves. A failure to save goes up, so the command is delivered again.
      *
      * @param decision saves the attempt in the database and returns its request, if there is one
      */
@@ -53,8 +52,11 @@ class CallInTurn {
         try {
             calls.execute(() -> callAndGiveBack(saved));
             return true;
-        } catch (RejectedExecutionException e) {
-            report(saved, e);
+        } catch (RejectedExecutionException _) {
+            // Without its text, which describes the task
+            LOG.warn(
+                    "Attempt {} was not sent, because the application stops. The reconciliation will end it",
+                    saved.request().key());
             return false;
         }
     }
@@ -62,18 +64,8 @@ class CallInTurn {
     private void callAndGiveBack(SavedRequest saved) {
         try {
             askProvider.ask(saved);
-        } catch (RuntimeException e) {
-            report(saved, e);
         } finally {
             turns.giveBack();
         }
-    }
-
-    /** Without the text of the exception, which could have a part of the request, such as the token. */
-    private static void report(SavedRequest saved, RuntimeException e) {
-        LOG.warn(
-                "Attempt {} did not end: {}. The reconciliation will end it",
-                saved.request().key(),
-                e.getClass().getName());
     }
 }

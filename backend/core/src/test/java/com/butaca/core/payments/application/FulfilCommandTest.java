@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.butaca.core.payments.domain.Operation;
+import com.butaca.core.payments.domain.Outcome;
 import com.butaca.core.payments.domain.PaymentStatus;
+import com.butaca.core.payments.domain.ProviderAnswer.Approved;
 import com.butaca.shared.Money;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.ShowId;
@@ -79,7 +82,9 @@ class FulfilCommandTest {
                 })
                 .authorize(ORDER, PURCHASE);
 
-        assertThatItIsReported(output);
+        assertThat(output.getAll())
+                .contains("WARN", "Attempt " + KEY + " was not sent")
+                .doesNotContain(TOKEN);
     }
 
     @Test
@@ -89,7 +94,28 @@ class FulfilCommandTest {
 
         fulfil(FulfilCommandTest::onAnotherThread).authorize(ORDER, PURCHASE);
 
-        assertThatItIsReported(output);
+        assertThat(output.getAll())
+                .contains("WARN", "Attempt " + KEY + " did not end")
+                .doesNotContain(TOKEN);
+    }
+
+    /** The void arrived during the authorization, and its call is the one that fails. */
+    @Test
+    void theAttemptThatFailsIsTheOneReported(CapturedOutput output) {
+        saveTheAttempt();
+        var voidKey = UUID.randomUUID();
+        when(payments.lockByAttempt(KEY)).thenReturn(payment(PaymentStatus.VOID_REQUESTED));
+        when(payments.resolve(KEY, Outcome.APPROVED)).thenReturn(true);
+        when(payments.startAttempt(any(), eq(Operation.VOID))).thenReturn(voidKey);
+        when(provider.send(any()))
+                .thenReturn(new Approved(UUID.randomUUID()))
+                .thenThrow(new IllegalStateException("Fails on purpose"));
+
+        fulfil(FulfilCommandTest::onAnotherThread).authorize(ORDER, PURCHASE);
+
+        assertThat(output.getAll())
+                .contains("Attempt " + voidKey + " did not end")
+                .doesNotContain(KEY.toString());
     }
 
     @Test
@@ -101,16 +127,13 @@ class FulfilCommandTest {
     }
 
     private void saveTheAttempt() {
-        var payment =
-                new Payment(UUID.randomUUID(), ORDER.id(), ORDER.correlationId(), PaymentStatus.AUTHORIZING, null);
+        var payment = payment(PaymentStatus.AUTHORIZING);
         when(payments.createToAuthorize(any(), any())).thenReturn(Optional.of(payment));
         when(payments.startAttempt(payment, Operation.AUTHORIZE)).thenReturn(KEY);
     }
 
-    private static void assertThatItIsReported(CapturedOutput output) {
-        assertThat(output.getAll())
-                .contains("WARN", "Attempt " + KEY + " did not end")
-                .doesNotContain(TOKEN);
+    private static Payment payment(PaymentStatus status) {
+        return new Payment(UUID.randomUUID(), ORDER.id(), ORDER.correlationId(), status, null);
     }
 
     private FulfilCommand fulfil(Executor calls) {
