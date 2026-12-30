@@ -32,8 +32,8 @@ com.butaca.core.booking
     └── http/         controllers and their request and response types
 ```
 
-- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared`, `com.butaca.contracts` and `com.butaca.messaging` stay outside, so they are not taken for modules.
-- The root package holds what the web needs once: error handling and the current account. Modules never use it.
+- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared`, `com.butaca.contracts`, `com.butaca.messaging` and `com.butaca.web` stay outside, so they are not taken for modules.
+- The root package only has the class that starts the application. What every API needs once is in [`backend/web`](#the-web-module).
 - Only `api` is visible to other modules. In stage 1 no module has it, because they only exchange messages. Expose it with `@NamedInterface` in its `package-info.java`.
 - Each module lists its `allowedDependencies`. The list starts empty; adding an entry is a design decision to justify in the PR.
 - Messages between modules live in `backend/contracts`, never in a module's `api`. Two modules that answer each other would otherwise form a cycle.
@@ -91,7 +91,28 @@ How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](dat
 - Delivery is at least once, so listeners are idempotent.
 - `@ApplicationModuleListener` opens a transaction around the whole method. **Do not use it when the listener calls a provider.** Use `@Async` with `@TransactionalEventListener`, and open short transactions before and after the call.
 - Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob`, of `backend/messaging`, delivers the failed ones again.
+- `backend/messaging` also carries the correlation id to the thread of an asynchronous listener, so its logs have it.
 - A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
+
+## The web module
+
+`backend/web` has what every service with an API needs once: the token of Keycloak, the current account, the errors and the correlation id. A service only adds the dependency, and sets `issuer-uri` and `audiences` in its configuration. One without an API ignores it.
+
+Each module declares who can call its endpoints, in its `infrastructure`:
+
+```java
+@Bean
+Permissions ticketingEndpoints() {
+    return Permissions.of(
+            only(BUYER, GET, "/api/v1/tickets", "/api/v1/tickets/{ticketId}/credential"),
+            only(GATE_STAFF, POST, "/api/v1/check-ins"));
+}
+```
+
+- What nobody declares is rejected: `401` without an account and `403` with any role. A service that declares nothing rejects everything.
+- A request has to meet every rule that matches it, so a module cannot open what another one declares. Wildcards are not accepted.
+- A new endpoint also goes, by hand, in the table of `PermissionsTest` in `core`.
+- `ValidationProblem` is public only to describe the API. A module that needs the same answer has its own type.
 
 ## HTTP
 

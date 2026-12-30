@@ -110,7 +110,8 @@ flowchart LR
   - Each message has its stored example.
 
 ### S2-07. Common web part
-- **Depends on:** S2-06
+- **Status:** ✅ Done in [PR #50](https://github.com/tomas-carrion-dev/butaca/pull/50)
+- **Depends on:** S2-04
 - **Files:** `backend/`
 - **Do:** what every service with an API needs once: validating the token, the current account, the errors and the correlation id.
 - **Accept when:** each service declares its own permissions, and what it does not declare is rejected.
