@@ -6,6 +6,7 @@ import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.butaca.core.KafkaTestConfiguration;
 import com.butaca.core.PostgresTestConfiguration;
 import com.butaca.core.payments.ProviderSimulator;
 import com.butaca.core.programs.ModuleDatabases;
@@ -29,6 +30,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -52,12 +54,13 @@ final class Market implements AutoCloseable {
 
     private final long seed;
     private final PostgreSQLContainer postgres = PostgresTestConfiguration.newPostgres();
+    private final KafkaContainer kafka = KafkaTestConfiguration.newKafka();
     private final Queue<String> problems = new ConcurrentLinkedQueue<>();
     private final AtomicInteger visits = new AtomicInteger();
     private final AtomicInteger checks = new AtomicInteger();
     private final CountDownLatch over = new CountDownLatch(1);
     /** How to close what started, also when the rest could not. The last one goes first. */
-    private final Deque<Runnable> opened = new ArrayDeque<>(List.<Runnable>of(postgres::stop));
+    private final Deque<Runnable> opened = new ArrayDeque<>(List.<Runnable>of(kafka::stop, postgres::stop));
 
     private final ProviderSimulator simulator;
     private final RunningButaca butaca;
@@ -70,9 +73,10 @@ final class Market implements AutoCloseable {
         this.seed = seed;
         try {
             postgres.start();
+            kafka.start();
             this.simulator = new ProviderSimulator(postgres);
             opened.addFirst(simulator::close);
-            this.butaca = new RunningButaca(postgres, simulator, new Random(seed));
+            this.butaca = new RunningButaca(postgres, kafka, simulator, new Random(seed));
             opened.addFirst(butaca::close);
             this.databases = butaca.databases();
             this.invariants = new Invariants(databases);

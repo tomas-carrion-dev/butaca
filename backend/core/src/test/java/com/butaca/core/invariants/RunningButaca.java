@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import org.springframework.context.ApplicationContext;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** The programs under test, with their real jobs. Each one can stop in the middle of anything, and start again. */
@@ -50,11 +51,11 @@ final class RunningButaca implements AutoCloseable {
     private final AtomicInteger failures = new AtomicInteger();
     private final AtomicInteger repetitions = new AtomicInteger();
 
-    RunningButaca(PostgreSQLContainer postgres, ProviderSimulator simulator, Random faults) {
+    RunningButaca(PostgreSQLContainer postgres, KafkaContainer kafka, ProviderSimulator simulator, Random faults) {
         List<Class<?>> testBeans = new ArrayList<>(WholePurchase.TEST_BEANS);
         testBeans.add(RepeatedCommands.class);
         this.faults = faults;
-        this.butaca = Butaca.start(postgres, simulator, testBeans, PROPERTIES);
+        this.butaca = Butaca.start(postgres, kafka, simulator, testBeans, PROPERTIES);
         butaca.programs().forEach(program -> failSome(program.application()));
     }
 

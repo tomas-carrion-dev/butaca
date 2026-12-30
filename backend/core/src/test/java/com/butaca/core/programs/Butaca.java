@@ -22,6 +22,7 @@ import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -50,11 +51,13 @@ public final class Butaca implements AutoCloseable {
                         Map.Entry::getKey, module -> module.getValue().client())));
         this.messages = new MessagesOnTheirWay(databases, List.of());
         Set.copyOf(modules.values()).forEach(opened::addFirst);
+        opened.addFirst(messages);
         try {
             Map<Database, Program> started = new HashMap<>();
             modules.forEach((module, database) -> programs.put(module, started.computeIfAbsent(database, _ -> {
                 var program = new Program(() -> startCore(database, simulator, testBeans, properties));
                 opened.addFirst(program);
+                database.groupsOf(program.application()).forEach(messages::add);
                 return program;
             })));
         } catch (RuntimeException | Error e) {
@@ -71,11 +74,17 @@ public final class Butaca implements AutoCloseable {
      * In the database that the container already has. If another instance uses it, both share the data. The jobs
      * run by themselves.
      *
+     * @param kafka the same one for the instances that share a database, and only for them. The context of the
+     *     test is another instance, but it must not take the messages of these
      * @param properties such as {@code --butaca.booking.order-deadline=1m}
      */
     public static Butaca start(
-            PostgreSQLContainer postgres, ProviderSimulator simulator, List<Class<?>> testBeans, String... properties) {
-        var database = Database.of(postgres);
+            PostgreSQLContainer postgres,
+            KafkaContainer kafka,
+            ProviderSimulator simulator,
+            List<Class<?>> testBeans,
+            String... properties) {
+        var database = Database.of(postgres, kafka);
         return new Butaca(
                 Arrays.stream(ButacaModule.values()).collect(Collectors.toMap(Function.identity(), _ -> database)),
                 simulator,

@@ -1,4 +1,10 @@
 # Added to the main application.yaml in every test. From config/ it does not hide that file
+spring:
+  autoconfigure:
+    # A test that sends or receives through Kafka uses @KafkaTest. The others must not look for one: they
+    # would join the group of the Kafka that a person has running
+    exclude: com.butaca.messaging.KafkaMessagingAutoConfiguration
+
 butaca:
   ticketing:
     # Not a secret: 32 zero bytes, only for tests

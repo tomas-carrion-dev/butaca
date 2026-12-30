@@ -1,12 +1,16 @@
 package com.butaca.core.booking;
 
+import com.butaca.messaging.IncomingMessages;
+import com.butaca.messaging.IncomingMessages.Handler;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +21,11 @@ import org.springframework.core.MethodIntrospector;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/** Goes between the messages and their listeners, inside the transaction of each listener if it has one. */
+/**
+ * Goes between the messages and whoever handles them. For a listener of the process, inside its transaction if it
+ * has one. For what arrives through Kafka, outside: after a failure at the end, the work is saved, but Kafka
+ * does not know it.
+ */
 public final class MessageFaults implements BeanPostProcessor, MethodInterceptor {
 
     private final List<Fault> faults = new CopyOnWriteArrayList<>();
@@ -145,9 +153,15 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
     @Override
     public Object invoke(MethodInvocation invocation) throws Throwable {
         var message = invocation.getArguments().length == 1 ? invocation.getArguments()[0] : null;
-        if (message == null) {
-            return invocation.proceed();
-        }
+        return message == null ? invocation.proceed() : handle(message, invocation::proceed);
+    }
+
+    @FunctionalInterface
+    private interface Work<E extends Throwable> {
+        @Nullable Object run() throws E;
+    }
+
+    private <E extends Throwable> @Nullable Object handle(Object message, Work<E> work) throws E {
         var failure = takeFailure(message);
         if (failure != null) {
             failures.incrementAndGet();
@@ -156,7 +170,7 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
             throw new FailsOnPurpose();
         }
         holdIfAsked(message);
-        var result = invocation.proceed();
+        var result = work.run();
         if (failure == Moment.AFTER) {
             throw new FailsOnPurpose();
         }
@@ -190,7 +204,24 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         if (bean instanceof Advised proxy && isListener(AopUtils.getTargetClass(bean))) {
             proxy.addAdvice(this);
         }
-        return bean;
+        return bean instanceof IncomingMessages incoming ? withFaults(incoming) : bean;
+    }
+
+    private IncomingMessages withFaults(IncomingMessages incoming) {
+        return new IncomingMessages(
+                incoming.group(),
+                incoming.topics(),
+                incoming.handlers().entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey, entry -> withFaults(entry.getValue()))));
+    }
+
+    private <T> Handler<T> withFaults(Handler<T> handler) {
+        return new Handler<>(
+                handler.javaType(),
+                message -> handle(message, () -> {
+                    handler.action().accept(message);
+                    return null;
+                }));
     }
 
     private static boolean isListener(Class<?> type) {

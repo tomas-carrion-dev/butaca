@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
+import com.butaca.core.KafkaTestConfiguration;
 import com.butaca.core.PostgresTestConfiguration;
 import com.butaca.core.booking.BookingScenario;
 import com.butaca.core.booking.MessageFaults;
@@ -33,26 +34,30 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
+import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Butaca as two programs, each with its own database: one has Catalog and Booking, and the other one Payments
- * and Ticketing. Both are {@code core}, because no service has left it yet. They cannot sell anything together:
- * their messages do not go through Kafka.
+ * and Ticketing. Both are {@code core}, because no service has left it yet, so each one has the group of Booking
+ * and its own Kafka. They cannot sell anything together: the messages of a purchase do not go through Kafka.
  */
 class SeveralProgramsTest {
 
     private static final PostgreSQLContainer POSTGRES = PostgresTestConfiguration.newPostgres();
+    private static final KafkaContainer FIRST_KAFKA = KafkaTestConfiguration.newKafka();
+    private static final KafkaContainer SECOND_KAFKA = KafkaTestConfiguration.newKafka();
 
     private static ProviderSimulator simulator;
     private static Butaca butaca;
 
     @BeforeAll
     static void start() throws Exception {
-        POSTGRES.start();
+        Startables.deepStart(POSTGRES, FIRST_KAFKA, SECOND_KAFKA).join();
         simulator = new ProviderSimulator(POSTGRES);
-        var first = Database.create(POSTGRES, "butaca_first");
-        var second = Database.create(POSTGRES, "butaca_second");
+        var first = Database.create(POSTGRES, "butaca_first", FIRST_KAFKA);
+        var second = Database.create(POSTGRES, "butaca_second", SECOND_KAFKA);
         butaca = Butaca.startSeveral(
                 Map.of(CATALOG, first, BOOKING, first, PAYMENTS, second, TICKETING, second),
                 simulator,
@@ -67,6 +72,8 @@ class SeveralProgramsTest {
         if (simulator != null) {
             simulator.close();
         }
+        SECOND_KAFKA.stop();
+        FIRST_KAFKA.stop();
         POSTGRES.stop();
     }
 
@@ -137,7 +144,7 @@ class SeveralProgramsTest {
         }
     }
 
-    /** Without Kafka, the groups of this test only say numbers. */
+    /** The groups of this test only say numbers. The real ones are in CatalogThroughKafkaTest. */
     @Test
     void whatAConsumerGroupHasNotHandledCountsToo() {
         assertThat(withGroup(new Progress("payments", 5, 5), new Progress("payments", 5, 5)))
