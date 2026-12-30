@@ -24,7 +24,7 @@ stateDiagram-v2
 
 ## 2. Order process
 
-The saga starts when the buyer pays. Its first step locks an existing hold.
+The saga starts when the buyer pays. Its first step locks an existing hold. The transitions of a cancelled show are [for later](#5-show-cancellation-choreographed-no-date).
 
 ```mermaid
 stateDiagram-v2
@@ -97,6 +97,8 @@ sequenceDiagram
 
 A timeout does not mean that the request failed.
 
+Today there is one provider. Provider B, its circuit and the fallback are [for later](../planning/roadmap.md#left-for-later), and these are the rules that they must follow.
+
 ```mermaid
 sequenceDiagram
     participant Payments
@@ -133,7 +135,9 @@ More rules:
 - Capture, void and refund always go to the provider that authorized. They are retried with the same key and never fall back.
 - An attempt that stays unknown for too long raises an alert for manual reconciliation. It is never closed automatically.
 
-## 5. Show cancellation, choreographed (stage 2)
+## 5. Show cancellation, choreographed (no date)
+
+This is the design. It is [for later](../planning/roadmap.md#left-for-later).
 
 Catalog publishes `ShowCancelled` and each context reacts on its own.
 

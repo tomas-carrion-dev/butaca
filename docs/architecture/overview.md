@@ -26,7 +26,7 @@ flowchart TB
 
 | Context | Responsibility | Owns |
 |---|---|---|
-| **Catalog** | Shows, sections, prices, sales policy, public queries | Shows; from stage 2, a read-only projection of availability |
+| **Catalog** | Shows, sections, prices, sales policy, public queries | Shows |
 | **Booking** | Holding seats and coordinating the purchase | Sellable inventory, holds, buyer allowance, orders |
 | **Payments** | Authorize, capture, void and refund | Payments, attempts, reconciliation with providers |
 | **Ticketing** | Issuing, QR codes, admission, resale | Tickets, holders, credentials, check-ins |
@@ -80,49 +80,42 @@ flowchart TB
 
 Modules exchange commands and events through a persisted in-process registry, so the purchase already works asynchronously. Stage 2 changes the transport, not the model. See [ADR 0006](../adr/0006-events-in-process-first.md).
 
-### Stages 2 and 3: extracted services
+### Stage 2: four services
 
 ```mermaid
 flowchart TB
-    browser[Angular SPA] --> nginx[Nginx]
-    nginx --> gateway[API Gateway]
-    gateway --> buyerbff[Buyer BFF]
-    gateway --> orgbff[Organizer BFF<br/>stage 3]
-    gateway --> waiting[Waiting Room<br/>stage 3]
-    buyerbff --> core[Core<br/>Catalog and Booking]
-    buyerbff --> ticketing[Ticketing]
-    orgbff --> core
-    orgbff --> ticketing
-    core --> coredb[(Core DB)]
-    ticketing --> ticketdb[(Ticketing DB)]
-    payments[Payments] --> paydb[(Payments DB)]
-    waiting --> valkey[(Valkey)]
-    coredb & ticketdb & paydb -->|change data capture| debezium[Debezium]
-    debezium --> kafka[[Kafka]]
-    kafka --> core
-    kafka --> payments
-    kafka --> ticketing
-    kafka --> waiting
-    payments --> simA[Provider A]
-    payments --> simB[Provider B]
+    browser[Angular SPA] --> nginx[Nginx<br/>static files and reverse proxy]
+    nginx --> catalog[Catalog]
+    nginx --> booking[Booking]
+    nginx --> ticketing[Ticketing]
+    nginx --> keycloak[Keycloak]
+    payments[Payments<br/>no web API]
+    catalog & booking & payments & ticketing <--> kafka[[Kafka]]
+    catalog & booking & payments & ticketing --> pg[(PostgreSQL<br/>one database per service)]
+    payments --> sim[Provider simulator<br/>own ledger]
 ```
 
-- Payments and Ticketing leave first. Payments has a different failure profile, because it depends on slow external systems. Ticketing has a different load profile, because admission peaks on the day of the show.
-- Catalog and Booking stay together until stage 4. They use one database with separate schemas and never query each other's tables.
-- Waiting Room starts as a service. It holds many open connections and must protect the rest.
+Each box from Nginx on is a container. The provider simulator keeps its own database in the same PostgreSQL. Catalog, Booking and Ticketing also read the keys of Keycloak, to validate the tokens. The reasons and the costs are in [ADR 0012](../adr/0012-four-services-one-database-server.md) and [ADR 0013](../adr/0013-messages-through-kafka.md).
+
+### Stage 3: Waiting Room and lab
+
+Waiting Room starts as a service, with Valkey. It holds many open connections and must protect the rest. The versions of stage 2 are measured in [this stage](../planning/roadmap.md#stage-3-observability-and-lab).
 
 ### Stage 4: Kubernetes
 
-Catalog separates from Booking. Client-side discovery is replaced by Kubernetes services, and Istio adds mTLS and traffic splitting. This extraction is measured before and after. The ones of stage 2 are measured in [stage 3](../planning/roadmap.md#stage-3-observability-and-lab).
+The same services run in a cluster. Kubernetes finds each one, and Istio adds mTLS and traffic splitting.
 
 ## Repository layout
 
 ```text
 backend/
   shared-kernel/           money and identifiers
-  core/                    stage 1 monolith; Catalog and Booking from stage 2
+  core/                    stage 1 monolith; only Booking at the end of stage 2, with its name
+  payments/ ticketing/ catalog/
+                           stage 2, one service each
+  messaging/               stage 2, sends and receives messages through Kafka
   provider-simulator/      independent payment provider with its own ledger
-  contracts/               messages: Java records in stage 1, Protobuf from stage 2
+  contracts/               messages, as Java records
 frontend/                  Angular workspace
 infra/                     Compose, Nginx, Keycloak realm
 load-tests/                stage 3
