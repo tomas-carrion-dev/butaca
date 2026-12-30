@@ -9,7 +9,7 @@ One file per decision that is costly to reverse, including options we rejected.
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-modular-monolith-first.md) | Modular monolith first, extracted progressively | Accepted, in part superseded by 0012 and 0014 |
-| [0002](0002-monorepo-with-maven.md) | Monorepo with Maven modules | Accepted |
+| [0002](0002-monorepo-with-maven.md) | Monorepo with Maven modules | Accepted, extended by 0012 |
 | [0003](0003-own-order-process.md) | Our own persisted order process, without a workflow engine | Accepted |
 | [0004](0004-inventory-concurrency.md) | Inventory consistency enforced by PostgreSQL | Accepted |
 | [0005](0005-payment-outcomes-and-fallback.md) | Unknown payment outcomes and provider fallback | Accepted |

@@ -1,6 +1,6 @@
 # 0012. Four services, each with its own database
 
-- **Status:** Accepted. It replaces the extraction order of [0001](0001-modular-monolith-first.md)
+- **Status:** Accepted. It replaces the extraction order of [0001](0001-modular-monolith-first.md) and extends what the services share in [0002](0002-monorepo-with-maven.md)
 - **Date:** 2026-12-29
 
 ## Context
@@ -20,6 +20,7 @@ Option 3. Catalog, Booking, Payments and Ticketing are one service per bounded c
 - **Data.** Each service has its own database, user and password, so it cannot read the data of another. The new databases start empty: there is no real data to migrate.
 - **Entry.** Nginx sends each request to the service that owns it. There is no gateway or BFF, and no new address for the website.
 - **Security.** Each service validates the token by itself. It does not trust that Nginx or another service did it.
+- **Shared code.** Besides `contracts` and `shared-kernel`, the services share two technical modules: the one that sends and receives messages, and the common part of the web. Neither has business rules. This extends [ADR 0002](0002-monorepo-with-maven.md).
 - **Between services** there are only messages, as [ADR 0013](0013-messages-through-kafka.md) says.
 
 The local environment has nine containers that keep running. [`overview.md`](../architecture/overview.md#stage-2-four-services) has the diagram.

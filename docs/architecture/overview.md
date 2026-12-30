@@ -122,6 +122,8 @@ load-tests/                stage 3
 docs/
 ```
 
+The common part of the web is another module of `backend/`. [S2-07](../planning/stage-2.md#s2-07-common-web-part) creates it.
+
 ## Cross-cutting decisions
 
 | Topic | Decision | Detail |

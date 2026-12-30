@@ -74,7 +74,7 @@ When two goals conflict, the higher one wins:
 - Every query on a growing table uses an index, and the PR shows its `EXPLAIN`. [Review]
 - Select only the columns you use. [Review]
 - Every remote call has a connect timeout, a read timeout and a concurrency limit. [Review]
-- Queues, pools, caches and retries are always bounded. [Review]
+- Queues, pools, caches and retries are always bounded. The only exception is a transient failure of a Kafka consumer: its wait has a maximum, its attempts do not ([ADR 0013](../adr/0013-messages-through-kafka.md)). [Review]
 - Add a cache only after measuring, and state its owner, expiry and invalidation. [Review]
 - Angular bundles stay within the configured budgets. [CI]
 - Optimise with a measurement before and after. The simplest version comes first. [Review]

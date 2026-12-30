@@ -4,7 +4,10 @@
 
 ## How to use it
 
-- It works like the [backlog of stage 1](stage-1.md#how-to-use-it), except for who approves. **No PR waits for the maintainer:** it depends on CI and on the review.
+- It works like the [backlog of stage 1](stage-1.md#how-to-use-it), with these differences:
+  - **No PR waits for the maintainer.** It depends on CI and on the review.
+  - The guided code review of a critical task comes [after its merge](roadmap.md#learning).
+  - Critical tasks can be done in parallel, as S2-10 and S2-11. They are merged one at a time, each one tested with the others already inside.
 - The details of a task are completed when its phase begins, on the code of that moment.
 - **Critical:** S2-03, S2-05, S2-10, S2-11 and S2-14.
 
@@ -30,7 +33,7 @@ flowchart LR
     s11 --> s13
     s12 --> s13
     s13 --> v3{{v0.3.0}}
-    v3 --> s14[14 Failures of Payments]
+    v3 --> s14[14 Failures of Booking and Payments]
     v3 --> s15[15 Other failures]
     v3 --> s16[16 Shows that started]
     s14 --> s17[17 Failure table and close]
@@ -121,10 +124,11 @@ flowchart LR
 
 ### S2-09. CI and Compose ready for more services
 - **Depends on:** S2-08
-- **Files:** `.github/`, `infra/`
-- **Do:** one list of images for CI, the releases and the environment. Dependabot for the pinned versions.
+- **Files:** `.github/`, `infra/`, the health and the shutdown of `backend/`
+- **Do:** one list of images for CI, the releases and the environment. Dependabot for the pinned versions. One health check that every service can use, also without a web API, and a shutdown that finishes or returns the work in progress.
 - **Accept when:**
   - Adding a service does not need the same list in several files.
+  - The health check does not depend on an endpoint of the business, and a service that is told to stop leaves no work halfway.
   - Dependabot covers actions, images and dependencies, and its commits pass the checks of the repo.
 
 ## Phase 2: the three moves
@@ -159,11 +163,11 @@ Each move includes a purchase with that service stopped in the middle: when it c
 
 ## Phase 3: failures and close
 
-### S2-14. Failures of Payments and of the provider
+### S2-14. Failures of Booking, Payments and the provider
 - **Critical**
 - **Depends on:** phase 2
 - **Files:** the tests of `backend/`, and the code that they show to be wrong
-- **Do:** stop Payments and the provider at each step of the purchase.
+- **Do:** stop Booking, Payments and the provider at each step of the purchase. For Booking, also between saving a message and sending it, between applying one and confirming it to Kafka, and while the deadlines pass.
 - **Accept when:** in each case the order ends without intervention after the return, with at most one charge and nothing captured without tickets or a refund.
 
 ### S2-15. Other failures

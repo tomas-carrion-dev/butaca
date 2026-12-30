@@ -54,14 +54,14 @@ From stage 2, for the messages that arrive through Kafka:
 
 | Failure | What happens |
 |---|---|
-| **Transient:** the database or the network do not answer | Retried without a limit, with a growing wait up to a maximum. Never goes to the dead-letter topic |
+| **Transient:** the database or the network do not answer | Retried without a limit, with a growing wait up to a maximum. Never goes to the dead-letter topic. If it lasts, an `ERROR`, because a person may have to act |
 | **Of the message:** the handler always fails with it, or the error is not known | A few attempts with a growing wait, and then to `<consumer-group>.dlq`, with an `ERROR` |
 | **Unreadable,** or of an unknown type | Straight to `<consumer-group>.dlq`, with an `ERROR` |
 
 - The longest wait must be shorter than `max.poll.interval.ms`, or Kafka takes the consumer for dead.
 - A dead-letter message keeps its key, content, headers, topic, partition and offset, plus the type of error.
 - The logs never show the content, or the text of an exception that may have a part of it.
-- A dead-letter topic does not expire: its messages wait for a person. Each one has a documented way to return them to their topic.
+- Each service creates its own dead-letter topic when it starts, without an expiry: its messages wait for a person. Each topic has a documented way to return them to their topic.
 
 ## One retry owner per hop
 
