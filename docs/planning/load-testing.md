@@ -62,20 +62,16 @@ Estimate for stage 3, to be corrected with real measurements.
 |---|---|
 | PostgreSQL | 1.25 |
 | Kafka | 1.25 |
-| Debezium | 0.75 |
 | Keycloak | 0.90 |
-| Core | 1.00 |
+| Booking and Catalog | 1.00 |
 | Payments | 0.50 |
 | Ticketing, 2 replicas | 0.90 |
 | Waiting Room, 2 replicas | 0.90 |
-| Gateway | 0.40 |
-| Buyer BFF | 0.40 |
-| Organizer BFF | 0.35 |
 | Provider simulator | 0.30 |
 | Valkey, Nginx and Toxiproxy | 0.35 |
 | Observability | 1.25 |
 | Load generator | 1.00 |
-| **Total** | **11.50** |
+| **Total** | **9.60** |
 
 Docker Desktop on Windows gives its virtual machine half of the memory by default, which is enough here. No global setting of the computer is changed.
 

@@ -2,7 +2,7 @@
 
 The 93 concepts this project demonstrates, with their place and state. Update a row in the same PR that changes it.
 
-**Status:** *Planned* → *In progress* → *Done*. *Done* requires a link to the code or to the measurement. For a concept that was compared and not used, the link is to the code used instead, and the ADR has the comparison. A dash in ADR means that the decision is pending or does not need one.
+**Status:** *Planned* → *In progress* → *Done*. *Done* requires a link to the code or to the measurement. For a concept that was compared and not used, the link is to the code used instead, and the ADR has the comparison. A dash in ADR means that the decision is pending or does not need one. *Later* in Stage means [without a date](roadmap.md#left-for-later).
 
 If a concept has no real problem to solve here, implement the smallest honest version or write a comparison in an ADR. Never force it into the purchase path.
 
@@ -11,8 +11,8 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
 | Monolith | First version, modular | 1 | Done | [`core`](../../backend/core), [`ModulesTest`](../../backend/core/src/test/java/com/butaca/core/ModulesTest.java) | [0001](../adr/0001-modular-monolith-first.md) |
-| Microservices | Progressive extraction | 2 to 4 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
-| Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
+| Microservices | Four services in stage 2, Waiting Room in stage 3 | 2 and 3 | Planned | — | [0012](../adr/0012-four-services-one-database-server.md) |
+| Event-Driven Architecture | Domain events; on Kafka from stage 2 | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md), [0013](../adr/0013-messages-through-kafka.md) |
 | DDD, ubiquitous language, Bounded Context | Modules and [glossary](../product/glossary.md) | 1 | Done | [`core`](../../backend/core) | [0001](../adr/0001-modular-monolith-first.md) |
 | Context Mapping: Partnership, Customer-Supplier, Shared Kernel, Anti-Corruption Layer | Context map | 1 and 2 | In progress | [`shared-kernel`](../../backend/shared-kernel), [`contracts`](../../backend/contracts) | [0001](../adr/0001-modular-monolith-first.md) |
 
@@ -20,45 +20,45 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| API Gateway | Single entry, authentication and limits | 2 | Planned | — | — |
-| Backend for Frontend | Buyer in stage 2, organizer in stage 3 | 2 and 3 | Planned | — | — |
+| API Gateway | Single entry, authentication and limits. Nginx does the routing meanwhile | Later | Planned | — | [0012](../adr/0012-four-services-one-database-server.md) |
+| Backend for Frontend | Buyer and organizer | Later | Planned | — | [0012](../adr/0012-four-services-one-database-server.md) |
 | Reverse Proxy | Nginx in front of the website and the API | 1 | Done | [`nginx`](../../infra/nginx) | — |
 | Forward Proxy | Allow list for outgoing Payments calls | 4 | Planned | — | — |
-| Round Robin | Default balancing between two Ticketing replicas | 2 | Planned | — | — |
+| Round Robin | Starting point of the balancing comparison | 3 | Planned | — | — |
 | Weighted Round Robin | Canary traffic split | 4 | Planned | — | — |
 | Least Connections | Long SSE connections of Waiting Room | 3 | Planned | — | — |
 | IP Hash | Measured comparison with Least Connections, and its limits behind NAT | 3 | Planned | — | — |
-| Client-side Service Discovery | Spring Cloud LoadBalancer with a registry, smallest useful version | 2 | Planned | — | — |
-| Server-side Service Discovery | Kubernetes Services, replacing the previous one | 4 | Planned | — | — |
+| Client-side Service Discovery | Spring Cloud LoadBalancer with a registry, smallest useful version | Later | Planned | — | — |
+| Server-side Service Discovery | Kubernetes Services | 4 | Planned | — | — |
 | Sidecar and Service Mesh | Istio | 4 | Planned | — | — |
-| API Composition | "My purchases" in the buyer BFF | 2 | Planned | — | — |
-| Message queues and Pub/Sub | Commands and events | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
-| Contract versioning and Tolerant Reader | Protobuf, with a real evolution of `OrderConfirmed` | 2 | Planned | — | — |
+| API Composition | "My purchases" in the buyer BFF | Later | Planned | — | — |
+| Message queues and Pub/Sub | Commands and events | 2 | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
+| Contract versioning and Tolerant Reader | JSON messages, with a stored example of each one that must still be read | 2 | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
 
 ## Data
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Database per Service | One database and credentials per service | 2 | Planned | — | [0001](../adr/0001-modular-monolith-first.md) |
+| Database per Service | One database and credentials per service, in one server | 2 | Planned | — | [0012](../adr/0012-four-services-one-database-server.md) |
 | Orchestrated saga and compensating actions | Purchase. In process in stage 1, on Kafka in stage 2 | 1 and 2 | In progress | [`OrderState`](../../backend/core/src/main/java/com/butaca/core/booking/domain/OrderState.java), [`ApplyOrderMessage`](../../backend/core/src/main/java/com/butaca/core/booking/application/ApplyOrderMessage.java), [`ApplyOrderDeadlines`](../../backend/core/src/main/java/com/butaca/core/booking/application/ApplyOrderDeadlines.java) | [0003](../adr/0003-own-order-process.md) |
-| Choreographed saga | Show cancellation | 2 | Planned | — | [0003](../adr/0003-own-order-process.md) |
-| Eventual consistency | Availability, explained in the interface | 2 | Planned | — | — |
-| Transactional Outbox and CDC | All producers, with Debezium | 2 | Planned | — | [0006](../adr/0006-events-in-process-first.md) |
-| CQRS and materialized views | Availability and organizer sales | 2 and 3 | Planned | — | — |
+| Choreographed saga | Show cancellation | Later | Planned | — | [0003](../adr/0003-own-order-process.md) |
+| Eventual consistency | Between services: a published show goes on sale when its message reaches Booking | 2 | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
+| Transactional Outbox and CDC | All producers, with the event registry of Spring Modulith. CDC with Debezium is for later | 2 and later | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
+| CQRS and materialized views | Organizer sales in stage 3. The copy of the availability in Catalog is for later | 3 and later | Planned | — | — |
 | Sharding | Booking by `showId`, with 2 shards | 5 | Planned | — | — |
 
 ## Resilience
 
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
-| Circuit Breaker, bulkhead and fallback | The concurrency limit in stage 1; one circuit and one limit per provider in stage 2 | 1 and 2 | In progress | [`ProviderTurns`](../../backend/core/src/main/java/com/butaca/core/payments/application/ProviderTurns.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
+| Circuit Breaker, bulkhead and fallback | The concurrency limit in stage 1; one circuit and one limit per provider, with the second one | 1 and later | In progress | [`ProviderTurns`](../../backend/core/src/main/java/com/butaca/core/payments/application/ProviderTurns.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
 | Retry with exponential backoff and jitter | Idempotent operations only | 1 and 2 | In progress | [`ReconcileAttempts`](../../backend/core/src/main/java/com/butaca/core/payments/application/ReconcileAttempts.java), [`JdbcPayments`](../../backend/core/src/main/java/com/butaca/core/payments/infrastructure/JdbcPayments.java), [`FailedMessagesJob`](../../backend/core/src/main/java/com/butaca/core/FailedMessagesJob.java) (growing wait and a limit for each run, without jitter) | — |
 | Timeouts and deadlines | Time budget for the purchase | 2 | Planned | — | — |
 | Rate limit, Fixed Window | Public queries | 3 | Planned | — | — |
 | Rate limit, Sliding Window | Purchase attempts per user | 3 | Planned | — | — |
-| Load shedding | Gateway and Waiting Room drop the least critical work first | 3 | Planned | — | — |
+| Load shedding | Waiting Room and the services drop the least critical work first | 3 | Planned | — | — |
 | Startup, liveness and readiness health checks | All services; liveness does not depend on the database | 2 and 4 | Planned | — | — |
-| Dead-Letter Queue | All consumers | 2 | Planned | — | — |
+| Dead-Letter Queue | All consumers | 2 | Planned | — | [0013](../adr/0013-messages-through-kafka.md) |
 | Redundancy and replication | 3 brokers and a PostgreSQL replica | 4 | Planned | — | — |
 | Idempotency | Holds, orders, payments, webhooks and consumers | 1 and 2 | In progress | [`PlaceHold`](../../backend/core/src/main/java/com/butaca/core/booking/application/PlaceHold.java), [`StartOrder`](../../backend/core/src/main/java/com/butaca/core/booking/application/StartOrder.java), [`IssueTickets`](../../backend/core/src/main/java/com/butaca/core/ticketing/application/IssueTickets.java), [`ProcessOperation`](../../backend/provider-simulator/src/main/java/com/butaca/provider/application/ProcessOperation.java), [`FulfilCommand`](../../backend/core/src/main/java/com/butaca/core/payments/application/FulfilCommand.java) | [0005](../adr/0005-payment-outcomes-and-fallback.md) |
 | Graceful shutdown | Finishes or returns work in progress | 2 | Planned | — | — |
@@ -98,8 +98,8 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | UpDownCounter | Active holds | 3 | Planned | — | — |
 | Gauge | Available stock and consumer lag | 3 | Planned | — | — |
 | Histogram | Purchase latency | 3 | Planned | — | — |
-| Distributed traces, spans and trace-id correlation | Basic traces in stage 2; from click to QR code in stage 3 | 2 and 3 | Planned | — | — |
-| OpenTelemetry instrumentation | Backend in stage 2, frontend in stage 3 | 2 and 3 | Planned | — | — |
+| Distributed traces, spans and trace-id correlation | From click to QR code | Later | Planned | — | — |
+| OpenTelemetry instrumentation | Metrics of the backend and the frontend. Traces are for later | 3 and later | Planned | — | — |
 | Four Golden Signals | One dashboard per service | 3 | Planned | — | — |
 | SLI / SLO and error budgets | Successful purchases, without legitimate rejections or sold-out shows | 3 | Planned | — | — |
 
@@ -109,7 +109,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 |---|---|---|---|---|---|
 | Continuous integration and pipeline | Every PR | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | [0002](../adr/0002-monorepo-with-maven.md) |
 | Code coverage, SAST and quality gates | They block the merge | 1 | Done | [`ci.yml`](../../.github/workflows/ci.yml) | — |
-| Git Flow and SemVer | Whole repo, from its first version | 1 | Done | [`release.yml`](../../.github/workflows/release.yml), [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0) | [0009](../adr/0009-git-flow-and-build-once.md) |
+| Git Flow and SemVer | Whole repo, from its first version | 1 | Done | [`release.yml`](../../.github/workflows/release.yml), [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0) | [0009](../adr/0009-git-flow-and-build-once.md), [0014](../adr/0014-one-version-per-phase.md) |
 | Immutable artifact | Built once and promoted by digest | 1 | Done | [`release.yml`](../../.github/workflows/release.yml), [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0) | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Continuous delivery | Versions ready to publish | 1 | Done | [`release.yml`](../../.github/workflows/release.yml), [`v0.1.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.0) | [0009](../adr/0009-git-flow-and-build-once.md) |
 | Continuous deployment | From `develop` to staging | 3 | Planned | — | [0009](../adr/0009-git-flow-and-build-once.md) |
@@ -120,7 +120,7 @@ If a concept has no real problem to solve here, implement the smallest honest ve
 | Concept | Where | Stage | Status | Code | ADR |
 |---|---|---|---|---|---|
 | Rolling Update | Catalog | 4 | Planned | — | — |
-| Blue-Green | BFF and frontend | 4 | Planned | — | — |
+| Blue-Green | Frontend | 4 | Planned | — | — |
 | Canary and automatic rollback | Payments | 4 | Planned | — | — |
 | Feature Flags | Resale | 5 | Planned | — | — |
 | A/B Testing | Two checkout variants | 5 | Planned | — | — |

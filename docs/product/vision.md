@@ -40,7 +40,7 @@ The public lab runs small scenarios. Larger runs are recorded on a development m
 
 - Numbered seats and general admission sections.
 - A maximum number of tickets per buyer, configurable per show.
-- Two simulated payment providers; a real provider's test environment in stage 5.
+- A simulated payment provider, and a second one [without a date](../planning/roadmap.md#left-for-later); a real provider's test environment in stage 5.
 - A demo with fictional accounts created in advance.
 
 ## Out of scope

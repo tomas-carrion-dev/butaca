@@ -2,38 +2,49 @@
 
 The current state of the project and how it got here. Read it first when resuming work.
 
-- The status of each task is in [`stage-1.md`](stage-1.md), and the status of each concept in [`concept-matrix.md`](concept-matrix.md).
+- The status of each task is in [`stage-2.md`](stage-2.md), or in [`stage-1.md`](stage-1.md) for the ones of stage 1, and the status of each concept in [`concept-matrix.md`](concept-matrix.md).
 - Every PR that finishes a task marks it there and adds an entry to the log below.
 
 ## Now
 
 | | |
 |---|---|
-| **Stage** | 1, finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27 |
+| **Stage** | 2, phase 0. Stage 1 is finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02 |
 | **Published** | [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), in `main`. `develop` has `0.2.0-SNAPSHOT` |
-| **Next** | The list of tasks of stage 2 |
+| **Next** | [S2-03](stage-2.md#s2-03-kafka-and-the-common-messaging-module), Kafka and the common messaging module |
 | **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
 | # | Item | Closes with |
 |---|---|---|
-| 1 | Nothing updates the pinned versions of actions, CI tools and container images | A decision by the maintainer |
+| 1 | Nothing updates the pinned versions of actions, CI tools and container images | [S2-09](stage-2.md#s2-09-ci-and-compose-ready-for-more-services), with Dependabot |
 | 2 | Rules marked **[CI: test]** need features to test: pagination, idempotency, query counts | The task that adds each feature |
-| 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
+| 4 | The project uses PostgreSQL 18, and 19 is already out. It no longer waits for Debezium, which is not used | A decision about the upgrade |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | Stage 3, before its first load test |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
-| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Stage 2 adds the time of the venue |
-| 10 | A message that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | The queue of failed messages of stage 2 |
-| 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | A decision about the API |
+| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Without a date: it is [for later](roadmap.md#left-for-later) |
+| 10 | A message that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | [S2-03](stage-2.md#s2-03-kafka-and-the-common-messaging-module), for the messages that travel through Kafka |
+| 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | [S2-16](stage-2.md#s2-16-shows-that-already-started) |
 | 12 | Two concepts of stage 1 are still *In progress* in the [matrix](concept-matrix.md): the interceptors only add the token, and no service is provided by a route | A decision by the maintainer: which stage needs them, or a comparison in an ADR |
 | 13 | The guided code reviews of the critical tasks S1-08, S1-10, S1-11, S1-12, S1-13, S1-14 and S1-23 are pending, although their PRs are merged | The maintainer, with the explanation that S1-25 asks for |
 
 ## Log
 
 Newest first.
+
+### 2026-12-29. S2-02, plan and decisions of stage 2
+
+[PR #47](https://github.com/tomas-carrion-dev/butaca/pull/47)
+
+- **Done:** the [backlog of stage 2](stage-2.md), with 17 tasks, and ADR [0012](../adr/0012-four-services-one-database-server.md), [0013](../adr/0013-messages-through-kafka.md) and [0014](../adr/0014-one-version-per-phase.md). The documents described another plan, with Protobuf, Debezium, a gateway, a BFF and Catalog inside `core`. Only documents changed: nothing of stage 2 works yet.
+- **Decided by the maintainer:** what the three ADR say, and [what is left for later](roadmap.md#left-for-later).
+- **Left out too:** the evolution of `OrderConfirmed` with two versions of Ticketing alive. All the services are released together, so that case does not exist.
+- **Evidence:** the versions of Kafka in the Java guide exist in Maven Central and Docker Hub, and Spring Boot 4.2.1 manages those two. A disposable script found no broken relative link or anchor in the documents.
+- **Not verified:** the memory budget is still an estimate. Without the containers that are not used, it is lower.
+- **Next:** Kafka and the common messaging module (S2-03).
 
 ### 2026-12-29. Version 0.1.1
 
