@@ -1,14 +1,15 @@
 package com.butaca.core.invariants;
 
 import static com.butaca.core.invariants.Invariants.uuids;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.butaca.core.PostgresTestConfiguration;
-import com.butaca.core.invariants.Invariants.Module;
 import com.butaca.core.payments.ProviderSimulator;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.shared.OrderId;
-import com.zaxxer.hikari.HikariDataSource;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
@@ -26,7 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import java.util.stream.Stream;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -46,21 +48,21 @@ final class Market implements AutoCloseable {
     private static final Duration QUIET = Duration.ofMillis(2_500);
 
     private static final int SHOWN_PROBLEMS = 10;
+    private static final int SHOWN_PENDING = 20;
 
     private final long seed;
     private final PostgreSQLContainer postgres = PostgresTestConfiguration.newPostgres();
-    private final HikariDataSource connections = new HikariDataSource();
-    private final JdbcClient jdbc = JdbcClient.create(connections);
-    private final Invariants invariants = Invariants.of(jdbc, Module.values());
     private final Queue<String> problems = new ConcurrentLinkedQueue<>();
     private final AtomicInteger visits = new AtomicInteger();
     private final AtomicInteger checks = new AtomicInteger();
     private final CountDownLatch over = new CountDownLatch(1);
     /** How to close what started, also when the rest could not. The last one goes first. */
-    private final Deque<Runnable> opened = new ArrayDeque<>(List.<Runnable>of(connections::close, postgres::stop));
+    private final Deque<Runnable> opened = new ArrayDeque<>(List.<Runnable>of(postgres::stop));
 
     private final ProviderSimulator simulator;
-    private final RunningCore core;
+    private final RunningButaca butaca;
+    private final ModuleDatabases databases;
+    private final Invariants invariants;
     private final MarketShows shows;
     private final Door door;
 
@@ -68,15 +70,14 @@ final class Market implements AutoCloseable {
         this.seed = seed;
         try {
             postgres.start();
-            connections.setJdbcUrl(postgres.getJdbcUrl());
-            connections.setUsername(postgres.getUsername());
-            connections.setPassword(postgres.getPassword());
             this.simulator = new ProviderSimulator(postgres);
             opened.addFirst(simulator::close);
-            this.core = new RunningCore(postgres, simulator, new Random(seed));
-            opened.addFirst(core::close);
-            this.shows = new MarketShows(core, SHOWS);
-            this.door = new Door(core, jdbc);
+            this.butaca = new RunningButaca(postgres, simulator, new Random(seed));
+            opened.addFirst(butaca::close);
+            this.databases = butaca.databases();
+            this.invariants = new Invariants(databases);
+            this.shows = new MarketShows(butaca, SHOWS);
+            this.door = new Door(butaca, databases);
         } catch (Exception | Error e) {
             close();
             throw e;
@@ -96,7 +97,7 @@ final class Market implements AutoCloseable {
                 for (int restart = 1; restart <= RESTARTS; restart++) {
                     awaitVisits(BUYERS * VISITS * restart / (RESTARTS + 1), buyers);
                     throwIfAnyFailed(buyers);
-                    halfway.add(core.restart(this::unfinishedOrders));
+                    halfway.add(butaca.restart(BOOKING, this::unfinishedOrders));
                 }
                 for (var buyer : buyers) {
                     answered.addAll(buyer.get());
@@ -115,7 +116,7 @@ final class Market implements AutoCloseable {
         assertThat(halfway)
                 .as("Unfinished orders when the process stopped")
                 .anySatisfy(orders -> assertThat(orders).isPositive());
-        core.close();
+        butaca.countAll();
         return totals(halfway);
     }
 
@@ -136,7 +137,7 @@ final class Market implements AutoCloseable {
     }
 
     private List<OrderId> follow(List<Visit> plan) throws Exception {
-        var buyer = new MarketBuyer(core, shows, door, jdbc);
+        var buyer = new MarketBuyer(butaca, shows, door, databases);
         for (Visit visit : plan) {
             buyer.visit(visit);
             door.open();
@@ -180,19 +181,25 @@ final class Market implements AutoCloseable {
         }
     }
 
-    /** As another instance that comes too early, so the checks compete with the calls that go on. */
+    /**
+     * As another instance that comes too early, so the checks compete with the calls that go on. Only for half of
+     * the attempts, by the last byte of the id, which is random. The other half waits until its call ends.
+     * Otherwise, a retry charges before the call without an answer ends, and nobody sees an order that is
+     * completed without a charge.
+     */
     private void bringTheChecksOfPaymentsForward() {
-        jdbc.sql("""
+        databases.of(PAYMENTS).sql("""
                         UPDATE payments.attempt SET next_check_at = now()
                         WHERE id IN (SELECT id FROM payments.attempt
                                      WHERE status IN ('REQUESTED', 'UNKNOWN') AND next_check_at > now()
                                        AND random() < 0.3
+                                       AND (status = 'UNKNOWN' OR get_byte(uuid_send(id), 15) % 2 = 0)
                                      FOR UPDATE SKIP LOCKED)
                         """).update();
     }
 
     private int unfinishedOrders() {
-        return jdbc.sql("""
+        return databases.of(BOOKING).sql("""
                         SELECT count(*) FROM booking.order_process
                         WHERE status NOT IN ('COMPLETED', 'CANCELLED', 'REFUNDED')
                         """).query(Integer.class).single();
@@ -206,34 +213,48 @@ final class Market implements AutoCloseable {
 
     /** An order of the show of the disputes may wait for ever once a person was told. */
     private List<String> pending() {
-        return jdbc.sql("""
-                        SELECT concat_ws(' ', 'message', event_type, status, completion_attempts)
-                        FROM events.event_publication
+        var disputes = shows.get(MarketShows.DISPUTES).id().value();
+        var waitForAPerson = databases
+                .of(PAYMENTS)
+                .sql("""
+                        SELECT p.order_id FROM payments.payment p JOIN payments.attempt a ON a.payment_id = p.id
+                        WHERE p.show_id = ? AND a.alerted_at IS NOT NULL
+                        """)
+                .param(disputes)
+                .query(UUID.class)
+                .list();
+        var ofBooking = databases
+                .of(BOOKING)
+                .sql("""
+                        SELECT concat_ws(' ', 'order', id, status, failure_reason) FROM booking.order_process
+                        WHERE status NOT IN ('COMPLETED', 'CANCELLED', 'REFUNDED') AND id <> ALL(:waiting)
                         UNION ALL
-                        SELECT concat_ws(' ', 'order', o.id, o.status, o.failure_reason, 'with payment', p.status)
-                        FROM booking.order_process o
-                        LEFT JOIN payments.payment p ON p.order_id = o.id
-                        WHERE o.status NOT IN ('COMPLETED', 'CANCELLED', 'REFUNDED')
-                          AND NOT EXISTS (SELECT FROM payments.attempt
-                                          WHERE payment_id = p.id AND p.show_id = :disputes AND alerted_at IS NOT NULL)
-                        UNION ALL
+                        SELECT concat_ws(' ', 'overdue hold', id) FROM booking.seat_hold
+                        WHERE status = 'ACTIVE' AND expires_at <= now()
+                        """)
+                .param("waiting", uuids(waitForAPerson.stream()))
+                .query(String.class)
+                .list();
+        var ofPayments = databases
+                .of(PAYMENTS)
+                .sql("""
                         SELECT concat_ws(' ', 'attempt', a.operation, a.status, 'of order', p.order_id)
                         FROM payments.attempt a JOIN payments.payment p ON p.id = a.payment_id
                         WHERE a.status IN ('REQUESTED', 'UNKNOWN')
                           AND NOT (p.show_id = :disputes AND a.alerted_at IS NOT NULL)
-                        UNION ALL
-                        SELECT concat_ws(' ', 'overdue hold', id) FROM booking.seat_hold
-                        WHERE status = 'ACTIVE' AND expires_at <= now()
-                        LIMIT 20
                         """)
-                .param("disputes", shows.get(MarketShows.DISPUTES).id().value())
+                .param("disputes", disputes)
                 .query(String.class)
                 .list();
+        return Stream.of(butaca.messagesOnTheirWay(), ofBooking, ofPayments)
+                .flatMap(List::stream)
+                .limit(SHOWN_PENDING)
+                .toList();
     }
 
     private void checkTheEnd(List<OrderId> answered) {
         var disputes = List.of(shows.get(MarketShows.DISPUTES).id());
-        var ledger = new LedgerCheck(jdbc, simulator);
+        var ledger = new LedgerCheck(databases, simulator);
         shows.check(shows.onSale(), invariants::brokenOnceSettled)
                 .forEach(violation -> problems.add("At the end: " + violation));
         shows.check(disputes, invariants::broken)
@@ -242,7 +263,9 @@ final class Market implements AutoCloseable {
         problems.addAll(ledger.wrongChargesOfOrders(disputes));
         problems.addAll(ledger.purchasesWithoutAnOrder());
         problems.addAll(door.wrongEntries(shows.all()));
-        var saved = jdbc.sql("SELECT count(*) FROM booking.order_process WHERE id = ANY(:ids)")
+        var saved = databases
+                .of(BOOKING)
+                .sql("SELECT count(*) FROM booking.order_process WHERE id = ANY(:ids)")
                 .param("ids", uuids(answered.stream().map(OrderId::value)))
                 .query(Integer.class)
                 .single();
@@ -253,16 +276,18 @@ final class Market implements AutoCloseable {
 
     private String totals(List<Integer> halfway) {
         Map<String, Integer> ends = new TreeMap<>();
-        jdbc.sql("""
+        databases
+                .of(BOOKING)
+                .sql("""
                         SELECT concat_ws(' ', status, failure_reason) AS status, count(*) AS orders
                         FROM booking.order_process GROUP BY 1
                         """)
                 .query((row, _) -> ends.put(row.getString("status"), row.getInt("orders")))
                 .list();
         return "orders=" + ends.values().stream().mapToInt(Integer::intValue).sum() + " " + ends + ", ledger="
-                + new LedgerCheck(jdbc, simulator).totals(shows.all()) + ", entries=" + door.entries()
+                + new LedgerCheck(databases, simulator).totals(shows.all()) + ", entries=" + door.entries()
                 + ", restarts=" + halfway.size() + " with unfinished orders " + halfway + ", repeated messages="
-                + core.repetitions() + ", failed listeners=" + core.failures() + ", checks=" + checks;
+                + butaca.repetitions() + ", failed listeners=" + butaca.failures() + ", checks=" + checks;
     }
 
     @Override

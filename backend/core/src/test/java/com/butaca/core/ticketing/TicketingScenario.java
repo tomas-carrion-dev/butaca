@@ -1,8 +1,10 @@
 package com.butaca.core.ticketing;
 
+import static com.butaca.core.programs.ButacaModule.TICKETING;
+
 import com.butaca.core.invariants.CheckedShow;
 import com.butaca.core.invariants.Invariants;
-import com.butaca.core.invariants.Invariants.Module;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.core.ticketing.application.ConfirmedOrder;
 import com.butaca.core.ticketing.application.FindCredential;
 import com.butaca.core.ticketing.application.IssueTickets;
@@ -20,12 +22,14 @@ public class TicketingScenario {
 
     private final IssueTickets issueTickets;
     private final FindCredential findCredential;
+    private final ModuleDatabases databases;
     private final JdbcClient jdbc;
 
-    TicketingScenario(IssueTickets issueTickets, FindCredential findCredential, JdbcClient jdbc) {
+    TicketingScenario(IssueTickets issueTickets, FindCredential findCredential, ModuleDatabases databases) {
         this.issueTickets = issueTickets;
         this.findCredential = findCredential;
-        this.jdbc = jdbc;
+        this.databases = databases;
+        this.jdbc = databases.of(TICKETING);
     }
 
     public ConfirmedOrder issue(OrderBuilder builder) {
@@ -59,7 +63,7 @@ public class TicketingScenario {
 
     /** Invariant 4. The orders of these tickets are not in Booking. */
     public void assertTicketsAddUp(ShowId show) {
-        Invariants.of(jdbc, Module.TICKETING).assertHold(CheckedShow.withoutBooking(show));
+        new Invariants(databases.only(TICKETING)).assertHold(CheckedShow.withoutBooking(show));
     }
 
     /** The content of the QR code of the first ticket. */

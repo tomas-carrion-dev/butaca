@@ -1,16 +1,16 @@
 package com.butaca.core.payments;
 
+import com.butaca.core.programs.Database;
+import com.butaca.core.programs.Program;
 import com.butaca.provider.ProviderSimulatorApplication;
 import com.butaca.shared.Money;
 import com.butaca.shared.OrderId;
-import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -19,32 +19,34 @@ public final class ProviderSimulator implements AutoCloseable {
 
     private static final String DATABASE = "butaca_provider";
 
-    private final PostgreSQLContainer postgres;
-    private final int port;
-    private ConfigurableApplicationContext application;
+    private final Database database;
+    private final Program program;
+    /** Any free one the first time, and then always the same. */
+    private int port;
 
     public ProviderSimulator(PostgreSQLContainer postgres) throws SQLException {
-        this.postgres = postgres;
-        try (var connection = DriverManager.getConnection(
-                        postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
-                var statement = connection.createStatement()) {
-            statement.execute("CREATE DATABASE " + DATABASE);
+        this.database = Database.create(postgres, DATABASE);
+        try {
+            this.program = new Program(this::start);
+        } catch (RuntimeException | Error e) {
+            database.close();
+            throw e;
         }
-        this.application = start(0);
-        this.port = ((WebServerApplicationContext) application).getWebServer().getPort();
+        this.port = ((WebServerApplicationContext) program.application())
+                .getWebServer()
+                .getPort();
     }
 
-    private ConfigurableApplicationContext start(int onPort) {
-        return ProviderSimulatorApplication.start(
-                "--server.port=" + onPort,
-                "--spring.datasource.url=" + databaseUrl(),
-                "--spring.datasource.username=" + postgres.getUsername(),
-                "--spring.datasource.password=" + postgres.getPassword(),
+    private ConfigurableApplicationContext start() {
+        var arguments = new ArrayList<>(database.arguments());
+        arguments.addAll(List.of(
+                "--server.port=" + port,
                 // JPA comes with the classpath of core. By default, each request that never gets an answer
                 // would keep a connection, and eight of them leave the simulator without any
                 "--spring.jpa.open-in-view=false",
                 "--provider-simulator.slow-answer=300ms",
-                "--provider-simulator.late-processing=2s");
+                "--provider-simulator.late-processing=2s"));
+        return ProviderSimulatorApplication.start(arguments.toArray(String[]::new));
     }
 
     public String url() {
@@ -53,12 +55,12 @@ public final class ProviderSimulator implements AutoCloseable {
 
     /** From now on it refuses every connection. */
     public void stop() {
-        application.close();
+        program.stop();
     }
 
     /** In the same address and with the same data. */
     public void startAgain() {
-        application = start(port);
+        program.startAgain();
     }
 
     /** The types of the movements of the order, oldest first. */
@@ -81,15 +83,10 @@ public final class ProviderSimulator implements AutoCloseable {
 
     /** Every purchase that reached the provider. The ledger only answers about one that the caller knows. */
     public List<String> references() {
-        var database = new DriverManagerDataSource(databaseUrl(), postgres.getUsername(), postgres.getPassword());
-        return JdbcClient.create(database)
+        return database.client()
                 .sql("SELECT DISTINCT reference FROM payment_authorization")
                 .query(String.class)
                 .list();
-    }
-
-    private String databaseUrl() {
-        return postgres.getJdbcUrl().replace("/" + postgres.getDatabaseName(), "/" + DATABASE);
     }
 
     /** @param type {@code HOLD}, {@code CHARGE}, {@code RELEASE} or {@code REFUND} */
@@ -101,6 +98,8 @@ public final class ProviderSimulator implements AutoCloseable {
 
     @Override
     public void close() {
-        application.close();
+        try (database) {
+            program.close();
+        }
     }
 }

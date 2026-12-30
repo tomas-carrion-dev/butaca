@@ -3,6 +3,7 @@ package com.butaca.core.invariants;
 import static com.butaca.core.booking.BookingScenario.request;
 import static com.butaca.core.booking.BookingScenario.requestSeats;
 import static com.butaca.core.booking.BookingScenario.seatsOf;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
 
 import com.butaca.core.booking.BookingScenario;
 import com.butaca.core.booking.Race;
@@ -21,6 +22,7 @@ import com.butaca.core.invariants.Door.Paid;
 import com.butaca.core.invariants.Visit.Ending;
 import com.butaca.core.invariants.Visit.Places;
 import com.butaca.core.invariants.Visit.Rival;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.shared.BuyerId;
 import com.butaca.shared.OrderId;
 import java.util.ArrayList;
@@ -36,18 +38,18 @@ final class MarketBuyer {
 
     private static final int REPETITIONS = 3;
 
-    private final RunningCore core;
+    private final RunningButaca butaca;
     private final MarketShows shows;
     private final Door door;
     private final JdbcClient jdbc;
     private final List<OrderId> orders = new ArrayList<>();
     private BuyerId account = new BuyerId(UUID.randomUUID());
 
-    MarketBuyer(RunningCore core, MarketShows shows, Door door, JdbcClient jdbc) {
-        this.core = core;
+    MarketBuyer(RunningButaca butaca, MarketShows shows, Door door, ModuleDatabases databases) {
+        this.butaca = butaca;
         this.shows = shows;
         this.door = door;
-        this.jdbc = jdbc;
+        this.jdbc = databases.of(BOOKING);
     }
 
     /** The ones that the buyer knows about. */
@@ -97,8 +99,8 @@ final class MarketBuyer {
     private PlaceHoldResult untilAnswered(PlaceHold.Request request) {
         PlaceHoldResult result;
         do {
-            result = core.call(
-                    application -> application.getBean(PlaceHold.class).place(request));
+            result = butaca.call(
+                    BOOKING, application -> application.getBean(PlaceHold.class).place(request));
         } while (result instanceof PlaceHoldResult.RequestInProgress);
         return result;
     }
@@ -112,12 +114,14 @@ final class MarketBuyer {
     }
 
     private boolean release(HoldId hold) {
-        return core.call(application -> application.getBean(ReleaseHold.class).release(hold, account))
+        return butaca.call(
+                        BOOKING,
+                        application -> application.getBean(ReleaseHold.class).release(hold, account))
                 == ReleaseHold.Outcome.RELEASED;
     }
 
     private boolean endTimeOf(HoldId hold) {
-        core.call(application -> {
+        butaca.call(BOOKING, application -> {
             application.getBean(BookingScenario.class).endTimeOf(hold);
             return hold;
         });
@@ -151,7 +155,8 @@ final class MarketBuyer {
     private StartOrderResult untilAnswered(StartOrder.Request payment) {
         StartOrderResult result;
         do {
-            result = core.call(
+            result = butaca.call(
+                    BOOKING,
                     application -> application.getBean(StartOrder.class).start(payment));
         } while (result instanceof StartOrderResult.RequestInProgress);
         return result;

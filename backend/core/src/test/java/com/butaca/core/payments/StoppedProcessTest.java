@@ -1,10 +1,12 @@
 package com.butaca.core.payments;
 
+import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.butaca.core.payments.application.PaymentProvider;
 import com.butaca.core.payments.domain.Operation;
+import com.butaca.core.programs.Butaca;
 import com.butaca.shared.OrderId;
 import java.time.Duration;
 import java.util.EnumMap;
@@ -37,12 +39,12 @@ class StoppedProcessTest {
             stopped.put(operation, stopAfter(operation));
         }
 
-        try (var restarted = RestartedCore.start(
+        try (var restarted = Butaca.start(
                 postgres,
                 simulator,
                 List.of(ReceivedResults.class),
                 "--butaca.payments.reconciliation-interval=200ms")) {
-            var received = restarted.getBean(ReceivedResults.class);
+            var received = restarted.bean(PAYMENTS, ReceivedResults.class);
             stopped.values().forEach(scenario::makeDue);
             stopped.forEach((operation, order) -> {
                 var expected = AmbiguousTimeoutTest.resultsAfter(operation);
