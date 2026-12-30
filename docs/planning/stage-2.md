@@ -116,6 +116,7 @@ flowchart LR
 - **Accept when:** each service declares its own permissions, and what it does not declare is rejected.
 
 ### S2-08. Messages between Catalog and Booking
+- **Status:** ✅ Done in [PR #51](https://github.com/tomas-carrion-dev/butaca/pull/51)
 - **Depends on:** S2-04
 - **Files:** `catalog` and `booking` of `backend/core/`, their configuration
 - **Do:** `ShowPublished` and `SalesPolicyChanged` travel through Kafka.

@@ -54,7 +54,7 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 
 ## Tests with several programs
 
-The classes are in `com.butaca.core.programs`, in the tests of `core`. Each program runs in the process of the test, with its own database.
+The classes are in `com.butaca.core.programs`, in the tests of `core`. Each program runs in the process of the test, with its own database and its own Kafka.
 
 | Class | What it does |
 |---|---|
@@ -68,14 +68,25 @@ The classes are in `com.butaca.core.programs`, in the tests of `core`. Each prog
 - **`backend/messaging` configures every program that shares the classpath.** One without the event registry excludes `EventRegistryAutoConfiguration` in its own configuration.
 - **Spring Modulith ignores the test classes.** An invented program of a test cannot use it.
 - **Never check the name of the program in the logs.** There is one for the whole process, so it can be the one of another program.
-- **An empty event registry is not enough with Kafka.** A message leaves it when Kafka confirms it, before anyone handles it. Whoever adds a consumer group adds its progress to `MessagesOnTheirWay`.
+- **An empty event registry is not enough with Kafka.** A message leaves it when Kafka confirms it, before anyone handles it. `MessagesOnTheirWay` also asks Kafka for the progress of every group that the programs declare in their `IncomingMessages`. A message in the dead letters counts as not handled.
 - **A test that needs two services in its classpath** goes to `backend/system-tests`, a module that depends on all of them and that no other one uses. It does not exist yet: today only `core` has modules of Butaca, and its jar is executable, so no other module can use it as a library.
 
 `SeveralProgramsTest` is the example: two programs with two databases, and one of them stops and starts again.
 
 ## Tests with Kafka
 
-They are in `backend/messaging`. `core` does not start Kafka in any test.
+The ones of `core` prove what a message does. The ones of `backend/messaging` prove what happens when Kafka itself fails.
+
+In `core`:
+
+- **A context that sends or receives messages has `@KafkaTest`.** The others do not start Kafka or look for one, so what they publish for it does not leave.
+- **One Kafka for each database, never one for all.** Two programs with the same Kafka share the consumer group, and a message would end in the database of the other. `Butaca.start` receives the Kafka of its database. If that database belongs to a context that is running, give it another Kafka: `RestartAtEveryStepTest` does it.
+- `MessageFaults` also fails and holds what arrives through Kafka. There, a failure at the end is outside the transaction: the work is saved, and Kafka does not know it.
+- A group handles one message at a time. Holding one also holds the ones behind it.
+- `MessageExamplesTest` fails if `core` declares a message without its [stored example](data-messaging.md#format-of-the-messages-from-stage-2).
+- The image is `apache/kafka-native`, only for these tests: the same version, compiled to start sooner.
+
+In `backend/messaging`:
 
 - `Servers` has one Kafka and one PostgreSQL for all of them, with fixed ports: a test can stop one and start it again at the same address.
 - Each test has its own topic and group, from the name of its service.

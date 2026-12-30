@@ -26,6 +26,7 @@ The model is explained in [ADR 0004](../adr/0004-inventory-concurrency.md).
 - Expand, migrate, contract: add the new shape, move readers and writers, remove the old shape in a later release.
 - Create indexes on large tables with `CONCURRENTLY`.
 - Each migration must work with the previous application version. Otherwise a rollback fails.
+- An unfinished message of the event registry has the name of its listener. If the listener goes away, a migration gives those rows to the one that replaces it, or nobody delivers them.
 
 ## Sending, from stage 2
 
@@ -38,7 +39,7 @@ The decision and its costs are in [ADR 0013](../adr/0013-messages-through-kafka.
 
 ## The messaging module
 
-`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages: no message of the purchase travels through Kafka yet. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka.
+`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages. `ShowPublished` and `SalesPolicyChanged` already travel through Kafka, and the rest of the messages of `core` do not yet. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka. Each group is declared only once in the whole service: Booking adds its messages to the bean of `BookingConfiguration`.
 
 ```java
 @Bean
@@ -69,7 +70,7 @@ IncomingMessages bookingMessages(PaymentResults results) {
 ## Format of the messages, from stage 2
 
 - Add a field only as optional. Never rename one, or change its type or its meaning: that is a new message type.
-- Each message has a stored example, and a test requires that it can still be read. Never edit an example to make the test pass.
+- Each message has a stored example, in `backend/contracts/src/test/resources/messages`, and a test requires that it can still be read. A message without one fails another test. Never edit an example to make the test pass.
 
 ## Consumers
 
