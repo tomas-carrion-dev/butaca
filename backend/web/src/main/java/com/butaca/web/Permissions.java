@@ -1,5 +1,7 @@
 package com.butaca.web;
 
+import static java.util.Objects.requireNonNull;
+
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -33,17 +35,20 @@ public final class Permissions {
     }
 
     /** Also without an account. */
-    public static Rule anyone(HttpMethod method, String... paths) {
-        return new Rule(matchers(method, paths), SingleResultAuthorizationManager.permitAll());
+    public static Rule anyone(HttpMethod method, String path, String... morePaths) {
+        return new Rule(matchers(method, path, morePaths), SingleResultAuthorizationManager.permitAll());
     }
 
-    public static Rule only(Role role, HttpMethod method, String... paths) {
-        return new Rule(matchers(method, paths), AuthorityAuthorizationManager.hasAuthority(role.authority()));
+    public static Rule only(Role role, HttpMethod method, String path, String... morePaths) {
+        return new Rule(
+                matchers(method, path, morePaths), AuthorityAuthorizationManager.hasAuthority(role.authority()));
     }
 
-    private static List<PathPatternRequestMatcher> matchers(HttpMethod method, String... paths) {
-        return Stream.of(paths)
-                .map(path -> PathPatternRequestMatcher.pathPattern(method, withoutWildcards(path)))
+    private static List<PathPatternRequestMatcher> matchers(HttpMethod method, String path, String... morePaths) {
+        // For Spring, null means every method
+        requireNonNull(method);
+        return Stream.concat(Stream.of(path), Stream.of(morePaths))
+                .map(each -> PathPatternRequestMatcher.pathPattern(method, withoutWildcards(each)))
                 .toList();
     }
 

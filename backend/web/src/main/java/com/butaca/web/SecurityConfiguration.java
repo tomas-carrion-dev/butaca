@@ -4,6 +4,7 @@ import jakarta.servlet.DispatcherType;
 import java.time.Duration;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.JwkSetUriJwtDecoderBuilderCustomizer;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -22,7 +23,12 @@ class SecurityConfiguration {
     private static final Duration KEYCLOAK_TIMEOUT = Duration.ofSeconds(2);
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, JsonMapper json, ObjectProvider<Permissions> modules) {
+    SecurityFilterChain api(
+            HttpSecurity http,
+            JsonMapper json,
+            ObjectProvider<Permissions> modules,
+            OAuth2ResourceServerProperties properties) {
+        requireAudience(properties);
         var accounts = new JwtAuthenticationConverter();
         accounts.setJwtGrantedAuthoritiesConverter(Role::authoritiesOf);
         var problems = new SecurityProblems(json);
@@ -43,6 +49,14 @@ class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    /** Without one, Spring Boot starts and accepts the tokens that Keycloak gives for any other API. */
+    private static void requireAudience(OAuth2ResourceServerProperties properties) {
+        if (properties.getJwt().getAudiences().isEmpty()) {
+            throw new IllegalStateException(
+                    "spring.security.oauth2.resourceserver.jwt.audiences is not set, so tokens for another API would be accepted");
+        }
     }
 
     /**

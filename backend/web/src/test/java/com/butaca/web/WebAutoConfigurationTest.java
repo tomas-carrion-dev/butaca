@@ -2,6 +2,7 @@ package com.butaca.web;
 
 import static com.butaca.web.InventedService.account;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import org.junit.jupiter.api.Nested;
@@ -56,6 +57,17 @@ class WebAutoConfigurationTest {
                 }
             }
         }
+    }
+
+    @Test
+    void aServiceThatDoesNotSayItsAudienceDoesNotStart() {
+        var service = new SpringApplicationBuilder(NothingDeclared.class);
+
+        assertThatThrownBy(
+                        () -> service.run("--server.port=0", "--spring.security.oauth2.resourceserver.jwt.audiences="))
+                .hasRootCauseInstanceOf(IllegalStateException.class)
+                .rootCause()
+                .hasMessageContaining("audiences is not set");
     }
 
     /** Such as Payments, which only has messages. */

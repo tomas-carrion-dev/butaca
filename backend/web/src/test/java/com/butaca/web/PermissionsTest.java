@@ -6,6 +6,7 @@ import static com.butaca.web.Permissions.only;
 import static com.butaca.web.Role.ORGANIZER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -78,6 +79,11 @@ class PermissionsTest {
     @ValueSource(strings = {"/**", "/books/*", "/books/{*rest}", "/book?"})
     void aModuleCannotOpenEverythingAtOnce(String path) {
         assertThatIllegalArgumentException().isThrownBy(() -> anyone(GET, path)).withMessageContaining(path);
+    }
+
+    @Test
+    void aRuleSaysItsMethod() {
+        assertThatNullPointerException().isThrownBy(() -> anyone(null, "/books"));
     }
 
     private static boolean aBuyerCanReadTheDrafts(Permissions... modules) {
