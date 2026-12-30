@@ -18,4 +18,3 @@
 
 - [ ] It meets the definition of done in `docs/engineering/standards.md`.
 - [ ] It touches only the files of the task.
-- [ ] Critical task: the guided code review is done.

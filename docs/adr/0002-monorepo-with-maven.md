@@ -1,6 +1,6 @@
 # 0002. Monorepo with Maven modules
 
-- **Status:** Accepted
+- **Status:** Accepted. [0012](0012-four-services-one-database-server.md) adds two technical modules to what the services share. The rest still holds
 - **Date:** 2026-12-24
 
 ## Context

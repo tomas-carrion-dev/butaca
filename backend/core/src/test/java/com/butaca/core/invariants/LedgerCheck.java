@@ -1,12 +1,15 @@
 package com.butaca.core.invariants;
 
 import static com.butaca.core.invariants.Invariants.uuids;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.PAYMENTS;
 import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.butaca.core.payments.ProviderSimulator;
 import com.butaca.core.payments.ProviderSimulator.Movement;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.shared.Money;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.ShowId;
@@ -28,15 +31,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * Invariants 2 and 3 against the ledger of the provider, which is the witness of what was really charged. It
- * is in another database, so it takes two readings, and it only holds when nothing is on its way.
+ * is in another database too, so it takes two readings, and it only holds when nothing is on its way.
  */
 public final class LedgerCheck {
 
-    private final JdbcClient jdbc;
+    private final ModuleDatabases databases;
     private final ProviderSimulator simulator;
 
-    public LedgerCheck(JdbcClient jdbc, ProviderSimulator simulator) {
-        this.jdbc = jdbc;
+    public LedgerCheck(ModuleDatabases databases, ProviderSimulator simulator) {
+        this.databases = databases;
         this.simulator = simulator;
     }
 
@@ -54,7 +57,7 @@ public final class LedgerCheck {
 
     /** Only invariant 2, for payments whose orders are not in Booking. */
     public void assertChargedOnce(ShowId... shows) {
-        var bills = bills("""
+        var bills = bills(databases.of(PAYMENTS), """
                 SELECT order_id AS id, status, amount_minor_units AS price, currency
                 FROM payments.payment
                 WHERE show_id = ANY(:shows)
@@ -86,7 +89,9 @@ public final class LedgerCheck {
      */
     List<String> purchasesWithoutAnOrder() {
         var references = simulator.references();
-        var orders = jdbc.sql("SELECT CAST(id AS text) FROM booking.order_process")
+        var orders = databases
+                .of(BOOKING)
+                .sql("SELECT CAST(id AS text) FROM booking.order_process")
                 .query(String.class)
                 .set();
         return withoutAnOrder(references, orders).toList();
@@ -100,7 +105,7 @@ public final class LedgerCheck {
     }
 
     private List<Bill> orders(Collection<ShowId> shows) {
-        return bills("""
+        return bills(databases.of(BOOKING), """
                 SELECT o.id, o.status, h.quantity * h.unit_price_minor_units AS price, h.currency
                 FROM booking.order_process o
                 JOIN booking.seat_hold h ON h.id = o.hold_id
@@ -113,7 +118,7 @@ public final class LedgerCheck {
         return simulator.movements(bill.order());
     }
 
-    private List<Bill> bills(String sql, Collection<ShowId> shows) {
+    private static List<Bill> bills(JdbcClient jdbc, String sql, Collection<ShowId> shows) {
         return jdbc.sql(sql)
                 .param("shows", uuids(shows.stream().map(ShowId::value)))
                 .query(LedgerCheck::bill)

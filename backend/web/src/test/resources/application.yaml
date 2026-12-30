@@ -1,0 +1,14 @@
+# Of the invented service of the tests
+spring:
+  main:
+    banner-mode: off
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Nobody answers here. The tests that need the keys start their own issuer
+          issuer-uri: http://localhost:1/realms/butaca
+          audiences: butaca-api
+  web:
+    locale: en
+    locale-resolver: fixed

@@ -1,6 +1,6 @@
 # Contracts
 
-The design of the contracts. Once the code exists, the OpenAPI snapshot and the `.proto` files are the exact reference, and this file explains intent.
+The design of the contracts. Once the code exists, the OpenAPI snapshot and the Java records are the exact reference, and this file explains intent.
 
 ## HTTP API, stage 1
 
@@ -17,7 +17,7 @@ Base path `/api/v1`. JSON. Denied by default. The exact fields are in the [OpenA
 | `POST /shows` | Organizer | Catalog | Creates a draft. `maxTicketsPerBuyer` is required, and at least one section. At most 5,000 numbered seats |
 | `PUT /shows/{showId}/sales-policy` | Organizer | Catalog | Own shows only |
 | `POST /shows/{showId}/publication` | Organizer | Catalog | Creates the inventory |
-| `GET /shows/{showId}/availability` | Public | Booking | Moves to a Catalog projection in stage 2 |
+| `GET /shows/{showId}/availability` | Public | Booking | A copy in Catalog is [for later](../planning/roadmap.md#left-for-later) |
 | `GET /shows/{showId}/allowance` | Buyer | Booking | Tickets the buyer can still get. Used by `validateHttp` |
 | `POST /holds` | Buyer | Booking | Requires `Idempotency-Key`. In one section: `seatIds` if it is numbered, `quantity` if not |
 | `GET /holds/{holdId}` | Buyer | Booking | Includes the expiry and the time of the server, for the countdown |
@@ -63,7 +63,7 @@ Problem Details with a stable `type`, such as `/problems/not-enough-stock`. It i
 
 ## Messages
 
-They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka from stage 2, with the same names and meaning. Each package holds the messages that one context publishes. The exact fields are in the code.
+They live in `backend/contracts`, as Java records. From stage 2 they travel through Kafka in JSON, with the same names and meaning. [ADR 0013](../adr/0013-messages-through-kafka.md) has the reasons. Each package holds the messages that one context publishes. The exact fields are in the code.
 
 ### Commands
 
@@ -80,8 +80,8 @@ They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka fro
 |---|---|---|---|---|
 | `ShowPublished` | Catalog | Booking | `showId` | 1 |
 | `SalesPolicyChanged` | Catalog | Booking, Waiting Room | `showId` | 1 |
-| `ShowCancelled` | Catalog | Booking, Payments, Ticketing | `showId` | 2 |
-| `AvailabilityChanged` | Booking | Catalog | `showId` | 2 |
+| `ShowCancelled` | Catalog | Booking, Payments, Ticketing | `showId` | [Later](../planning/roadmap.md#left-for-later) |
+| `AvailabilityChanged` | Booking | Catalog | `showId` | [Later](../planning/roadmap.md#left-for-later) |
 | `OrderConfirmed` | Booking | Ticketing, organizer sales view | `orderId` | 1 |
 | `PaymentAuthorized`, `PaymentDeclined`, `PaymentUnavailable` | Payments | Booking | `orderId` | 1 |
 | `PaymentCaptured`, `PaymentCaptureFailed` | Payments | Booking | `orderId` | 1 |
@@ -91,36 +91,35 @@ They live in `backend/contracts`: Java records in stage 1, Protobuf on Kafka fro
 
 - `PaymentUnavailable` means that no provider processed the request. It never means "unknown".
 - `PaymentVoided` means that nothing was charged and nothing can be charged any more.
-- Payment commands carry `showId`, so Payments can refund a whole show on its own.
-- `OrderConfirmed` carries attendee names, which are personal data. Its topic has a limited retention time.
+- Payment commands carry `showId`, so Payments can refund a whole show on its own when a show can be cancelled.
+- `OrderConfirmed` carries attendee names, which are personal data. [ADR 0013](../adr/0013-messages-through-kafka.md) says how long its topic keeps them and who reaches it.
 - `ShowPublished` and `OrderConfirmed` carry the title, venue, date, section names and seats, because their consumers cannot ask the context that owns them.
 - `SalesPolicy` has a version that grows with every change. Messages have no guaranteed order, so a consumer ignores a version lower than the one it knows.
 - `AuthorizePayment` carries a `paymentToken`, never a card number. Each test card of the provider simulator has a fixed token.
 - The text form of a message leaves out attendee names and payment tokens, so they cannot reach a log by accident.
 
-### Topics, stage 2
+### Topics, from stage 2
 
 | Topic | Key | Content |
 |---|---|---|
 | `catalog.show-events` | `showId` | Catalog events |
-| `booking.inventory-events` | `showId` | Availability |
 | `booking.order-events` | `orderId` | `OrderConfirmed` |
 | `booking.payment-commands` | `orderId` | Commands, shared out by one consumer group |
 | `payments.events` | `orderId` | Payment results |
 | `ticketing.order-events` | `orderId` | Issuing results |
-| `ticketing.show-events` | `showId` | Check-ins |
+| `ticketing.show-events` | `showId` | Check-ins, from stage 3 |
 | `<consumer-group>.dlq` | Original key | Messages that could not be processed |
 
 ### Headers
 
-`message-id`, `message-type`, `schema-version`, `occurred-at`, `correlation-id`, `causation-id`, `traceparent`.
+`message-id`, `message-type`, `schema-version`, `occurred-at` and `correlation-id`.
 
-In stage 1 there is no transport to carry them, so each message has a `MessageHeaders` with the ones already in use: `message-id`, `occurred-at` and `correlation-id`. The rest arrive with Kafka.
+- `message-type` is a name of ours, such as `PaymentCaptured`, never the name of a Java class. Otherwise, moving a class would break the messages already stored.
+- In stage 1 there is no transport to carry them, so each message has a `MessageHeaders` with `message-id`, `occurred-at` and `correlation-id`. The other two arrive with Kafka.
 
 ## Versioning
 
 - **HTTP:** additive changes stay in `v1`. A breaking change creates `v2`, and both live together during the migration.
-- **Messages:** only backwards-compatible changes. The Protobuf rules are in [`data-messaging.md`](../engineering/data-messaging.md).
+- **Messages:** only backwards-compatible changes. The rules are in [`data-messaging.md`](../engineering/data-messaging.md#format-of-the-messages-from-stage-2).
 - An incompatible change of meaning is a new message type, not a new version.
-- Consumers ignore what they do not know.
-- Stage 2 includes one real evolution of `OrderConfirmed`: a field is added while the old version of Ticketing keeps working, with a test that proves it.
+- Consumers ignore a field that they do not know, but never a whole message: an unknown type is a [failure](../engineering/data-messaging.md#failures).

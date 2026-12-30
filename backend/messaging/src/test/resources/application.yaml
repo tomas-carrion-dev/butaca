@@ -1,0 +1,44 @@
+# Of the invented service of the tests. The times are short, so that nothing waits
+spring:
+  main:
+    banner-mode: off
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 1000
+  jackson:
+    default-property-inclusion: non_null
+    # A service can be strict with its HTTP requests. Its messages still accept new fields
+    deserialization:
+      fail-on-unknown-properties: true
+  modulith:
+    events:
+      completion-mode: delete
+      staleness:
+        published: 10s
+        processing: 10s
+        resubmitted: 10s
+        check-interval: 1s
+      jdbc:
+        schema: events
+        schema-initialization:
+          enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+butaca:
+  events:
+    resubmission-interval: 200ms
+    batch-size: 1000
+    deliveries-per-run: 100
+    shortest-wait: 200ms
+    longest-wait: 1s
+    attempts-before-alert: 10
+  messaging:
+    connection-timeout: 1s
+    confirmation-timeout: 3s
+    shortest-wait: 100ms
+    longest-wait: 400ms
+    attempts-per-message: 3
+    attempts-before-alert: 4

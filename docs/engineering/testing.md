@@ -11,7 +11,7 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 | Integration | Testcontainers | SQL, security, listeners | Every PR |
 | Concurrency | JUnit, Testcontainers | Invariants under races | Every PR |
 | Failure | Provider simulator, Toxiproxy from stage 3 | Invariants under faults | Every PR. Long runs by hand |
-| Contract | OpenAPI snapshot, Buf from stage 2 | Compatibility | Every PR |
+| Contract | OpenAPI snapshot and, from stage 2, [stored examples of the messages](data-messaging.md#format-of-the-messages-from-stage-2) | Compatibility | Every PR |
 | Component | Vitest, Testing Library | Interface behaviour | Every PR |
 | End to end | Playwright, axe | A few complete journeys and the accessibility of each page | Every PR that changes code, and the candidate of a version |
 | Load | k6 | Capacity and limits | By hand, from stage 3. See [`load-testing.md`](../planning/load-testing.md) |
@@ -29,7 +29,7 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - Always check both sides: exactly one winner, **and** every loser received a clear answer.
 - Print the seed when the test uses randomness.
 
-- End with the check of the invariants, for the shows of the test: `assertEverythingAddsUp` in Booking, `assertChargedOnce` in Payments and `assertTicketsAddUp` in Ticketing. If it finds data that the test wrote by hand, correct that data and never the query.
+- End with the check of the invariants, for the shows of the test: `assertEverythingAddsUp` in Booking, `assertChargedOnce` in Payments and `assertTicketsAddUp` in Ticketing. If it finds data that the test wrote by hand, correct that data and never the rule. Only a ticket of an order that the test invented is declared, with `CheckedShow.withInventedOrder`.
 
 ## Random runs
 
@@ -50,7 +50,50 @@ Read before writing tests. The tests that prove each invariant are listed in [`i
 - The provider simulator keeps its own ledger. It is the independent witness for "at most one effective charge".
 - Cover both ambiguous cases: the provider processed the request and the answer was lost, and the request never arrived.
 - Restart tests stop the process after each persisted step and check that the order finishes.
-- From stage 2, a matrix covers each service stopped at each step of the purchase.
+- In stage 2, the [failure table](../planning/stage-2.md#s2-17-failure-table-and-stage-close) covers each service stopped at each step of the purchase.
+
+## Tests with several programs
+
+The classes are in `com.butaca.core.programs`, in the tests of `core`. Each program runs in the process of the test, with its own database and its own Kafka.
+
+| Class | What it does |
+|---|---|
+| `Program` | Starts a program, stops it and starts it again with the same data, while the others go on |
+| `Butaca` | Joins the programs that form Butaca, and knows which one has each module. Today all are in `core` |
+| `ModuleDatabases` | Says where to read the tables of each module. A query reads only one module |
+| `MessagesOnTheirWay` | The only place that decides whether a message is still on its way |
+
+- **When a module leaves `core`,** change which program and database it has in `Butaca`. The checks of the invariants stay the same.
+- **Give each program its own configuration name and migration folder,** as `provider-simulator` does. Otherwise, one reads the files of the other, because they share the classpath.
+- **`backend/messaging` configures every program that shares the classpath.** One without the event registry excludes `EventRegistryAutoConfiguration` in its own configuration. `backend/web` does the same with every API: one that is not of Butaca excludes `WebAutoConfiguration`.
+- **Spring Modulith ignores the test classes.** An invented program of a test cannot use it.
+- **Never check the name of the program in the logs.** There is one for the whole process, so it can be the one of another program.
+- **An empty event registry is not enough with Kafka.** A message leaves it when Kafka confirms it, before anyone handles it. `MessagesOnTheirWay` also asks Kafka for the progress of every group that the programs declare in their `IncomingMessages`. A message in the dead letters counts as not handled.
+- **A test that needs two services in its classpath** goes to `backend/system-tests`, a module that depends on all of them and that no other one uses. It does not exist yet: today only `core` has modules of Butaca, and its jar is executable, so no other module can use it as a library.
+
+`SeveralProgramsTest` is the example: two programs with two databases, and one of them stops and starts again.
+
+## Tests with Kafka
+
+The ones of `core` prove what a message does. The ones of `backend/messaging` prove what happens when Kafka itself fails.
+
+In `core`:
+
+- **A context that sends or receives messages has `@KafkaTest`.** The others do not start Kafka or look for one, so what they publish for it does not leave.
+- **One Kafka for each database, never one for all.** Two programs with the same Kafka share the consumer group, and a message would end in the database of the other. `Butaca.start` receives the Kafka of its database. If that database belongs to a context that is running, give it another Kafka: `RestartAtEveryStepTest` does it.
+- `MessageFaults` fails and holds what arrives through Kafka. There, a failure at the end is outside the transaction: the work is saved, and Kafka does not know it.
+- A group handles one message at a time. Holding one also holds the ones behind it. To hold several, use `holdNextOnItsWay` or `holdAllOnTheirWay`: they stop each message before it leaves for Kafka, in its own thread.
+- A message that fails stops its group during its wait, 1 second at first. A test with many failures needs a shorter `butaca.messaging.shortest-wait`, and more attempts if they are random.
+- To repeat a message at once, give each copy its own id. Modulith takes equal messages that leave at the same time for the same one, and the rows of the others stay unfinished.
+- A message in the dead letters counts as not handled for ever. A test that sends one there creates that topic again when it ends, as `TicketingLogsTest` does. Otherwise, the next tests of its context would wait in vain.
+- `MessageExamplesTest` fails if `core` declares a message without its [stored example](data-messaging.md#format-of-the-messages-from-stage-2).
+- The image is `apache/kafka-native`, only for these tests: the same version, compiled to start sooner.
+
+In `backend/messaging`:
+
+- `Servers` has one Kafka and one PostgreSQL for all of them, with fixed ports: a test can stop one and start it again at the same address.
+- Each test has its own topic and group, from the name of its service.
+- A process that dies does not close its consumer, and Kafka waits 10 seconds for it. Give more than that to a test that starts it again.
 
 ## End-to-end tests
 

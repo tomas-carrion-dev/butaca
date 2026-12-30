@@ -1,6 +1,6 @@
 # 0009. Git Flow with artifacts built once
 
-- **Status:** Accepted
+- **Status:** Accepted. [0014](0014-one-version-per-phase.md) replaces the version numbers of stage 2, and [0013](0013-messages-through-kafka.md) the `buf breaking` check. The branches, the image built once and the promotion by digest still hold
 - **Date:** 2026-12-24
 
 ## Context

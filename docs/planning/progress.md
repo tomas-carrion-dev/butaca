@@ -2,38 +2,141 @@
 
 The current state of the project and how it got here. Read it first when resuming work.
 
-- The status of each task is in [`stage-1.md`](stage-1.md), and the status of each concept in [`concept-matrix.md`](concept-matrix.md).
+- The status of each task is in [`stage-2.md`](stage-2.md), or in [`stage-1.md`](stage-1.md) for the ones of stage 1, and the status of each concept in [`concept-matrix.md`](concept-matrix.md).
 - Every PR that finishes a task marks it there and adds an entry to the log below.
 
 ## Now
 
 | | |
 |---|---|
-| **Stage** | 1, finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27 |
-| **Published** | [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), in `main`. `develop` has `0.2.0-SNAPSHOT` |
-| **Next** | The list of tasks of stage 2 |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak and PostgreSQL. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
+| **Stage** | 2, phase 2. Phase 1 is finished. Stage 1 is finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04, S2-05, S2-06, S2-07, S2-08, S2-09 |
+| **Published** | [`v0.2.0`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.2.0), in `main` |
+| **Next** | Phase 2, the three moves: [S2-10](stage-2.md#s2-10-payments) |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak, PostgreSQL and Kafka. A published show and its sales policy reach Booking through Kafka, and so do the commands and the results of each payment, the paid orders and the result of issuing their tickets. `core` starts without it. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
 | # | Item | Closes with |
 |---|---|---|
-| 1 | Nothing updates the pinned versions of actions, CI tools and container images | A decision by the maintainer |
+| 1 | Nothing updates the tools that CI downloads, such as Gitleaks and OSV-Scanner. Dependabot has not run yet: GitHub only reads its configuration from `main` | A decision about the tools. The rest, with the first PRs of Dependabot after `v0.2.0` |
 | 2 | Rules marked **[CI: test]** need features to test: pagination, idempotency, query counts | The task that adds each feature |
-| 4 | Debezium support for PostgreSQL 19 was not confirmed, so the project uses 18 | Start of stage 2 |
+| 4 | The project uses PostgreSQL 18, and 19 is already out. It no longer waits for Debezium, which is not used | A decision about the upgrade |
 | 5 | The maintainer has not yet confirmed being able to explain S1-02, S1-03 and S1-04 without notes. None is critical, so no guided review was required | A walkthrough, when wanted |
 | 6 | The local environment has memory limits but does not pin the CPU, which load tests require | Stage 3, before its first load test |
 | 7 | `package.json` overrides the TypeScript peer of `openapi-typescript`, which asks for version 5 | A release of the generator that accepts TypeScript 6 |
-| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Stage 2 adds the time of the venue |
-| 10 | A message that cannot be read stops the start of `core`, because Modulith delivers every unfinished message then, without a filter. Until this is closed, correct or delete that row of `events.event_publication` by hand, and never change the format of a message that can have pending deliveries | The queue of failed messages of stage 2 |
-| 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | A decision about the API |
+| 9 | The API does not say the time zone of the venue, so the website shows the times in the one of the browser, and says which one it is | Without a date: it is [for later](roadmap.md#left-for-later) |
+| 11 | The list of shows leaves out the ones that started, so the gate staff cannot choose one after that. The address of its check-in page still works, and the page says it | [S2-16](stage-2.md#s2-16-shows-that-already-started) |
 | 12 | Two concepts of stage 1 are still *In progress* in the [matrix](concept-matrix.md): the interceptors only add the token, and no service is provided by a route | A decision by the maintainer: which stage needs them, or a comparison in an ADR |
 | 13 | The guided code reviews of the critical tasks S1-08, S1-10, S1-11, S1-12, S1-13, S1-14 and S1-23 are pending, although their PRs are merged | The maintainer, with the explanation that S1-25 asks for |
 
 ## Log
 
 Newest first.
+
+### 2026-12-30. S2-06, messages between Booking and Ticketing
+
+[PR #54](https://github.com/tomas-carrion-dev/butaca/pull/54)
+
+- **Done:** `OrderConfirmed`, `TicketsIssued` and `TicketIssueFailed` go through Kafka. No message of the purchase stays inside the process, and `core` is still one program.
+- **The update from `v0.1.1`:** a migration gives the messages that were left unfinished to the listener that sends to Kafka. Without it, an order that was already paid would never have its tickets.
+- **Names:** `OrderConfirmed` has the names of the attendees. When PostgreSQL rejects a ticket, its error has the whole row. A test makes that happen and checks that no name reaches the logs, also with Spring at `DEBUG`.
+- **Tests:** `MessageFaults` no longer has a place for listeners of the process, because there are none.
+- **Evidence:** the protections were removed in disposable copies and their tests failed. The details are in the PR.
+- **Next:** phase 2, the services leave `core` one by one, first Payments (S2-10).
+
+### 2026-12-30. S2-09, CI and Compose ready for more services
+
+[PR #53](https://github.com/tomas-carrion-dev/butaca/pull/53)
+
+- **Done:** CI, the releases and `verify.sh` read [one list of services](../../infra/README.md#add-a-service), and CI fails if a published version would not have all of them. The Java services have a readiness check that asks for the database and not for Kafka. When `core` stops, it finishes the messages that it is handling before it closes the database. When it starts, a message of the registry that cannot be read no longer stops it.
+- **Dependabot:** it covers the actions, Maven, npm, the two `Dockerfile` and Compose, once a week and towards `develop`. **It has not run yet**, because GitHub only reads its configuration from `main`. [What it does not change](../../infra/README.md#review-an-update-of-dependabot) is written for whoever reviews its PRs.
+- **Found and fixed:**
+  - When a service stopped, Modulith read every unfinished message again, and Spring logged the error of an unreadable one with its content. It could be a name or the payment token. Now the error only has its type.
+  - Kafka gives several messages at once, and a consumer that was stopping still handled the ones that it had read. Now it ends the current one.
+  - Dependabot could not change the image of PostgreSQL, because an anchor of YAML was between `image:` and its name.
+  - `FailedMessagesTest` failed sometimes: it now saves its messages by hand, instead of making them fail first.
+- **Evidence:** each protection was removed in a disposable copy and its test failed. The details are in the PR.
+- **Known limits:** the steps of `release.yml` ran here with the real list, but without a registry. The first version that uses them is `v0.2.0`.
+- **Next:** the messages between Booking and Ticketing (S2-06).
+
+### 2026-12-30. S2-05, messages between Booking and Payments
+
+[PR #52](https://github.com/tomas-carrion-dev/butaca/pull/52)
+
+- **Done:** the 4 commands and the 7 results of a payment go through Kafka. `core` is still one program.
+- **A slow provider does not stop the others:** a group handles one message at a time, so whoever receives a command only saves the attempt, and another thread calls the provider. The turn still comes before the attempt is saved, so a request never waits with its time running.
+- **The update from `v0.1.1`:** a migration gives the messages that were left unfinished to the listener that sends to Kafka. Without it, a purchase that was halfway would never end.
+- **Tests:** a message can also be held before it leaves for Kafka, so a test can stop many orders at once.
+- **Evidence:** `RandomPurchasesTest` passed with 5 different seeds. Each protection was removed in a disposable copy and its test failed. The details are in the PR.
+- **Learned:** a message that fails stops its whole group while it waits for another attempt. With 1 in 12 failing on purpose, the random purchases did not end in time until the test shortened that wait.
+- **Next:** the messages between Booking and Ticketing (S2-06).
+
+### 2026-12-30. S2-08, messages between Catalog and Booking
+
+[PR #51](https://github.com/tomas-carrion-dev/butaca/pull/51)
+
+- **Done:** `ShowPublished` and `SalesPolicyChanged` go through Kafka. `core` is still one program. The tests of `core` have [a Kafka for each database](../engineering/testing.md#tests-with-kafka), and S2-05 and S2-06 only have to add their messages.
+- **The update from `v0.1.1`:** a migration gives the messages that were left unfinished to the listener that sends to Kafka. Without it, nobody would deliver them and those shows would never go on sale.
+- **Environment:** `core` waits for Kafka in the first start, so the sample shows go on sale at once. To run `core` outside Docker, [the second file](../../infra/README.md#postgresql-and-kafka-from-outside-docker) now publishes Kafka too, only for this computer.
+- **Evidence:** a show published while Kafka does not answer goes on sale later without a restart, a message that was handled but not confirmed leaves one inventory, and the largest show that the API accepts fits. Each protection was removed in a disposable copy and its test failed. The details are in the PR.
+- **Found:** `FailedMessagesTest` can fail by itself. Its job can read a failed message just before the test marks it as being handled, and deliver it afterwards. It is older than this change, and it is not fixed here.
+- **Next:** the messages of the purchase (S2-05 and S2-06).
+
+### 2026-12-30. S2-07, common web part
+
+[PR #50](https://github.com/tomas-carrion-dev/butaca/pull/50)
+
+- **Done:** [`backend/web`](../engineering/java-spring.md#the-web-module) validates the token, and has the current account, the errors and the correlation id, for any service with an API. Catalog, Booking and Ticketing declare their own permissions, so each table can leave `core` with its module. The API did not change: the OpenAPI file is the same, and `PermissionsTest` passes with the same table.
+- **Order:** it goes before S2-06, not after.
+- **Decided:** a service that does not say its audience does not start. A request has to meet every rule that matches it, in place of the first one, so a module cannot open what another one declares, in any order, and a permission cannot have wildcards.
+- **Moved to `messaging`:** what carries the correlation id to another thread, because a service without an API needs it too.
+- **Evidence:** the protections were removed one by one in disposable copies, and their tests failed. The rest is in the PR.
+- **Learned:** Spring Boot sorts its automatic configuration by name first, so ours went before the one of Spring by luck. A test adds another one that breaks that luck.
+- **Next:** the messages between the modules, through Kafka (S2-05, S2-06 and S2-08).
+
+### 2026-12-30. S2-04, tests with several programs
+
+[PR #49](https://github.com/tomas-carrion-dev/butaca/pull/49)
+
+- **Done:** the tests that prove the invariants read each module from its own database, and use the program that has it. Today that is always `core`, and [one class](../engineering/testing.md#tests-with-several-programs) says so. No production code changed.
+- **The three queries that joined two modules** are now two readings and a comparison in Java. Two new rules find a payment or a ticket whose order does not exist. All the `always-` rules still hold at any moment.
+- **Evidence:** `InvariantQueriesTest` gives each module a database with only its tables, and every rule finds its own damage. `SeveralProgramsTest` starts two programs with two databases, and stops and starts one of them. The rest of the evidence is in the PR.
+- **Learned:** `RandomPurchasesTest` did not find an unknown result that is taken as a charge. It repeated every call so early that the retry had already charged. Now half of the calls end before their retry, and it finds it.
+- **Not done:** `backend/system-tests`. Only `core` has modules of Butaca, and its jar is executable, so another module cannot use it. The first service that leaves `core` creates it.
+- **Not verified:** the messages that a consumer group has not handled count as being on their way, but only with invented numbers. Nothing reads them from a real Kafka until a message of the purchase uses it.
+- **Next:** the messages between the modules, through Kafka (S2-05, S2-06 and S2-08).
+
+### 2026-12-29. S2-03, Kafka and the common messaging module
+
+[PR #48](https://github.com/tomas-carrion-dev/butaca/pull/48)
+
+- **Done:** Kafka runs in the local environment, only in the data network. [`backend/messaging`](../engineering/data-messaging.md#the-messaging-module) sends and receives messages for any service, with the three kinds of failure and a dead-letter topic for each group. [A command](../../infra/README.md#messages-that-failed) returns the failed messages. `FailedMessagesJob` moved there from `core`, with its tests. No message of the purchase changed its path.
+- **Evidence:** against a real Kafka and PostgreSQL that stop, freeze and come back, a message leaves after its process dies, waits while Kafka is stopped, and is not a dead letter because of a stopped database. The protections of the acceptance criteria were removed one by one in disposable copies, and their tests failed. `verify.sh` has five new checks. The memory of Kafka at rest is [in the environment guide](../../infra/README.md#how-it-is-built).
+- **Decided:** our own error handler instead of `DefaultErrorHandler`, which chooses the wait from the Java class of the first error. PostgreSQL has the same class for a stopped database and for a broken constraint.
+- **Learned:** with Kafka stopped, the clients wrote more than a thousand lines in a second, because they look for the addresses again without a pause. They no longer do it.
+- **Not done:** a group handles one message at a time. [S2-05](stage-2.md#s2-05-messages-between-booking-and-payments) decides how a slow provider does not delay the rest.
+- **Next:** tests with several programs (S2-04).
+
+### 2026-12-29. S2-02, plan and decisions of stage 2
+
+[PR #47](https://github.com/tomas-carrion-dev/butaca/pull/47)
+
+- **Done:** the [backlog of stage 2](stage-2.md), with 17 tasks, and ADR [0012](../adr/0012-four-services-one-database-server.md), [0013](../adr/0013-messages-through-kafka.md) and [0014](../adr/0014-one-version-per-phase.md). The documents described another plan, with Protobuf, Debezium, a gateway, a BFF and Catalog inside `core`. Only documents changed: nothing of stage 2 works yet.
+- **Decided by the maintainer:** what the three ADR say, and [what is left for later](roadmap.md#left-for-later).
+- **Left out too:** the evolution of `OrderConfirmed` with two versions of Ticketing alive. All the services are released together, so that case does not exist.
+- **Evidence:** the versions of Kafka in the Java guide exist in Maven Central and Docker Hub, and Spring Boot 4.2.1 manages those two. A disposable script found no broken relative link or anchor in the documents.
+- **Not verified:** the memory budget is still an estimate. Without the containers that are not used, it is lower.
+- **Next:** Kafka and the common messaging module (S2-03).
+
+### 2026-12-29. Version 0.1.1
+
+[Release](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), [PR #45](https://github.com/tomas-carrion-dev/butaca/pull/45)
+
+- **Done:** the version that closes stage 1, in `main` and in the registry. It has the end-to-end tests and the documents of the close, without changes in the production code. `develop` goes on with `0.2.0-SNAPSHOT`.
+- **Evidence:** the end-to-end tests of `release.yml` ran on GitHub for the first time, against the downloaded images, and the 10 passed. The three published digests are the ones that were tested. From a clean clone of the tag, without an account and with the images downloaded from the registry, `verify.sh` passed its 37 checks.
+- **Pending, by the maintainer:** the two checks of [S1-25](stage-1.md#s1-25-stage-close) without a mark.
+- **Next:** the list of tasks of stage 2.
 
 ### 2026-12-27. S1-25, stage close
 

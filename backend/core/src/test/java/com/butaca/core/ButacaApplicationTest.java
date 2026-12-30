@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.TimeZone;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringApplicationRunListener;
 import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
 import org.springframework.boot.logging.LoggingSystem;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
@@ -18,6 +20,13 @@ class ButacaApplicationTest {
 
     @Test
     void contextStarts() {}
+
+    /** {@code backend/web} tests what these two do. Without them, a token for another API would be accepted. */
+    @Test
+    void onlyAcceptsTheTokensOfItsRealmForThisApi(@Autowired OAuth2ResourceServerProperties properties) {
+        assertThat(properties.getJwt().getIssuerUri()).endsWith("/realms/butaca");
+        assertThat(properties.getJwt().getAudiences()).containsExactly("butaca-api");
+    }
 
     @Test
     void mainSetsUtcBeforeSpringStarts() {

@@ -1,13 +1,18 @@
 package com.butaca.core.catalog.infrastructure;
 
 import static com.butaca.core.catalog.CatalogScenario.json;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import com.butaca.core.KafkaTest;
 import com.butaca.core.PostgresTestConfiguration;
 import com.butaca.core.catalog.CatalogScenario;
 import com.butaca.core.catalog.CatalogTest;
+import com.butaca.core.programs.ButacaModule;
+import com.butaca.core.programs.ModuleDatabases;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Nested;
@@ -18,13 +23,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 class SampleShowsTest {
 
     @Nested
     @SpringBootTest(properties = "butaca.catalog.sample-data=true")
     @AutoConfigureMockMvc
+    @KafkaTest
     @Import({PostgresTestConfiguration.class, CatalogScenario.class})
     class WithSampleData {
 
@@ -35,16 +40,16 @@ class SampleShowsTest {
         private CatalogScenario scenario;
 
         @Autowired
-        private JdbcClient jdbc;
+        private ModuleDatabases databases;
 
         @Test
         void publishesThemOnceWithTheCasesThatTheSiteShows() throws Exception {
-            long shows = count("SELECT count(*) FROM catalog.show WHERE published_at IS NOT NULL");
+            long shows = count(CATALOG, "SELECT count(*) FROM catalog.show WHERE published_at IS NOT NULL");
 
             // What the next start does
             sampleShows.run(new DefaultApplicationArguments());
 
-            assertThat(count("SELECT count(*) FROM catalog.show")).isEqualTo(shows);
+            assertThat(count(CATALOG, "SELECT count(*) FROM catalog.show")).isEqualTo(shows);
             var page = json(scenario.send(get("/api/v1/shows")));
             assertThat(page.at("/items")).hasSize(20);
             assertThat(page.has("nextCursor")).isTrue();
@@ -52,15 +57,15 @@ class SampleShowsTest {
                             .at("/items")
                             .findValuesAsString("salesOpenAt"))
                     .anyMatch(opening -> Instant.parse(opening).isAfter(Instant.now()));
-            assertThat(count("SELECT count(*) FROM catalog.section WHERE capacity = 1"))
+            assertThat(count(CATALOG, "SELECT count(*) FROM catalog.section WHERE capacity = 1"))
                     .isOne();
             await().atMost(Duration.ofSeconds(20))
-                    .untilAsserted(() -> assertThat(count("SELECT count(*) FROM booking.show"))
+                    .untilAsserted(() -> assertThat(count(BOOKING, "SELECT count(*) FROM booking.show"))
                             .isEqualTo(shows));
         }
 
-        private long count(String sql) {
-            return jdbc.sql(sql).query(Long.class).single();
+        private long count(ButacaModule module, String sql) {
+            return databases.of(module).sql(sql).query(Long.class).single();
         }
     }
 

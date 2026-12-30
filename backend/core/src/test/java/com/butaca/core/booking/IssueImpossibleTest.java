@@ -11,6 +11,7 @@ import com.butaca.contracts.booking.CapturePayment;
 import com.butaca.contracts.booking.OrderConfirmed;
 import com.butaca.contracts.booking.RefundPayment;
 import com.butaca.core.booking.domain.OrderMessage;
+import com.butaca.core.invariants.CheckedShow;
 import com.butaca.core.ticketing.TicketingScenario;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class IssueImpossibleTest {
         var section = show.sections().getFirst();
         var seats = seatsOf(section).subList(0, 2);
         // It should never happen: the seat already has a ticket of another order
-        ticketing.issue(anOrder().show(show.id()).seats(seats.subList(1, 2)));
+        var invented = ticketing.issue(anOrder().show(show.id()).seats(seats.subList(1, 2)));
         var payment = orders.holdToPay(requestSeats(show, seats));
         var order = orders.pay(payment).id();
 
@@ -76,7 +77,7 @@ class IssueImpossibleTest {
                         AuthorizePayment.class, CapturePayment.class, OrderConfirmed.class, RefundPayment.class)
                 .hasSize(4);
         assertThat(alertsOf(output, order.value().toString())).hasSize(1);
-        orders.assertEverythingIsOver(show);
+        orders.assertEverythingIsOver(CheckedShow.of(show).withInventedOrder(invented.id()));
     }
 
     private static Stream<String> alertsOf(CapturedOutput output, String order) {

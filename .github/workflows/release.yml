@@ -70,10 +70,11 @@ jobs:
           TREE: ${{ steps.check.outputs.tree }}
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          services=$(node infra/own-services.mjs)
           images=()
-          for image in butaca-core butaca-provider-simulator butaca-nginx; do
-            name=$REGISTRY/$image
-            docker tag "$image:latest" "$name:candidate-$TREE"
+          for service in $services; do
+            name=$REGISTRY/butaca-$service
+            docker tag "butaca-$service:latest" "$name:candidate-$TREE"
             docker push --quiet "$name:candidate-$TREE"
             images+=("$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$name:candidate-$TREE" |
               grep -m 1 "^$name@sha256:")")
@@ -210,8 +211,10 @@ jobs:
 
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
           tree=$(git rev-parse 'HEAD^{tree}')
+          services=$(node infra/own-services.mjs)
           images=()
-          for image in butaca-core butaca-provider-simulator butaca-nginx; do
+          for service in $services; do
+            image=butaca-$service
             tested=$(digest "$REGISTRY/$image:tested-$tree") || fail "No tested $image has the content of main"
             # Testing the same content again gives another image. A version never changes the one it has
             existing=$(digest "$REGISTRY/$image:$version" 2> /dev/null || true)

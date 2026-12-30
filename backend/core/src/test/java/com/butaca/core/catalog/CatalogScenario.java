@@ -1,16 +1,18 @@
 package com.butaca.core.catalog;
 
 import static com.butaca.core.Accounts.organizer;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import com.butaca.core.programs.ModuleDatabases;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -24,11 +26,11 @@ public class CatalogScenario {
     public static final UUID ORGANIZER = UUID.fromString("9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02");
 
     private final MockMvc api;
-    private final JdbcClient jdbc;
+    private final ModuleDatabases databases;
 
-    CatalogScenario(MockMvc api, JdbcClient jdbc) {
+    CatalogScenario(MockMvc api, ModuleDatabases databases) {
         this.api = api;
-        this.jdbc = jdbc;
+        this.databases = databases;
     }
 
     public UUID draft(ShowJson show) throws Exception {
@@ -83,28 +85,36 @@ public class CatalogScenario {
     public record SavedPolicy(long version, int maxTicketsPerBuyer) {}
 
     public SavedPolicy policyInCatalog(UUID show) {
-        return jdbc.sql("SELECT policy_version AS version, max_tickets_per_buyer FROM catalog.show WHERE id = ?")
+        return databases
+                .of(CATALOG)
+                .sql("SELECT policy_version AS version, max_tickets_per_buyer FROM catalog.show WHERE id = ?")
                 .param(show)
                 .query(SavedPolicy.class)
                 .single();
     }
 
     public SavedPolicy policyInBooking(UUID show) {
-        return jdbc.sql("SELECT version, max_tickets_per_buyer FROM booking.sales_policy WHERE show_id = ?")
+        return databases
+                .of(BOOKING)
+                .sql("SELECT version, max_tickets_per_buyer FROM booking.sales_policy WHERE show_id = ?")
                 .param(show)
                 .query(SavedPolicy.class)
                 .single();
     }
 
     public boolean isPublished(UUID show) {
-        return jdbc.sql("SELECT published_at IS NOT NULL FROM catalog.show WHERE id = ?")
+        return databases
+                .of(CATALOG)
+                .sql("SELECT published_at IS NOT NULL FROM catalog.show WHERE id = ?")
                 .param(show)
                 .query(Boolean.class)
                 .single();
     }
 
     public void startNow(UUID show) {
-        jdbc.sql("UPDATE catalog.show SET starts_at = now() WHERE id = ?")
+        databases
+                .of(CATALOG)
+                .sql("UPDATE catalog.show SET starts_at = now() WHERE id = ?")
                 .param(show)
                 .update();
     }

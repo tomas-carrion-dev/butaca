@@ -233,12 +233,15 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/workflows/install-osv-scanner.sh
+      # Before the build, because it fails if a published version would not have all of them
+      - run: node infra/own-services.mjs
       - run: docker compose -f infra/compose.yaml build
       - name: Scan the images
         run: |
+          services=$(node infra/own-services.mjs)
           failed=0
-          for image in butaca-core butaca-provider-simulator butaca-nginx; do
-            bash infra/scan-image.sh "$image:latest" || failed=1
+          for service in $services; do
+            bash infra/scan-image.sh "butaca-$service:latest" || failed=1
           done
           exit "$failed"
 
@@ -316,7 +319,7 @@ jobs:
           findings=$(jq -r '.runs[].results[] | select((
               .ruleId == "java/spring-disabled-csrf-protection" and
               .locations[0].physicalLocation.artifactLocation.uri ==
-                "backend/core/src/main/java/com/butaca/core/SecurityConfiguration.java"
+                "backend/web/src/main/java/com/butaca/web/SecurityConfiguration.java"
             ) | not) | "\(.ruleId): \(.message.text) (\(
             .locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"))"' \
             "$RESULTS"/*.sarif)

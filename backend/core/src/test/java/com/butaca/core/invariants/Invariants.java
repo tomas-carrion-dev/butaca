@@ -2,46 +2,33 @@ package com.butaca.core.invariants;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.butaca.core.programs.ModuleDatabases;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.SqlArrayValue;
 
 /**
- * Recalculates the invariants of {@code docs/architecture/invariants.md} from the data, with the queries of
- * {@code src/test/resources/invariants}. What the provider says is in {@link LedgerCheck}.
+ * Recalculates the invariants of {@code docs/architecture/invariants.md} from the data, with every
+ * {@link InvariantRule}. What the provider says is in {@link LedgerCheck}.
  */
 public final class Invariants {
 
-    /** The ones that a test runs for real. The queries that need another one are left out. */
-    public enum Module {
-        BOOKING,
-        PAYMENTS,
-        TICKETING
-    }
-
     private static final int SHOWN_ROWS = 20;
 
-    private final JdbcClient jdbc;
-    private final Set<Module> modules;
+    private final ModuleDatabases databases;
 
-    private Invariants(JdbcClient jdbc, Set<Module> modules) {
-        this.jdbc = jdbc;
-        this.modules = modules;
-    }
-
-    public static Invariants of(JdbcClient jdbc, Module... modules) {
-        return new Invariants(jdbc, Set.of(modules));
+    /** The rules that need a module that is not in these databases are left out. */
+    public Invariants(ModuleDatabases databases) {
+        this.databases = databases;
     }
 
     /** A rule that does not hold, with the rows that prove it. */
-    record Violation(InvariantQuery query, List<Map<String, Object>> rows) {
+    record Violation(InvariantRule rule, List<Map<String, Object>> rows) {
 
         @Override
         public String toString() {
@@ -49,7 +36,7 @@ public final class Invariants {
                     .limit(SHOWN_ROWS)
                     .map(Map::toString)
                     .collect(Collectors.joining(
-                            "\n  ", query.fileName() + " found " + rows.size() + " wrong rows:\n  ", "\n"));
+                            "\n  ", rule.ruleName() + " found " + rows.size() + " wrong rows:\n  ", "\n"));
         }
     }
 
@@ -64,19 +51,19 @@ public final class Invariants {
     }
 
     List<Violation> broken(List<CheckedShow> shows) {
-        return run(InvariantQuery::holdsAlways, shows);
+        return run(InvariantRule::holdsAlways, shows);
     }
 
-    /** Of all the queries. */
+    /** Of all the rules. */
     List<Violation> brokenOnceSettled(List<CheckedShow> shows) {
         return run(_ -> true, shows);
     }
 
-    private List<Violation> run(Predicate<InvariantQuery> which, List<CheckedShow> shows) {
-        return Arrays.stream(InvariantQuery.values())
+    private List<Violation> run(Predicate<InvariantRule> which, List<CheckedShow> shows) {
+        return Arrays.stream(InvariantRule.values())
                 .filter(which)
-                .filter(query -> query.needsOnly(modules))
-                .map(query -> new Violation(query, query.wrongRows(jdbc, shows)))
+                .filter(rule -> rule.needsOnly(databases.modules()))
+                .map(rule -> new Violation(rule, rule.wrongRows(databases, shows)))
                 .filter(violation -> !violation.rows().isEmpty())
                 .toList();
     }

@@ -7,12 +7,12 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 | Stage | Result | Version |
 |---|---|---|
 | 1. Modular monolith | A full purchase, safe under concurrency | `v0.1.1` |
-| 2. Events and microservices | The invariants survive the failure of any service | `v0.2.0` |
+| 2. Events and microservices | The invariants survive the failure of any service | `v0.2.0`, `v0.3.0` and `v0.4.0` |
 | 3. Observability and lab | Lab, measured results, **publication** | `v1.0.0` |
 | 4. Kubernetes | Automatic rollback of a faulty canary | `v1.x` |
 | 5. Extras | Resale and experiments, each with its own ADR | `v1.x` |
 
-[ADR 0009](../adr/0009-git-flow-and-build-once.md) expected `v0.1.0` at the end of stage 1. The maintainer published it before, so [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1) closes the stage. The other numbers do not change.
+[ADR 0009](../adr/0009-git-flow-and-build-once.md) expected `v0.1.0` at the end of stage 1. The maintainer published it before, so [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1) closes the stage.
 
 ## Stage 1: modular monolith
 
@@ -28,23 +28,13 @@ The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first me
 
 ## Stage 2: events and microservices
 
-**Milestones, in order**
-
-1. Protobuf contracts, Kafka, and basic traces from the browser request to the last consumer. Traces come first because debugging the saga without them is very slow.
-2. Outbox with Debezium, idempotent consumers and dead-letter topics.
-3. Payments extracted; second provider, circuit breaker and fallback.
-4. Ticketing extracted; one real evolution of `OrderConfirmed`.
-5. Show cancellation.
-6. Gateway, buyer BFF and client-side discovery with two Ticketing replicas.
-7. Failure matrix: every service stopped at every step.
+**Scope:** Catalog, Booking, Payments and Ticketing as four services, each with its own image and database; the messages between them through Kafka; and the failure of each service, tested. Details in [`stage-2.md`](stage-2.md).
 
 **Exit criteria**
 
-- The failure matrix passes with the invariants of stage 1.
-- A capture that arrives after a cancellation ends refunded.
-- Each extraction has a published version from before it and another from after it.
-
-[ADR 0001](../adr/0001-modular-monolith-first.md) asks for measurements before and after each extraction. They are still done, but in stage 3: the published images stay in the registry and [start with `BUTACA_VERSION`](../../infra/README.md#run-a-published-version), so both versions can be measured on the same computer, one after the other.
+- The failure table passes with the invariants of stage 1: every service stopped at every step of the purchase.
+- Each service starts, stops and comes back without intervention.
+- The [three versions of the stage](../adr/0014-one-version-per-phase.md) are published. They stay in the registry and [start with `BUTACA_VERSION`](../../infra/README.md#run-a-published-version), so stage 3 can measure them on the same computer, one after the other.
 
 ## Stage 3: observability and lab
 
@@ -53,9 +43,9 @@ The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first me
 1. Metrics, dashboards, SLIs and SLOs.
 2. Waiting Room: draw, batches, admission token and live position.
 3. Rate limits and load shedding.
-4. Controlled load and failure tests, under the limits in [`load-testing.md`](load-testing.md). They include the first measurement under load of the targets in [`performance.md`](../engineering/performance.md), and the comparison of the versions from before and after each extraction of stage 2.
+4. Controlled load and failure tests, under the limits in [`load-testing.md`](load-testing.md). They include the first measurement under load of the targets in [`performance.md`](../engineering/performance.md), and the comparison of `v0.1.1`, `v0.2.0` and `v0.3.0`.
 5. Lab: predefined scenarios on disposable shows, one at a time.
-6. Organizer BFF and panel.
+6. Organizer panel.
 7. Balancing comparison and vertical scaling experiment.
 8. Hosting decision, continuous deployment to staging, video and publication.
 
@@ -68,13 +58,13 @@ The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first me
 
 **Exit criteria**
 
-- Invariant 6 is proven, also when the gateway is bypassed.
+- Invariant 6 is proven, also when a request skips Waiting Room.
 - The lab works, and each scenario restores itself.
 - The README shows measured results with their hardware and conditions.
 
 ## Stage 4: Kubernetes
 
-Catalog extracted. Local cluster, Helm, OpenTofu, Istio with mTLS, autoscaling, rolling update, blue-green and canary. Three Kafka brokers and a PostgreSQL replica. It runs on a development machine or a temporary cloud, with only the necessary components active at a time because of memory.
+Local cluster, Helm, OpenTofu, Istio with mTLS, autoscaling, rolling update, blue-green and canary. Three Kafka brokers and a PostgreSQL replica. It runs on a development machine or a temporary cloud, with only the necessary components active at a time because of memory.
 
 **Exit criterion:** a faulty canary rolls back on its own, based on metrics.
 
@@ -84,15 +74,25 @@ Resale, real provider in test mode, sharding, feature flags, A/B testing and sha
 
 **Exit criterion:** each one has an ADR with the problem, the cost and the result.
 
+## Left for later
+
+These were in stage 2 and have no date. Each one needs a reason to come back, and an ADR if it is costly to reverse.
+
+- **Payments:** a second provider, with its circuit breaker and [fallback](../architecture/flows.md#4-unknown-payment-outcome). [ADR 0005](../adr/0005-payment-outcomes-and-fallback.md) expected it in stage 2.
+- **Shows:** [cancelling one](../architecture/flows.md#5-show-cancellation-choreographed-no-date), and the time zone of the venue.
+- **Entry:** API Gateway, BFF and client-side discovery.
+- **Messages:** Debezium and Protobuf.
+- **Reads:** a copy of the availability in Catalog.
+- **Traces** between services. Until then, the correlation id joins the logs of a purchase.
+
 ## If time runs short
 
 Reduce depth, never the invariants or their tests. In this order:
 
-1. Client-side discovery: a minimal version, since stage 4 replaces it.
-2. Organizer panel: sales summary and show creation only.
-3. Load balancing comparison: one scenario and one table.
-4. Lab: three excellent scenarios instead of many.
-5. Seat map: a regular grid instead of custom venue shapes.
+1. Organizer panel: sales summary and show creation only.
+2. Load balancing comparison: one scenario and one table.
+3. Lab: three excellent scenarios instead of many.
+4. Seat map: a regular grid instead of custom venue shapes.
 
 Never cut: concurrency and failure tests, idempotency, unknown payment outcomes, accessibility, security, or the guided code review.
 
@@ -100,7 +100,7 @@ Never cut: concurrency and failure tests, idempotency, unknown payment outcomes,
 
 The maintainer knows the concepts in theory and wants practice with real code. So:
 
-- Every critical PR ends with a **guided code review**, in Spanish and in chat: the path of a request, the key lines, what would break without them, and likely interview questions.
-- In each critical task, the maintainer writes at least one test or one piece of the logic personally.
+- **No PR waits for the maintainer.** It depends on CI and on the review, so what follows comes after the merge.
+- Every critical task has a **guided code review**, in Spanish and in chat: the path of a request, the key lines, what would break without them, and likely interview questions.
+- The maintainer practises on the code that is already merged: a test, or a piece of the logic written again.
 - Each stage closes with a summary of patterns, costs and interview questions.
-- A critical PR is merged only when the maintainer can explain it.

@@ -11,12 +11,12 @@ Ticketing platform for high-demand shows. Portfolio project. Current state and o
 |---|---|
 | `backend/` | [`java-spring.md`](docs/engineering/java-spring.md) |
 | `frontend/` | [`angular.md`](docs/engineering/angular.md) |
-| SQL, migrations, events, Protobuf | [`data-messaging.md`](docs/engineering/data-messaging.md) |
+| SQL, migrations, events, Kafka | [`data-messaging.md`](docs/engineering/data-messaging.md) |
 | Tests | [`testing.md`](docs/engineering/testing.md) |
 | Hot paths, pools, caches, bundle size | [`performance.md`](docs/engineering/performance.md) |
 | Holds, orders, payments, tickets | [`invariants.md`](docs/architecture/invariants.md) and [`flows.md`](docs/architecture/flows.md) |
 
-3. Your task in [`docs/planning/stage-1.md`](docs/planning/stage-1.md). The index of all documents is [`docs/README.md`](docs/README.md).
+3. Your task in [`docs/planning/stage-2.md`](docs/planning/stage-2.md). The index of all documents is [`docs/README.md`](docs/README.md).
 
 ## Permanent rules
 
@@ -27,9 +27,9 @@ Ticketing platform for high-demand shows. Portfolio project. Current state and o
 - Never run load tests on your own initiative. See [`load-testing.md`](docs/planning/load-testing.md).
 - Never publish a number that was not measured.
 - Branch from `develop` as `feature/` or `fix/`. Never push to `main` or `develop`.
-- Only the maintainer decides to publish a version and to merge into `main`. [The steps](infra/README.md#publish-a-version).
+- Only the coordinating agent merges, into `develop` or `main`, and publishes versions, with every check green. The maintainer [delegated it](docs/adr/0014-one-version-per-phase.md). No other agent does it. [The steps](infra/README.md#publish-a-version).
 - Conventional Commits in English, small and on one topic. No co-author lines or tool attribution.
-- When a task is finished, mark it in `stage-1.md` and add an entry to `progress.md`, in the same PR.
+- When a task is finished, mark it in `stage-2.md` and add an entry to `progress.md`, in the same PR.
 - Say what you did not do or could not verify.
 
 ## Reviewing a pull request
@@ -78,10 +78,10 @@ Local environment, from the root. Requires Docker. Accounts, passwords and desig
 | `bash infra/verify.sh` | Checks the environment on a disposable copy. Run it after any change in `infra/` |
 | `bash frontend/e2e/run.sh` | Runs the end-to-end tests on another disposable copy. [What it needs](docs/engineering/testing.md#end-to-end-tests) |
 
-To run `core` outside Docker against the local database, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
+To run `core` outside Docker against the local database and Kafka, from the root in Bash (Git Bash on Windows). `java` must be version 25. It listens on `http://localhost:8091`.
 
 ```shell
-docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres keycloak nginx
+docker compose -f infra/compose.yaml -f infra/compose.host-db.yaml up -d --wait postgres kafka keycloak nginx
 (cd backend && ./mvnw -pl core -am clean package -DskipTests)
 BUTACA_DB_PASSWORD="$(docker compose -f infra/compose.yaml exec -T postgres sh -c 'cat /run/butaca/core-password')" \
 BUTACA_TICKET_SIGNING_KEY="$(openssl rand -base64 32)" \

@@ -1,5 +1,7 @@
 package com.butaca.core.booking;
 
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.TICKETING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -22,7 +24,8 @@ import com.butaca.core.booking.domain.HoldId;
 import com.butaca.core.booking.domain.OrderMessage;
 import com.butaca.core.invariants.CheckedShow;
 import com.butaca.core.invariants.Invariants;
-import com.butaca.core.invariants.Invariants.Module;
+import com.butaca.core.programs.MessagesOnTheirWay;
+import com.butaca.core.programs.ModuleDatabases;
 import com.butaca.shared.OrderId;
 import com.butaca.shared.SectionId;
 import java.time.Duration;
@@ -46,6 +49,8 @@ public class OrderScenario {
     private final StartOrder startOrder;
     private final ApplicationEventPublisher events;
     private final TransactionOperations transaction;
+    private final ModuleDatabases databases;
+    private final MessagesOnTheirWay messages;
     private final JdbcClient jdbc;
 
     OrderScenario(
@@ -53,12 +58,15 @@ public class OrderScenario {
             StartOrder startOrder,
             ApplicationEventPublisher events,
             TransactionOperations transaction,
-            JdbcClient jdbc) {
+            ModuleDatabases databases,
+            MessagesOnTheirWay messages) {
         this.booking = booking;
         this.startOrder = startOrder;
         this.events = events;
         this.transaction = transaction;
-        this.jdbc = jdbc;
+        this.databases = databases;
+        this.messages = messages;
+        this.jdbc = databases.of(BOOKING);
     }
 
     /** Holds the places, and returns the request that pays them. */
@@ -79,7 +87,11 @@ public class OrderScenario {
 
     /** What Payments or Ticketing would publish, with an id of its own. */
     public static Object message(OrderMessage type, OrderId order) {
-        var headers = new MessageHeaders(UUID.randomUUID(), Instant.parse("2026-12-24T18:30:00Z"), UUID.randomUUID());
+        return message(type, order, UUID.randomUUID());
+    }
+
+    public static Object message(OrderMessage type, OrderId order, UUID id) {
+        var headers = new MessageHeaders(id, Instant.parse("2026-12-24T18:30:00Z"), UUID.randomUUID());
         return switch (type) {
             case PAYMENT_AUTHORIZED -> new PaymentAuthorized(headers, order);
             case PAYMENT_DECLINED -> new PaymentDeclined(headers, order);
@@ -108,15 +120,7 @@ public class OrderScenario {
 
     /** Until every message of the order, and the ones that they caused, has been handled. */
     public void awaitDelivery(OrderId order) {
-        await().atMost(LIMIT)
-                .untilAsserted(() -> assertThat(publicationsOf(order)).isEmpty());
-    }
-
-    public List<String> publicationsOf(OrderId order) {
-        return jdbc.sql("SELECT serialized_event FROM events.event_publication WHERE strpos(serialized_event, ?) > 0")
-                .param(order.value().toString())
-                .query(String.class)
-                .list();
+        await().atMost(LIMIT).untilAsserted(() -> assertThat(messages.of(order)).isEmpty());
     }
 
     /** The status, with the reason if there is one. */
@@ -175,10 +179,15 @@ public class OrderScenario {
 
     /** The same, and also that nothing is left halfway. */
     public void assertEverythingIsOver(ShowInventory show) {
-        invariants().assertHoldOnceSettled(CheckedShow.of(show));
+        assertEverythingIsOver(CheckedShow.of(show));
+    }
+
+    /** For a show with tickets of an invented order. */
+    public void assertEverythingIsOver(CheckedShow show) {
+        invariants().assertHoldOnceSettled(show);
     }
 
     private Invariants invariants() {
-        return Invariants.of(jdbc, Module.BOOKING, Module.TICKETING);
+        return new Invariants(databases.only(BOOKING, TICKETING));
     }
 }

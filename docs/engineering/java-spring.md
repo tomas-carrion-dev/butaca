@@ -4,20 +4,22 @@ Read before touching `backend/`. It adds to [`standards.md`](standards.md) and d
 
 ## Versions
 
-Checked against official registries on 2026-12-24. Spring Boot's dependency management decides the version of everything it covers; do not override it.
+Checked against official registries on 2026-12-24, and the ones of Kafka on 2026-12-29. Spring Boot's dependency management decides the version of everything it covers; do not override it.
 
 | Component | Version | Note |
 |---|---|---|
 | Java | 25 LTS | No preview features |
 | Maven | 3.9 or 3.10, pinned by the wrapper | |
 | Spring Boot | 4.2.1 | Supports Java 17 to 27 |
-| Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Needed from stage 2 |
-| Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0 |
-| Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Needed from stage 2 |
+| Spring Cloud | 2026.0.1 | Built on Spring Boot 4.2.1. Not used yet: the circuit breaker is [for later](../planning/roadmap.md#left-for-later) |
+| Spring Modulith | 2.2.0 | Built on Spring Boot 4.2.0. From stage 2, also its `spring-modulith-events-kafka` |
+| Spring for Apache Kafka | 4.2.1 | Managed by Boot. From stage 2 |
+| Apache Kafka | 4.4.0 | The client is managed by Boot. The image is `apache/kafka:4.4.0`, and in the tests of `core` `apache/kafka-native:4.4.0`. From stage 2 |
+| Resilience4j | 2.4.0 | Version used by Spring Cloud Circuit Breaker. Not used yet, for the same reason |
 | springdoc-openapi | 3.3.1 | Built on Spring Boot 4.2.0. Only for tests: the application never publishes its documentation |
 | ArchUnit | 1.5.1 | Called from plain JUnit tests, without its JUnit module. Also at runtime, where Modulith uses it to find the modules |
 | Testcontainers | 2.0.5 | Managed by Boot |
-| PostgreSQL | 18 | 19 was released on 2026-11-19. Wait for Debezium support to be confirmed |
+| PostgreSQL | 18 | 19 was released on 2026-11-19. Moving to it is an [open item](../planning/progress.md#open-items) |
 
 ## Module layout
 
@@ -30,8 +32,8 @@ com.butaca.core.booking
     └── http/         controllers and their request and response types
 ```
 
-- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared` and `com.butaca.contracts` stay outside, so they are not taken for modules.
-- The root package holds what the web needs once: error handling and the current account. Modules never use it.
+- Every direct subpackage of `com.butaca.core` is a module. `com.butaca.shared`, `com.butaca.contracts`, `com.butaca.messaging` and `com.butaca.web` stay outside, so they are not taken for modules.
+- The root package only has the class that starts the application. What every API needs once is in [`backend/web`](#the-web-module).
 - Only `api` is visible to other modules. In stage 1 no module has it, because they only exchange messages. Expose it with `@NamedInterface` in its `package-info.java`.
 - Each module lists its `allowedDependencies`. The list starts empty; adding an entry is a design decision to justify in the PR.
 - Messages between modules live in `backend/contracts`, never in a module's `api`. Two modules that answer each other would otherwise form a cycle.
@@ -79,15 +81,45 @@ The reasons are in [ADR 0007](../adr/0007-persistence-per-module.md).
 - `V1` of each module only creates its schema, so its first tables go in `V2`. The event registry belongs to the root folder, `db/migration/__root`.
 - The JVM runs in UTC, set in `main` and in Surefire. The driver sends the JVM's zone when it connects, and PostgreSQL rejects old aliases such as `America/Buenos_Aires`.
 - Connections have statement and lock timeouts. A migration that needs more time uses `SET LOCAL`. One that runs outside a transaction, such as `CREATE INDEX CONCURRENTLY`, uses `SET` and then `RESET`: there `SET LOCAL` only warns.
-- A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context.
+- A `@SpringBootTest` or `@ApplicationModuleTest` imports `PostgresTestConfiguration`: one container per Spring context. If it sends or receives messages, it also has [`@KafkaTest`](testing.md#tests-with-kafka).
 
-## Events in stage 1
+## Events
+
+How messages travel through Kafka, from stage 2, is in [`data-messaging.md`](data-messaging.md#sending-from-stage-2). Publishing does not change: the adapter does the same, and the registry sends the message to Kafka. What a service sends and receives is declared [in its configuration](data-messaging.md#the-messaging-module).
 
 - Publish with `ApplicationEventPublisher` in the same transaction as the state change. The Modulith registry persists the publication.
 - Delivery is at least once, so listeners are idempotent.
-- `@ApplicationModuleListener` opens a transaction around the whole method. **Do not use it when the listener calls a provider.** Use `@Async` with `@TransactionalEventListener`, and open short transactions before and after the call.
-- Enable `spring.modulith.events.republish-outstanding-events-on-restart`. While the application runs, `FailedMessagesJob` delivers the failed ones again.
+- `@ApplicationModuleListener` opens a transaction around the whole method. **Never call a provider from it, or from a handler of Kafka.** Save the attempt in a short transaction and call from another thread, as `CallInTurn` does. Give it the `applicationTaskExecutor` by name: there are two beans of that type.
+- `backend/messaging` delivers the unfinished ones when the service starts, and the failed ones while it runs. It also [waits for the listeners](data-messaging.md#the-messaging-module) when the service stops.
+- `backend/messaging` also carries the correlation id to the thread of an asynchronous listener, so its logs have it.
 - A completed publication is deleted (`completion-mode: delete`), because `AuthorizePayment` carries the payment token. An unfinished one stays until its listener succeeds.
+
+## The web module
+
+`backend/web` has what every service with an API needs once: the token of Keycloak, the current account, the errors and the correlation id. A service only adds the dependency. One without an API ignores it.
+
+The rest stays in the configuration of each service, as in the one of `core`:
+
+- `issuer-uri` and `audiences`. Without an audience, the service does not start.
+- `spring.web.locale: en` and `locale-resolver: fixed`, so the validation messages are always in English.
+- `ExceptionHandlerExceptionResolver` at `INFO`. At `DEBUG` it writes the rejected values, such as a name or a payment token.
+
+Each module declares who can call its endpoints, in its `infrastructure`:
+
+```java
+@Bean
+Permissions ticketingEndpoints() {
+    return Permissions.of(
+            only(BUYER, GET, "/api/v1/tickets", "/api/v1/tickets/{ticketId}/credential"),
+            only(GATE_STAFF, POST, "/api/v1/check-ins"));
+}
+```
+
+- What nobody declares is rejected: `401` without an account and `403` with any role. A service that declares nothing rejects everything.
+- A request has to meet every rule that matches it, so a module cannot open what another one declares. Wildcards are not accepted.
+- `/actuator/health/readiness` is open for every service, without an account. The rest of Actuator is rejected.
+- A new endpoint also goes, by hand, in the table of `PermissionsTest` in `core`.
+- `ValidationProblem` is public only to describe the API. A module that needs the same answer has its own type.
 
 ## HTTP
 

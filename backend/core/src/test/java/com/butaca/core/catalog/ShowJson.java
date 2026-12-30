@@ -50,14 +50,22 @@ public final class ShowJson {
     }
 
     public ShowJson numbered(String name, int price, int rows, int seats) {
+        return numbered(
+                name,
+                price,
+                IntStream.rangeClosed(1, rows).mapToObj(row -> "R" + row).toList(),
+                seats);
+    }
+
+    public ShowJson numbered(String name, int price, List<String> rows, int seats) {
         numbered.add(Map.of(
                 "name",
                 name,
                 "priceMinorUnits",
                 price,
                 "rows",
-                IntStream.rangeClosed(1, rows)
-                        .mapToObj(row -> Map.of("label", "R" + row, "seatCount", seats))
+                rows.stream()
+                        .map(label -> Map.of("label", label, "seatCount", seats))
                         .toList()));
         return this;
     }

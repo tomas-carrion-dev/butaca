@@ -18,6 +18,9 @@ spring:
       connection-timeout: 3000
       data-source-properties:
         options: -c statement_timeout=5s -c lock_timeout=2s
+  kafka:
+    # The one of infra/compose.host-db.yaml. The application starts without it, and sends when it answers
+    bootstrap-servers: localhost:9094
   jpa:
     # Only Catalog uses it. Flyway changes the schema, and this checks that the entities match it
     open-in-view: false
@@ -33,11 +36,10 @@ spring:
       # One migration folder and one history table per module
       flyway-enabled: true
     events:
-      republish-outstanding-events-on-restart: true
       # A completed publication is deleted: AuthorizePayment carries the payment token
       completion-mode: delete
       # What a stopped process left halfway counts as failed after this time, and is delivered again.
-      # Longer than the longest call to the provider, or a message would be delivered while it is handled
+      # Longer than the longest send to Kafka, or a message would be sent again while it is still leaving
       staleness:
         published: 2m
         processing: 2m
@@ -64,6 +66,15 @@ spring:
     # Validation messages would follow the language of the server or of the browser
     locale: en
     locale-resolver: fixed
+
+management:
+  endpoint:
+    health:
+      group:
+        # The only address of Actuator that is used, /actuator/health/readiness. Without Kafka, core
+        # still serves, so Kafka is not here
+        readiness:
+          include: readinessState, db
 
 logging:
   level:

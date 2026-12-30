@@ -1,29 +1,43 @@
 package com.butaca.core.booking;
 
+import com.butaca.messaging.IncomingMessages;
+import com.butaca.messaging.IncomingMessages.Handler;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aop.framework.Advised;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.core.MethodIntrospector;
-import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.modulith.events.support.EventExternalizerModuleListener;
 
-/** Goes between the messages and their listeners, inside the transaction of each listener if it has one. */
-public final class MessageFaults implements BeanPostProcessor, MethodInterceptor {
+/**
+ * Goes between the messages and whoever handles them, outside its transaction: after a failure at the end, the
+ * work is saved, but Kafka does not know it.
+ *
+ * <p>It can also hold a message before it leaves for Kafka. There, each one has its own thread and the others go
+ * on. A group handles one at a time, so holding one that arrived also holds the ones behind it.
+ */
+public final class MessageFaults implements BeanPostProcessor {
 
     private final List<Fault> faults = new CopyOnWriteArrayList<>();
     private final AtomicInteger failures = new AtomicInteger();
 
     private sealed interface Fault {}
+
+    /** Where a message can be held. */
+    private enum Place {
+        BEFORE_KAFKA,
+        AFTER_KAFKA
+    }
 
     /** Before the listener starts, or after it finishes and before anyone knows. */
     public enum Moment {
@@ -41,16 +55,18 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         }
     }
 
-    /** Keeps messages in the hands of their listeners, which do not start until the test says so. */
+    /** Keeps messages, whose listeners do not start until the test says so. */
     public static final class Hold implements Fault {
 
+        private final Set<Place> places;
         private final Predicate<Object> which;
         private final boolean onlyOne;
         private final List<Object> held = new CopyOnWriteArrayList<>();
         private final CountDownLatch end = new CountDownLatch(1);
         private volatile boolean processStopped;
 
-        private Hold(Predicate<Object> which, boolean onlyOne) {
+        private Hold(Set<Place> places, Predicate<Object> which, boolean onlyOne) {
+            this.places = places;
             this.which = which;
             this.onlyOne = onlyOne;
         }
@@ -112,19 +128,24 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         return failures.get();
     }
 
-    /** The next message of this type. The ones after it go on. */
+    /** The next message of this type, in the hands of whoever handles it. */
     public Hold holdNext(Class<?> type) {
-        return add(new Hold(type::isInstance, true));
+        return add(new Hold(Set.of(Place.AFTER_KAFKA), type::isInstance, true));
     }
 
-    /** Every message of these types until it is released. */
-    public Hold holdAll(Set<Class<?>> types) {
-        return add(new Hold(message -> types.contains(message.getClass()), false));
+    /** The next message of this type, before Kafka. The ones after it go on. */
+    public Hold holdNextOnItsWay(Class<?> type) {
+        return add(new Hold(Set.of(Place.BEFORE_KAFKA), type::isInstance, true));
+    }
+
+    /** Every message of these types until it is released, before Kafka. */
+    public Hold holdAllOnTheirWay(Set<Class<?>> types) {
+        return add(new Hold(Set.of(Place.BEFORE_KAFKA), message -> types.contains(message.getClass()), false));
     }
 
     /** Every message from now on, as the first half of a stop of the process. */
     public Hold holdEverything() {
-        return add(new Hold(_ -> true, false));
+        return add(new Hold(Set.of(Place.values()), _ -> true, false));
     }
 
     private Hold add(Hold hold) {
@@ -138,16 +159,19 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
     }
 
     /** Forgets what has not happened. */
-    void clear() {
+    public void clear() {
         faults.clear();
     }
 
-    @Override
-    public Object invoke(MethodInvocation invocation) throws Throwable {
-        var message = invocation.getArguments().length == 1 ? invocation.getArguments()[0] : null;
-        if (message == null) {
-            return invocation.proceed();
+    /** It only holds: what fails is always whoever handles the message. */
+    private Object send(MethodInvocation invocation) throws Throwable {
+        if (invocation.getMethod().getName().equals("externalize")) {
+            holdIfAsked(invocation.getArguments()[0], Place.BEFORE_KAFKA);
         }
+        return invocation.proceed();
+    }
+
+    private void handle(Object message, Runnable work) {
         var failure = takeFailure(message);
         if (failure != null) {
             failures.incrementAndGet();
@@ -155,12 +179,11 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         if (failure == Moment.BEFORE) {
             throw new FailsOnPurpose();
         }
-        holdIfAsked(message);
-        var result = invocation.proceed();
+        holdIfAsked(message, Place.AFTER_KAFKA);
+        work.run();
         if (failure == Moment.AFTER) {
             throw new FailsOnPurpose();
         }
-        return result;
     }
 
     private Moment takeFailure(Object message) {
@@ -175,30 +198,37 @@ public final class MessageFaults implements BeanPostProcessor, MethodInterceptor
         return null;
     }
 
-    private void holdIfAsked(Object message) {
+    private void holdIfAsked(Object message, Place place) {
         for (Fault fault : faults) {
-            if (fault instanceof Hold hold && hold.which.test(message) && (!hold.onlyOne || faults.remove(hold))) {
+            if (fault instanceof Hold hold
+                    && hold.places.contains(place)
+                    && hold.which.test(message)
+                    && (!hold.onlyOne || faults.remove(hold))) {
                 hold.held.add(message);
                 hold.keep();
             }
         }
     }
 
-    /** The last one of the chain, so it is as close to the listener as possible. */
     @Override
     public Object postProcessAfterInitialization(Object bean, String name) {
-        if (bean instanceof Advised proxy && isListener(AopUtils.getTargetClass(bean))) {
-            proxy.addAdvice(this);
+        if (bean instanceof Advised proxy && AopUtils.getTargetClass(bean) == EventExternalizerModuleListener.class) {
+            proxy.addAdvice((MethodInterceptor) this::send);
         }
-        return bean;
+        return bean instanceof IncomingMessages incoming ? withFaults(incoming) : bean;
     }
 
-    private static boolean isListener(Class<?> type) {
-        return type.getName().startsWith("com.butaca.core.")
-                && !MethodIntrospector.selectMethods(
-                                type,
-                                (java.lang.reflect.Method method) ->
-                                        AnnotatedElementUtils.hasAnnotation(method, TransactionalEventListener.class))
-                        .isEmpty();
+    private IncomingMessages withFaults(IncomingMessages incoming) {
+        return new IncomingMessages(
+                incoming.group(),
+                incoming.topics(),
+                incoming.handlers().entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey, entry -> withFaults(entry.getValue()))));
+    }
+
+    private <T> Handler<T> withFaults(Handler<T> handler) {
+        return new Handler<>(
+                handler.javaType(),
+                message -> handle(message, () -> handler.action().accept(message)));
     }
 }

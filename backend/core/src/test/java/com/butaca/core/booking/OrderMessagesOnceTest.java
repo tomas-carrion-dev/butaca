@@ -79,7 +79,10 @@ class OrderMessagesOnceTest {
         return Arguments.of(from, message, to, output);
     }
 
-    /** Half of the copies are the same message delivered again, and half have an id of their own. */
+    /**
+     * Half of the copies are the same message at once, as with two instances, and half have an id of their own. Then
+     * the same one is sent again. Not at once: Modulith takes equal messages that leave together for the same one.
+     */
     @ParameterizedTest
     @MethodSource("steps")
     void aRepeatedMessageMovesTheOrderOnce(String from, OrderMessage type, String to, Class<?> output)
@@ -93,18 +96,27 @@ class OrderMessagesOnceTest {
         }
         int sentBefore = sent.of(order).size();
         int version = orders.versionOf(order);
-        var repeated = message(type, order);
+        var id = UUID.randomUUID();
+        var repeated = new ReceivedMessage(id, order, type, UUID.randomUUID());
         List<Callable<Boolean>> copies = new ArrayList<>();
         for (int copy = 0; copy < COPIES; copy++) {
-            var published = copy % 2 == 0 ? repeated : message(type, order);
+            boolean same = copy % 2 == 0;
             copies.add(() -> {
-                orders.publish(published);
+                if (same) {
+                    applyOrderMessage.apply(repeated);
+                } else {
+                    orders.publish(message(type, order));
+                }
                 return true;
             });
         }
 
         Race.run(copies);
         orders.awaitDelivery(order);
+        for (int delivery = 0; delivery < 2; delivery++) {
+            orders.publish(message(type, order, id));
+            orders.awaitDelivery(order);
+        }
 
         assertThat(orders.statusOf(order)).isEqualTo(to);
         var history = orders.historyOf(order).stream()

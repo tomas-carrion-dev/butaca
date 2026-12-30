@@ -74,7 +74,7 @@ When two goals conflict, the higher one wins:
 - Every query on a growing table uses an index, and the PR shows its `EXPLAIN`. [Review]
 - Select only the columns you use. [Review]
 - Every remote call has a connect timeout, a read timeout and a concurrency limit. [Review]
-- Queues, pools, caches and retries are always bounded. [Review]
+- Queues, pools, caches and retries are always bounded. The only exception is a transient failure of a Kafka consumer: its wait has a maximum, its attempts do not ([ADR 0013](../adr/0013-messages-through-kafka.md)). [Review]
 - Add a cache only after measuring, and state its owner, expiry and invalidation. [Review]
 - Angular bundles stay within the configured budgets. [CI]
 - Optimise with a measurement before and after. The simplest version comes first. [Review]
@@ -101,7 +101,7 @@ When two goals conflict, the higher one wins:
 
 - Structured logs with correlation id. `ERROR` means a person must act. [Review]
 - Metrics never use unbounded labels such as user or order ids. [Review]
-- Every asynchronous path carries the trace context. [CI: test, from stage 2]
+- Every asynchronous path carries the correlation id, and the trace context once there are traces. [CI: test]
 
 ## 11. Changes
 
@@ -119,4 +119,4 @@ When two goals conflict, the higher one wins:
 - [ ] Error, empty and loading states handled in the interface.
 - [ ] Documentation, concept matrix and ADR links updated.
 - [ ] The PR explains what changed, why, and the main trade-off.
-- [ ] The maintainer can explain the change without notes.
+- [ ] The review of the PR has no open findings. It does not wait for the maintainer.

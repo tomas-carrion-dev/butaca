@@ -2,11 +2,14 @@ package com.butaca.core.invariants;
 
 import static com.butaca.core.booking.BookingScenario.seatsOf;
 import static com.butaca.core.booking.ShowBuilder.aShow;
+import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.TICKETING;
 import static com.butaca.core.ticketing.OrderBuilder.anOrder;
 
 import com.butaca.core.booking.BookingScenario;
 import com.butaca.core.booking.application.Inventory.ShowInventory;
 import com.butaca.core.ticketing.TicketingScenario;
+import com.butaca.shared.OrderId;
 import com.butaca.shared.ShowId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,28 +30,33 @@ final class MarketShows {
     private static final int PLACES_WITHOUT_SEAT = 40;
     private static final int FIRST_LIMIT = 4;
 
-    private final RunningCore core;
+    private final RunningButaca butaca;
     private final List<ShowInventory> shows = new ArrayList<>();
     private final Map<ShowId, Integer> highestLimits = new HashMap<>();
+    /** The ones that have the tickets of the impossible seats. */
+    private final Map<ShowId, OrderId> inventedOrders = new HashMap<>();
 
-    MarketShows(RunningCore core, int onSale) {
-        this.core = core;
+    MarketShows(RunningButaca butaca, int onSale) {
+        this.butaca = butaca;
         for (int show = 0; show <= onSale; show++) {
-            shows.add(core.call(application -> {
-                var created = application
-                        .getBean(BookingScenario.class)
-                        .create(aShow().generalAdmission(PLACES_WITHOUT_SEAT)
-                                .numbered(SEATS)
-                                .maxTicketsPerBuyer(FIRST_LIMIT));
-                application
-                        .getBean(TicketingScenario.class)
-                        .issue(anOrder()
-                                .show(created.id())
-                                .seats(seatsOf(created.sections().getLast()).subList(0, IMPOSSIBLE_SEATS)));
-                return created;
-            }));
+            var created = butaca.call(
+                    BOOKING,
+                    application -> application
+                            .getBean(BookingScenario.class)
+                            .create(aShow().generalAdmission(PLACES_WITHOUT_SEAT)
+                                    .numbered(SEATS)
+                                    .maxTicketsPerBuyer(FIRST_LIMIT)));
+            var invented = butaca.call(
+                    TICKETING,
+                    application -> application
+                            .getBean(TicketingScenario.class)
+                            .issue(anOrder()
+                                    .show(created.id())
+                                    .seats(seatsOf(created.sections().getLast()).subList(0, IMPOSSIBLE_SEATS))));
+            shows.add(created);
+            inventedOrders.put(created.id(), invented.id());
+            highestLimits.put(created.id(), FIRST_LIMIT);
         }
-        shows.forEach(show -> highestLimits.put(show.id(), FIRST_LIMIT));
     }
 
     ShowInventory get(int show) {
@@ -63,7 +71,7 @@ final class MarketShows {
     /** One change at a time, because two at once would save the same version. */
     synchronized void changeLimit(ShowInventory show, int limit) {
         highestLimits.merge(show.id(), limit, Math::max);
-        core.call(application -> {
+        butaca.call(BOOKING, application -> {
             application.getBean(BookingScenario.class).changeLimit(show, limit);
             return limit;
         });
@@ -72,7 +80,7 @@ final class MarketShows {
     /** While it checks, no limit changes: a buyer could already use one that the check does not know. */
     synchronized <T> T check(List<ShowId> which, Function<List<CheckedShow>, T> check) {
         return check.apply(which.stream()
-                .map(id -> new CheckedShow(id, highestLimits.get(id)))
+                .map(id -> new CheckedShow(id, highestLimits.get(id)).withInventedOrder(inventedOrders.get(id)))
                 .toList());
     }
 

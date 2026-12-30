@@ -1,6 +1,6 @@
 # 0001. Modular monolith first, extracted progressively
 
-- **Status:** Accepted
+- **Status:** Accepted. [0012](0012-four-services-one-database-server.md) replaces the extraction order, and [0014](0014-one-version-per-phase.md) which versions are compared. The modular monolith first, the boundaries and Waiting Room as a service still hold
 - **Date:** 2026-12-24
 
 ## Context

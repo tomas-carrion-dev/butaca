@@ -1,0 +1,73 @@
+# Updates what this repo pins: actions, images and dependencies. GitHub only reads this file from main.
+#
+# It cannot update everything. When it changes PostgreSQL or Kafka in infra/, change them in the Java tests too, in
+# the same pull request. infra/README.md says where, and what else is changed by hand.
+#
+# The repetition is on purpose: Dependabot does not read the aliases of YAML.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    # It writes "build(deps): bump ...", which .githooks/commit-msg accepts
+    commit-message:
+      prefix: build
+      include: scope
+    # One pull request for all of these. Each major version has its own
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: maven
+    directory: /backend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/backend, /infra/nginx]
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /infra
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # A major version needs the data to be migrated by hand
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
