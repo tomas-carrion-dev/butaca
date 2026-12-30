@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+FROM nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
 # The image comes with a version that has a critical vulnerability, CVE-2026-4738
 RUN apk add --no-cache "zlib>=1.4-r0"
 COPY infra/nginx/nginx.conf /etc/nginx/nginx.conf

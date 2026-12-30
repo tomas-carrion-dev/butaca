@@ -3,7 +3,7 @@
 
 # Maven of the image, not the wrapper: without unzip, the wrapper downloads another file and its
 # checksum fails. The version is the one of the wrapper
-FROM maven:3.10.3-eclipse-temurin-25@sha256:76d19431f9ac48f100fc7b0ba10590c643816dfbe302edc8edeca954c4772cbd AS modules
+FROM maven:3-eclipse-temurin-27@sha256:d83a21e811015316979636601b39ad091a98b3dd544268e4ebb3521401daa6b4 AS modules
 WORKDIR /sources
 # Maven needs every pom.xml. Each image then copies only its own sources, so a change in core does not
 # build the simulator again
@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn package --projects pr
 RUN cp provider-simulator/target/provider-simulator-*-exec.jar /app.jar && \
     java -Djarmode=tools -jar /app.jar extract --layers --destination /layers
 
-FROM busybox:1.37-musl@sha256:ab3c17bffe320906cb217e1ef8d840a2c188a4a133b53216f6f10acb6360981d AS busybox
+FROM busybox:1.38-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c AS busybox
 
 # Only what Java needs, without a package manager. It runs as the user 65532
 FROM gcr.io/distroless/java25-debian13:nonroot@sha256:1824306a43ade0e23658a606e8b6bd4422778a5e5d437cfc7c4035dce32396ca AS runtime
