@@ -14,10 +14,10 @@ x-own-service: &own-service
   # Always built from the current sources. Without changes, everything comes from the cache
   pull_policy: build
   read_only: true
-  # Docker kills what has not stopped by then. Each step has its own limit, and the longest stop is 110 s:
-  # 10 the consumer of Kafka, 30 the requests, 30 the scheduled jobs, 10 the messages in other threads and
-  # 30 the producer of Kafka. Each consumer more adds 10
-  stop_grace_period: 2m
+  # Docker kills what has not stopped by then. Each step has its own limit, and the longest stop is 120 s:
+  # 20 the two consumers of Kafka, 30 the requests, 30 the scheduled jobs, 10 the messages in other threads
+  # and 30 the producer of Kafka. Each consumer more adds 10
+  stop_grace_period: 150s
 
 # When their health checks run. Each one says what it asks
 x-own-healthcheck: &own-healthcheck

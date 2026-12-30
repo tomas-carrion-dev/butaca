@@ -41,7 +41,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Butaca as two programs, each with its own database: one has Catalog and Booking, and the other one Payments
  * and Ticketing. Both are {@code core}, because no service has left it yet, so each one has the group of Booking
- * and its own Kafka. They cannot sell anything together: the messages of a purchase do not go through Kafka.
+ * and its own Kafka. They cannot sell anything together: the messages of one never reach the Kafka of the other.
  */
 class SeveralProgramsTest {
 

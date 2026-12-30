@@ -39,7 +39,7 @@ The decision and its costs are in [ADR 0013](../adr/0013-messages-through-kafka.
 
 ## The messaging module
 
-`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages. `ShowPublished` and `SalesPolicyChanged` already travel through Kafka, and the rest of the messages of `core` do not yet. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka. Each group is declared only once in the whole service: Booking adds its messages to the bean of `BookingConfiguration`.
+`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages. The messages from Catalog to Booking, and the ones between Booking and Payments, already travel through Kafka. The ones with Ticketing do not yet. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka. Each group is declared only once in the whole service: Booking adds its messages to the bean of `BookingConfiguration`.
 
 ```java
 @Bean
@@ -57,6 +57,7 @@ IncomingMessages bookingMessages(PaymentResults results) {
 - The content is the whole record in JSON. The [headers](../architecture/contracts.md#headers) repeat its ids, so the logs and the dead letters have them also when the content cannot be read.
 - A handler ends its own transaction before it returns. Then the message counts as handled.
 - A group handles one message at a time. While one waits for another attempt, the rest of its topics wait too.
+- **A handler never waits for a provider.** Payments takes a turn, saves the attempt and returns, and another thread calls. With every turn taken, the group waits for one. If the call fails or the process stops, the reconciliation ends the attempt: nobody sends the command again.
 - The service starts without Kafka. It creates its topics and begins to receive when Kafka answers.
 - **When a service stops,** each consumer ends the message that it has and leaves the others that it had read. Then the service waits for the listeners that run in other threads, with its database still open. What does not end in time is cut and delivered again. Spring Boot can also wait for them, with `spring.task.execution.shutdown`, but only after it closes the database.
 - **When it starts,** it delivers what was left unfinished, without waiting for `staleness`. A message of the registry that cannot be read is reported as an `ERROR`, without its content, and the rest are delivered. Never enable `republish-outstanding-events-on-restart`: with it, that message stops the start.

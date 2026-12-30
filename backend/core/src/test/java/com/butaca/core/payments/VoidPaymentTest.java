@@ -3,12 +3,14 @@ package com.butaca.core.payments;
 import static com.butaca.core.payments.PaymentsScenario.APPROVED;
 import static com.butaca.core.payments.PaymentsScenario.newOrder;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.butaca.core.booking.Race;
 import com.butaca.core.payments.application.PaymentsProperties;
 import com.butaca.core.payments.domain.Operation;
 import com.butaca.core.payments.domain.PaymentResult;
 import com.butaca.shared.OrderId;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -137,6 +139,9 @@ class VoidPaymentTest {
                     return true;
                 }));
 
+        // The last call can still be on its way when both commands are already handled
+        await().atMost(Duration.ofSeconds(20))
+                .until(() -> scenario.results(order).contains(PaymentResult.VOIDED));
         scenario.awaitNoMessageOf(order);
         assertThat(scenario.results(order))
                 .isIn(

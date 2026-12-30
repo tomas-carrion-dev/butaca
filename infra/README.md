@@ -159,7 +159,7 @@ flowchart LR
     end
     nginx -->|/api| core[core, in both networks]
     core --> postgres
-    core <-->|shows and sales policies| kafka
+    core <-->|shows, sales policies and payments| kafka
     core -->|payments| simulator
     core -->|keys of the tokens| keycloak
 ```
@@ -177,6 +177,6 @@ flowchart LR
 - **One image for any address.** Nginx receives the ones of the API and of Keycloak when it starts, and writes the public one of Keycloak in the page. It also adds the [content policy](../docs/adr/0008-browser-authentication.md).
 - **Logs.** The Java containers write one JSON object per line. Each request has a `correlationId`, which is also in its answer, as `X-Correlation-Id`, in its messages and in the logs of whoever receives them.
 - **Health.** The Java services answer at `/actuator/health/readiness`, in their own port and only inside Docker: it says if they are ready and if their database answers, without details. It does not ask for Kafka, because they also work without it.
-- **Stopping.** A service first stops receiving, then finishes what it has, and then closes its database. Docker waits up to 2 minutes before it kills it, and [`compose.yaml`](compose.yaml) says why.
+- **Stopping.** A service first stops receiving, then finishes what it has, and then closes its database. Docker waits longer than all of that before it kills it: [`compose.yaml`](compose.yaml) says how long and why.
 - **Vulnerabilities.** CI scans the images with [`scan-image.sh`](scan-image.sh) and fails with a critical one that has a fix.
 - **Memory.** The limits follow the budget of [`load-testing.md`](../docs/planning/load-testing.md), without swap. Kafka has 1 GB, half of it for its heap. At rest it used 397 MiB: `docker stats`, one minute after its first start, alone, without topics or clients, on Docker Desktop with 16 CPUs. Its highest point, with the health check, was 498 MiB.

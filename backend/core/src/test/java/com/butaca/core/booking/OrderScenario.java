@@ -87,7 +87,11 @@ public class OrderScenario {
 
     /** What Payments or Ticketing would publish, with an id of its own. */
     public static Object message(OrderMessage type, OrderId order) {
-        var headers = new MessageHeaders(UUID.randomUUID(), Instant.parse("2026-12-24T18:30:00Z"), UUID.randomUUID());
+        return message(type, order, UUID.randomUUID());
+    }
+
+    public static Object message(OrderMessage type, OrderId order, UUID id) {
+        var headers = new MessageHeaders(id, Instant.parse("2026-12-24T18:30:00Z"), UUID.randomUUID());
         return switch (type) {
             case PAYMENT_AUTHORIZED -> new PaymentAuthorized(headers, order);
             case PAYMENT_DECLINED -> new PaymentDeclined(headers, order);

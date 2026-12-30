@@ -1,5 +1,6 @@
 package com.butaca.core.payments;
 
+import com.butaca.core.KafkaTest;
 import com.butaca.core.PostgresTestConfiguration;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -25,6 +26,7 @@ import org.springframework.context.annotation.Import;
             "butaca.booking.stuck-interval=1h",
             "butaca.events.resubmission-interval=1h"
         })
+@KafkaTest
 @Import({PostgresTestConfiguration.class, SimulatorConfiguration.class, PaymentsScenario.class, ReceivedResults.class})
 public @interface PaymentsTest {
 

@@ -10,10 +10,10 @@ The current state of the project and how it got here. Read it first when resumin
 | | |
 |---|---|
 | **Stage** | 2, phase 1. Stage 1 is finished: [each exit criterion has its evidence](stage-1.md#s1-25-stage-close). Two checks by the maintainer are pending |
-| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04, S2-07, S2-08, S2-09 |
+| **Finished** | S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S1-11, S1-12, S1-13, S1-14, S1-15, S1-16, S1-17, S1-18, S1-19, S1-20, S1-21, S1-22, S1-23, S1-24, S1-25 (documents), S1-26, S1-27, S2-01, S2-02, S2-03, S2-04, S2-05, S2-07, S2-08, S2-09 |
 | **Published** | [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1), in `main`. `develop` has `0.2.0-SNAPSHOT` |
-| **Next** | Phase 1, messages through Kafka: [S2-05](stage-2.md#s2-05-messages-between-booking-and-payments) and [S2-06](stage-2.md#s2-06-messages-between-booking-and-ticketing) |
-| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak, PostgreSQL and Kafka. A published show and its sales policy reach Booking through Kafka. The other messages do not use it yet, and `core` starts without it. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
+| **Next** | Phase 1, messages through Kafka: [S2-06](stage-2.md#s2-06-messages-between-booking-and-ticketing) |
+| **What works** | Both bases build and check themselves, locally and in CI. One command starts everything in containers: the website, `core`, the payment provider simulator, Keycloak, PostgreSQL and Kafka. A published show and its sales policy reach Booking through Kafka, and so do the commands and the results of each payment. The messages with Ticketing do not use it yet, and `core` starts without it. `core` runs against PostgreSQL, and its 16 endpoints check the role and validate the request. An organizer creates and publishes shows and changes their sales policy, and anyone can search them. Holds of numbered seats and in general admission sections, with the purchase limit of each buyer, availability, orders, the ticket list, the QR content and check-in work. Payments charges each order against the payment provider simulator. An order whose authorization does not arrive in time is given up without a charge, and one that was interrupted at any step goes on. The tests cover whole purchases with Booking, Payments, Ticketing and the simulator, also many at random with failures and restarts, and compare them with the ledger of the provider. The website logs in and out with Keycloak, and has the list of shows, with search, and the page of each show. A buyer can hold places in a section without numbered seats, or choose seats on a map or in a list, name each person, pay with a test card and follow the purchase to its end. They see their tickets, with the QR code of each one, and their purchases. The gate staff choose a show and check its tickets. The pages read `core`, which can start with fictional shows |
 
 ## Open items
 
@@ -47,7 +47,19 @@ Newest first.
   - `FailedMessagesTest` failed sometimes: it now saves its messages by hand, instead of making them fail first.
 - **Evidence:** each protection was removed in a disposable copy and its test failed. The details are in the PR.
 - **Known limits:** the steps of `release.yml` ran here with the real list, but without a registry. The first version that uses them is `v0.2.0`.
-- **Next:** the messages of the purchase (S2-05 and S2-06).
+- **Next:** the messages between Booking and Ticketing (S2-06).
+
+### 2026-12-30. S2-05, messages between Booking and Payments
+
+[PR #52](https://github.com/tomas-carrion-dev/butaca/pull/52)
+
+- **Done:** the 4 commands and the 7 results of a payment go through Kafka. `core` is still one program.
+- **A slow provider does not stop the others:** a group handles one message at a time, so whoever receives a command only saves the attempt, and another thread calls the provider. The turn still comes before the attempt is saved, so a request never waits with its time running.
+- **The update from `v0.1.1`:** a migration gives the messages that were left unfinished to the listener that sends to Kafka. Without it, a purchase that was halfway would never end.
+- **Tests:** a message can also be held before it leaves for Kafka, so a test can stop many orders at once.
+- **Evidence:** `RandomPurchasesTest` passed with 5 different seeds. Each protection was removed in a disposable copy and its test failed. The details are in the PR.
+- **Learned:** a message that fails stops its whole group while it waits for another attempt. With 1 in 12 failing on purpose, the random purchases did not end in time until the test shortened that wait.
+- **Next:** the messages between Booking and Ticketing (S2-06).
 
 ### 2026-12-30. S2-08, messages between Catalog and Booking
 
