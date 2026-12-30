@@ -38,6 +38,11 @@ final class RunningButaca implements AutoCloseable {
         "--butaca.events.resubmission-interval=100ms",
         "--butaca.events.shortest-wait=50ms",
         "--butaca.events.longest-wait=500ms",
+        // A message that fails stops its group while it waits
+        "--butaca.messaging.shortest-wait=50ms",
+        "--butaca.messaging.longest-wait=500ms",
+        // One in 12 fails by chance. With 4 attempts, some would end in the dead letters
+        "--butaca.messaging.attempts-per-message=10",
         "--butaca.payments.max-concurrent-calls=32",
         "--butaca.payments.read-timeout=1s",
         "--butaca.payments.dispatch-margin=1s",

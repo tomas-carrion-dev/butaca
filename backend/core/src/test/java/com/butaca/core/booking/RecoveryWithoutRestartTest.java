@@ -97,7 +97,8 @@ class RecoveryWithoutRestartTest {
                 "--butaca.booking.deadline-interval=100ms",
                 "--butaca.booking.stuck-interval=100ms",
                 "--butaca.events.resubmission-interval=100ms",
-                "--butaca.events.shortest-wait=50ms");
+                "--butaca.events.shortest-wait=50ms",
+                "--butaca.messaging.shortest-wait=50ms");
     }
 
     private WholePurchase purchases() {
