@@ -78,7 +78,7 @@ flowchart TB
     payments --> sim[Provider simulator<br/>own ledger]
 ```
 
-Modules exchange commands and events through a persisted in-process registry, so the purchase already works asynchronously. Stage 2 changes the transport, not the model. See [ADR 0006](../adr/0006-events-in-process-first.md).
+Modules exchanged commands and events through a persisted in-process registry, so the purchase already worked asynchronously. Stage 2 changes the transport, not the model: every message goes through Kafka, also while the modules are still in `core`. See [ADR 0006](../adr/0006-events-in-process-first.md) and [ADR 0013](../adr/0013-messages-through-kafka.md).
 
 ### Stage 2: four services
 

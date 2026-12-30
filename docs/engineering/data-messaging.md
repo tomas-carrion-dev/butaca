@@ -39,7 +39,7 @@ The decision and its costs are in [ADR 0013](../adr/0013-messages-through-kafka.
 
 ## The messaging module
 
-`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages. The messages from Catalog to Booking, and the ones between Booking and Payments, already travel through Kafka. The ones with Ticketing do not yet. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka. Each group is declared only once in the whole service: Booking adds its messages to the bean of `BookingConfiguration`.
+`backend/messaging` applies the rules of this guide in every service. Its tests use invented messages. Every message between the modules of `core` travels through Kafka. A service declares what it sends and what it receives, in the `infrastructure` of each module. Without any of these beans, nothing connects to Kafka. Each group is declared only once in the whole service: Booking adds its messages to the bean of `BookingConfiguration`.
 
 ```java
 @Bean
