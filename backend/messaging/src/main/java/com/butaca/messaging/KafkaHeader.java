@@ -23,7 +23,7 @@ enum KafkaHeader {
     DEAD_LETTER_ERROR("dlq-error");
 
     /** The same key as in the logs of the HTTP requests. */
-    private static final String LOG_KEY = "correlationId";
+    static final String LOG_KEY = "correlationId";
 
     private final String key;
 

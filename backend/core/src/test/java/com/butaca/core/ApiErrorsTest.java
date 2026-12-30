@@ -20,23 +20,16 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+/** The errors of the real endpoints. {@code backend/web} tests how each error becomes its answer. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresTestConfiguration.class)
-class ApiErrorHandlerTest {
+class ApiErrorsTest {
 
     private static final String ACCOUNT = "9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02";
-
-    /** Without the permissions of the application, which answer before the error handler. */
-    private final MockMvc failing = MockMvcBuilders.standaloneSetup(new FailingController())
-            .setControllerAdvice(new ApiErrorHandler())
-            .build();
 
     @Autowired
     private MockMvc api;
@@ -104,23 +97,6 @@ class ApiErrorHandlerTest {
         assertGeneric(problem(403, get("/api/v1/unknown").with(buyer(ACCOUNT))));
     }
 
-    @Test
-    void answersWithAGenericProblemWhenNothingIsFound() throws Exception {
-        var response = failing.perform(get("/unknown")).andReturn().getResponse();
-
-        assertThat(response.getStatus()).isEqualTo(404);
-        assertGeneric(read(response));
-    }
-
-    @Test
-    void neverExplainsAnUnexpectedError() throws Exception {
-        var response = failing.perform(get("/failure")).andReturn().getResponse();
-
-        assertThat(response.getStatus()).isEqualTo(500);
-        assertThat(response.getContentAsString()).doesNotContain("internal detail", "Exception");
-        assertGeneric(read(response));
-    }
-
     private static void assertGeneric(JsonNode problem) {
         new OpenApiSnapshot().assertDescribes("ProblemDetail", problem);
         assertThat(problem.has("type")).isFalse();
@@ -142,15 +118,5 @@ class ApiErrorHandlerTest {
                 .with(organizer(ACCOUNT))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
-    }
-
-    /** The application does not find it, because it is inside a test. */
-    @RestController
-    static class FailingController {
-
-        @GetMapping("/failure")
-        void fail() {
-            throw new IllegalStateException("internal detail");
-        }
     }
 }

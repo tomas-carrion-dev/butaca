@@ -9,11 +9,12 @@ spring:
   application:
     name: provider-simulator
   autoconfigure:
-    # Inside the tests of core, its classpath is also here: Spring Security would ask for a password, and
-    # the event registry for its configuration. Alone, these classes do not exist and nothing is excluded
+    # Inside the tests of core, its classpath is also here: Spring Security would ask for a password, the
+    # web part for a token of Keycloak, and the event registry for its configuration. Alone, these classes do not exist and nothing is excluded
     exclude:
       - org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration
       - com.butaca.messaging.EventRegistryAutoConfiguration
+      - com.butaca.web.WebAutoConfiguration
   datasource:
     url: jdbc:postgresql://localhost:5433/butaca_provider
     username: butaca_provider

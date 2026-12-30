@@ -5,11 +5,13 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -63,6 +65,7 @@ class EventRegistryTest {
         jdbc.sql("DELETE FROM events.event_publication").update();
         listener.fail(false);
         listener.received().clear();
+        listener.correlationIds().clear();
     }
 
     /** More messages than the limit: one run delivers up to it, and the next one the rest. */
@@ -122,6 +125,22 @@ class EventRegistryTest {
         assertThat(output.getAll()).doesNotContain(SeatTaken.SECRET);
     }
 
+    /** The listener runs in another thread. */
+    @Test
+    void theLogsOfAListenerHaveTheIdOfWhoPublished() {
+        var id = UUID.randomUUID().toString();
+
+        try (var _ = MDC.putCloseable("correlationId", id)) {
+            publish(SeatTaken.any());
+        }
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(listener.correlationIds()).containsExactly(id));
+        publish(SeatTaken.any());
+
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(listener.correlationIds()).containsExactly(id, "none"));
+    }
+
     private void publish(SeatTaken message) {
         transaction.executeWithoutResult(_ -> events.publishEvent(message));
     }
@@ -140,11 +159,16 @@ class EventRegistryTest {
     static class Listener {
 
         private final List<SeatTaken> received = new CopyOnWriteArrayList<>();
+        private final List<String> correlationIds = new CopyOnWriteArrayList<>();
         private volatile boolean failing;
 
         // Methods, not field access: callers hold a proxy, whose own fields are empty
         List<SeatTaken> received() {
             return received;
+        }
+
+        List<String> correlationIds() {
+            return correlationIds;
         }
 
         void fail(boolean fail) {
@@ -156,6 +180,7 @@ class EventRegistryTest {
             if (failing) {
                 throw new IllegalStateException("Fails on purpose");
             }
+            correlationIds.add(Objects.requireNonNullElse(MDC.get("correlationId"), "none"));
             received.add(message);
         }
     }

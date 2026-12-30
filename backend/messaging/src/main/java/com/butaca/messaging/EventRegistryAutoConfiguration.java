@@ -5,5 +5,5 @@ import org.springframework.context.annotation.Import;
 
 /** Every service has an event registry, also before it uses Kafka. */
 @AutoConfiguration
-@Import(FailedMessagesJob.class)
+@Import({FailedMessagesJob.class, LogContextDecorator.class})
 class EventRegistryAutoConfiguration {}

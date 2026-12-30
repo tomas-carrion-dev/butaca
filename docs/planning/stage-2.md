@@ -21,9 +21,10 @@ flowchart LR
     s04 --> s05[05 Booking and Payments messages]
     s04 --> s06[06 Booking and Ticketing messages]
     s04 --> s08[08 Catalog and Booking messages]
-    s06 --> s07[07 Common web part]
+    s04 --> s07[07 Common web part]
     s08 --> s09[09 CI and Compose for more services]
     s05 --> v2{{v0.2.0}}
+    s06 --> v2
     s07 --> v2
     s09 --> v2
     v2 --> s10[10 Payments]
@@ -45,7 +46,7 @@ flowchart LR
 | Phase | Tasks | Version |
 |---|---|---|
 | 0. Base | 01, 02, 03 and 04, one after the other | None. It goes out with `v0.2.0` |
-| 1. Messages through Kafka, still one program | In parallel: 05; 06 and then 07; 08 and then 09 | `v0.2.0` |
+| 1. Messages through Kafka, still one program | In parallel: 05; 07 and then 06; 08 and then 09 | `v0.2.0` |
 | 2. The three moves | In parallel: 10, 11 and 12, merged in that order. Then 13, alone | `v0.3.0` |
 | 3. Failures | In parallel: 14, 15 and 16. Then 17, alone | `v0.4.0` |
 
@@ -110,7 +111,8 @@ flowchart LR
   - Each message has its stored example.
 
 ### S2-07. Common web part
-- **Depends on:** S2-06
+- **Status:** ✅ Done in [PR #50](https://github.com/tomas-carrion-dev/butaca/pull/50)
+- **Depends on:** S2-04
 - **Files:** `backend/`
 - **Do:** what every service with an API needs once: validating the token, the current account, the errors and the correlation id.
 - **Accept when:** each service declares its own permissions, and what it does not declare is rejected.

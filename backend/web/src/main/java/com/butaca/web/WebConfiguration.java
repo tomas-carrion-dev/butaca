@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.web;
 
 import java.util.List;
 import org.springframework.context.annotation.Configuration;
