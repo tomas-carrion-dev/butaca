@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -72,8 +73,7 @@ final class Market implements AutoCloseable {
     Market(long seed) throws Exception {
         this.seed = seed;
         try {
-            postgres.start();
-            kafka.start();
+            Startables.deepStart(postgres, kafka).join();
             this.simulator = new ProviderSimulator(postgres);
             opened.addFirst(simulator::close);
             this.butaca = new RunningButaca(postgres, kafka, simulator, new Random(seed));

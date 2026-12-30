@@ -85,9 +85,11 @@ class CatalogMessagesTest {
 
     @Test
     void aRepeatedMessageCreatesOneInventory() throws Exception {
+        // Each one with its own id: Modulith takes equal messages that leave at once for the same one
+        Race.run(6, () -> publish(message()));
+        awaitDelivery();
         var message = message();
-
-        Race.run(6, () -> publish(message));
+        publish(message);
         awaitDelivery();
         publish(message);
 

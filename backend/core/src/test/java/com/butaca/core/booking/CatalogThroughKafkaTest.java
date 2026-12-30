@@ -2,6 +2,7 @@ package com.butaca.core.booking;
 
 import static com.butaca.core.catalog.ShowJson.aShow;
 import static com.butaca.core.programs.ButacaModule.BOOKING;
+import static com.butaca.core.programs.ButacaModule.CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -81,16 +82,18 @@ class CatalogThroughKafkaTest {
     @Test
     void aMessageThatWasHandledButNotConfirmedArrivesAgainAndChangesNothing() throws Exception {
         faults.failNext(ShowPublished.class, Moment.AFTER);
+        var first = faults.holdNext(ShowPublished.class);
         var show = catalog.published(aShow().numbered("Stalls", 9000, 2, 5).generalAdmission("Floor", 3000, 100));
-        await().atMost(LIMIT).until(() -> isOnSale(show));
-
-        // The second delivery, which waits for a second after the first one
-        var again = faults.holdNext(ShowPublished.class);
+        await().atMost(LIMIT).until(() -> first.size() == 1);
+        // Before the first delivery goes on, so the second one cannot pass by
+        var second = faults.holdNext(ShowPublished.class);
+        first.release();
         try {
-            await().atMost(LIMIT).until(() -> again.size() == 1);
+            await().atMost(LIMIT).until(() -> second.size() == 1);
+            assertThat(isOnSale(show)).as("Saved by the first delivery").isTrue();
             assertThat(messages.of(new ShowId(show))).isNotEmpty();
         } finally {
-            again.release();
+            second.release();
         }
 
         awaitDelivery(show);
@@ -146,7 +149,7 @@ class CatalogThroughKafkaTest {
 
     private List<String> registryOf(UUID show) {
         return databases
-                .of(BOOKING)
+                .of(CATALOG)
                 .sql("SELECT status FROM events.event_publication WHERE strpos(serialized_event, ?) > 0")
                 .param(show.toString())
                 .query(String.class)

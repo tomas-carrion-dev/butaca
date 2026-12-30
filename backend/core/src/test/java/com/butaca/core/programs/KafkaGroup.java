@@ -60,7 +60,10 @@ public final class KafkaGroup implements ConsumerGroup {
     private static <T> T answer(KafkaFuture<T> asked) {
         try {
             return asked.get(LIMIT_IN_SECONDS, TimeUnit.SECONDS);
-        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Kafka did not answer", e);
+        } catch (ExecutionException | TimeoutException e) {
             throw new IllegalStateException("Kafka did not answer", e);
         }
     }
