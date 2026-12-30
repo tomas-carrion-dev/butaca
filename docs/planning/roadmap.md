@@ -6,11 +6,13 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 
 | Stage | Result | Version |
 |---|---|---|
-| 1. Modular monolith | A full purchase, safe under concurrency | `v0.1.0` |
+| 1. Modular monolith | A full purchase, safe under concurrency | `v0.1.1` |
 | 2. Events and microservices | The invariants survive the failure of any service | `v0.2.0` |
 | 3. Observability and lab | Lab, measured results, **publication** | `v1.0.0` |
 | 4. Kubernetes | Automatic rollback of a faulty canary | `v1.x` |
 | 5. Extras | Resale and experiments, each with its own ADR | `v1.x` |
+
+[ADR 0009](../adr/0009-git-flow-and-build-once.md) expected `v0.1.0` at the end of stage 1. The maintainer published it before, so [`v0.1.1`](https://github.com/tomas-carrion-dev/butaca/releases/tag/v0.1.1) closes the stage. The other numbers do not change.
 
 ## Stage 1: modular monolith
 
@@ -21,7 +23,8 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 - A buyer completes a purchase from end to end in the browser.
 - Invariants 1, 2, 3, 4, 5 and 8 are proven by automated tests.
 - The project starts locally with one command.
-- A first performance baseline is recorded.
+
+The evidence of each one is in [S1-25](stage-1.md#s1-25-stage-close). A first measurement under load was also here. The maintainer moved every load test to stage 3, milestone 4.
 
 ## Stage 2: events and microservices
 
@@ -39,7 +42,9 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 
 - The failure matrix passes with the invariants of stage 1.
 - A capture that arrives after a cancellation ends refunded.
-- Each extraction has its measurements before and after.
+- Each extraction has a published version from before it and another from after it.
+
+[ADR 0001](../adr/0001-modular-monolith-first.md) asks for measurements before and after each extraction. They are still done, but in stage 3: the published images stay in the registry and [start with `BUTACA_VERSION`](../../infra/README.md#run-a-published-version), so both versions can be measured on the same computer, one after the other.
 
 ## Stage 3: observability and lab
 
@@ -48,7 +53,7 @@ Ordered by dependencies and portfolio value. There are no dates: a stage ends wh
 1. Metrics, dashboards, SLIs and SLOs.
 2. Waiting Room: draw, batches, admission token and live position.
 3. Rate limits and load shedding.
-4. Controlled load and failure tests, under the limits in [`load-testing.md`](load-testing.md).
+4. Controlled load and failure tests, under the limits in [`load-testing.md`](load-testing.md). They include the first measurement under load of the targets in [`performance.md`](../engineering/performance.md), and the comparison of the versions from before and after each extraction of stage 2.
 5. Lab: predefined scenarios on disposable shows, one at a time.
 6. Organizer BFF and panel.
 7. Balancing comparison and vertical scaling experiment.

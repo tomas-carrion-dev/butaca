@@ -35,7 +35,7 @@ src/app
 ## Components
 
 - Standalone, small and focused. Pages coordinate; presentational components receive inputs and emit outputs.
-- `input()`, `output()` and `model()` are the default. `@Input` and `@Output` appear in one documented comparison only.
+- `input()`, `output()` and `model()` are the default. `@Input` and `@Output` appear only in the comparison of [ADR 0011](../adr/0011-angular-alternatives-not-used.md).
 - No HTTP calls and no business rules in components.
 - No function calls in templates for derived data: use `computed`.
 - `@for` always tracks a stable id.
