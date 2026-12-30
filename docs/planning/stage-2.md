@@ -92,6 +92,7 @@ flowchart LR
 ## Phase 1: messages through Kafka
 
 ### S2-05. Messages between Booking and Payments
+- **Status:** ✅ Done in [PR #52](https://github.com/tomas-carrion-dev/butaca/pull/52)
 - **Critical**
 - **Depends on:** S2-04
 - **Files:** `booking` and `payments` of `backend/core/`, their configuration
