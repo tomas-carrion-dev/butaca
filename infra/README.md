@@ -10,7 +10,7 @@ It needs Docker with Compose. Run every command from the root of the repo.
 | `docker compose -f infra/compose.yaml down` | Removes the containers and keeps the data |
 | `docker compose -f infra/compose.yaml down --volumes` | Also deletes the data and the passwords |
 | `docker compose -f infra/compose.yaml logs core` | Shows the logs of the API |
-| `bash infra/verify.sh` | Checks the environment on a disposable copy, in a few minutes. On Windows, use Git Bash. With `BUTACA_VERSION=0.1.0` before it, checks that published version |
+| `bash infra/verify.sh` | Checks the environment on a disposable copy, in a few minutes. On Windows, use Git Bash. With `BUTACA_VERSION` before it, checks the images of that published version. Use the script of its tag: a newer one also checks what that version does not have |
 
 ## Addresses and accounts
 
