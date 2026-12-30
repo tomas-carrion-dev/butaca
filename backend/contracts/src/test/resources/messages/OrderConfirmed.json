@@ -1,0 +1,21 @@
+{
+  "headers": {
+    "messageId": "00000000-0000-0000-0000-000000000001",
+    "occurredAt": "2027-01-10T18:30:00.123456Z",
+    "correlationId": "00000000-0000-0000-0000-000000000002"
+  },
+  "orderId": { "value": "00000000-0000-0000-0000-000000000003" },
+  "buyerId": { "value": "00000000-0000-0000-0000-000000000008" },
+  "showId": { "value": "00000000-0000-0000-0000-000000000004" },
+  "showTitle": "Example Show",
+  "venue": "Example Hall",
+  "startsAt": "2027-03-20T21:00:00Z",
+  "sectionName": "Stalls",
+  "tickets": [
+    {
+      "attendeeName": "Ada Example",
+      "seat": { "seatId": { "value": "00000000-0000-0000-0000-000000000005" }, "row": "A", "number": 12 }
+    }
+  ],
+  "addedLater": { "by": "a newer version" }
+}
