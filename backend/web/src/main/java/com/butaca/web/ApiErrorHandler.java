@@ -1,6 +1,6 @@
-package com.butaca.core;
+package com.butaca.web;
 
-import com.butaca.core.ValidationProblem.InvalidField;
+import com.butaca.web.ValidationProblem.InvalidField;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.web;
 
 import com.butaca.shared.BuyerId;
 import com.butaca.shared.OrganizerId;

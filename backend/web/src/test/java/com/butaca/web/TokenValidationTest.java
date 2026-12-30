@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,15 +35,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Sends real tokens to the real server. A small issuer with its own key takes the place of Keycloak. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(PostgresTestConfiguration.class)
+@SpringBootTest(classes = InventedService.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TokenValidationTest {
 
     private static final String KEYS_PATH = "/realms/butaca/certs";
@@ -73,15 +71,27 @@ class TokenValidationTest {
     }
 
     @Test
-    void acceptsAValidToken() throws Exception {
-        assertThat(ordersWith(signed(claims -> claims, KEY)).statusCode()).isNotIn(401, 403);
+    void givesTheAccountOfAValidToken() throws Exception {
+        var response = loansWith(signed(claims -> claims, KEY));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(InventedService.ACCOUNT);
+    }
+
+    /** Without the resolver, Spring would fill the account from the address. */
+    @Test
+    void ignoresAnAccountInTheAddress() throws Exception {
+        var response =
+                send("/loans?value=9c2d1b7a-3e4f-4a86-8b1e-2d7c9e5f7a02", "Bearer " + signed(claims -> claims, KEY));
+
+        assertThat(response.body()).isEqualTo(InventedService.ACCOUNT);
     }
 
     @Test
     void readsTheRolesOfTheToken() throws Exception {
-        assertProblem(403, ordersWith(signed(claims -> claims.claim("realm_access", roles("organizer")), KEY)));
-        assertProblem(403, ordersWith(signed(claims -> claims.claim("realm_access", null), KEY)));
-        assertProblem(403, ordersWith(signed(claims -> claims.claim("realm_access", Map.of()), KEY)));
+        assertProblem(403, loansWith(signed(claims -> claims.claim("realm_access", roles("organizer")), KEY)));
+        assertProblem(403, loansWith(signed(claims -> claims.claim("realm_access", null), KEY)));
+        assertProblem(403, loansWith(signed(claims -> claims.claim("realm_access", Map.of()), KEY)));
     }
 
     @Test
@@ -114,7 +124,7 @@ class TokenValidationTest {
     /** The error page has no token of its own. Without its rule, this would be a 401. */
     @Test
     void keepsTheStatusOfARequestThatTheServerRejects() throws Exception {
-        assertProblem(400, send("/api/v1//shows", ""));
+        assertProblem(400, send("//books", ""));
     }
 
     /** We do not know whether the token is good, so the answer is not a 401. */
@@ -125,7 +135,7 @@ class TokenValidationTest {
             var withAnUnknownKey = signed(
                     claims -> claims, new RSAKeyGenerator(2048).keyID("unknown").generate());
 
-            assertProblem(500, ordersWith(withAnUnknownKey));
+            assertProblem(500, loansWith(withAnUnknownKey));
         } finally {
             publishTheKeys(ISSUER);
         }
@@ -147,7 +157,7 @@ class TokenValidationTest {
             var withAnUnknownKey = signed(
                     claims -> claims, new RSAKeyGenerator(2048).keyID("slow").generate());
 
-            assertProblem(500, ordersWith(withAnUnknownKey));
+            assertProblem(500, loansWith(withAnUnknownKey));
         } finally {
             answered.countDown();
             ISSUER.removeContext(KEYS_PATH);
@@ -156,7 +166,7 @@ class TokenValidationTest {
     }
 
     private void assertRejected(String token) throws Exception {
-        var response = ordersWith(token);
+        var response = loansWith(token);
 
         assertProblem(401, response);
         assertThat(response.headers().firstValue("WWW-Authenticate"))
@@ -167,13 +177,15 @@ class TokenValidationTest {
     private static void assertProblem(int status, HttpResponse<String> response) {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(response.headers().firstValue("Content-Type")).hasValue(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        new OpenApiSnapshot()
-                .assertDescribes("ProblemDetail", JsonMapper.shared().readTree(response.body()));
+        assertThat(response.headers().allValues("X-Correlation-Id")).hasSize(1);
+        var problem = JsonMapper.shared().readTree(response.body());
+        assertThat(problem.path("status").asInt()).isEqualTo(status);
+        assertThat(problem.path("title").asString()).isNotBlank();
         assertThat(response.body()).doesNotContain("\"type\"", "Exception");
     }
 
-    private HttpResponse<String> ordersWith(String token) throws Exception {
-        return send("/api/v1/orders", "Bearer " + token);
+    private HttpResponse<String> loansWith(String token) throws Exception {
+        return send("/loans", "Bearer " + token);
     }
 
     private HttpResponse<String> send(String path, String authorization) throws Exception {
@@ -197,7 +209,7 @@ class TokenValidationTest {
         return new JWTClaimsSet.Builder()
                 .issuer(ISSUER_URI)
                 .audience("butaca-api")
-                .subject("5b0f6f0e-6d0b-4c53-9d53-0f6a5c1f7a01")
+                .subject(InventedService.ACCOUNT)
                 .issueTime(secondsFromNow(-200))
                 .expirationTime(secondsFromNow(300))
                 .claim("realm_access", roles("buyer"));
