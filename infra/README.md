@@ -51,7 +51,7 @@ They are ready to deploy, but this environment is not: see [development mode](#h
 
 ## Publish a version
 
-Only when the maintainer asks for it. [`release.yml`](../.github/workflows/release.yml) follows [ADR 0009](../docs/adr/0009-git-flow-and-build-once.md): the images are built once, in the PR to `main`, and the merge gives the version to the ones that passed.
+Only the coordinating agent does it, at the end of a phase and with every check green: [ADR 0014](../docs/adr/0014-one-version-per-phase.md). [`release.yml`](../.github/workflows/release.yml) follows [ADR 0009](../docs/adr/0009-git-flow-and-build-once.md): the images are built once, in the PR to `main`, and the merge gives the version to the ones that passed.
 
 1. Create `release/0.1.0` from `develop`, and change the version of the backend and of the frontend in one commit:
 
@@ -62,7 +62,7 @@ Only when the maintainer asks for it. [`release.yml`](../.github/workflows/relea
    ```
 
 2. Open its PR to `main`. `Release candidate` builds the three images, uploads them, downloads them by digest on two other machines, scans them, and runs `verify.sh` and the [end-to-end tests](../docs/engineering/testing.md#end-to-end-tests). A fix goes to the same branch and makes another candidate.
-3. The maintainer decides the merge, with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
+3. With every check green, merge it with a merge commit. The images get the tag `0.1.0`, and GitHub the tag `v0.1.0` and a release with the digests.
 4. Bring `main` back to `develop` with a PR from `backport/0.1.0`, and change the version to `0.2.0-SNAPSHOT` in it, in the same way. With that name, CI skips what is the same as in `main`, because it was already tested.
 
 An urgent fix does the same from `main`, as `hotfix/0.1.1`.

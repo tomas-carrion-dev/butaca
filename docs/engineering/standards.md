@@ -101,7 +101,7 @@ When two goals conflict, the higher one wins:
 
 - Structured logs with correlation id. `ERROR` means a person must act. [Review]
 - Metrics never use unbounded labels such as user or order ids. [Review]
-- Every asynchronous path carries the trace context. [CI: test, from stage 2]
+- Every asynchronous path carries the correlation id, and the trace context once there are traces. [CI: test]
 
 ## 11. Changes
 
@@ -119,4 +119,4 @@ When two goals conflict, the higher one wins:
 - [ ] Error, empty and loading states handled in the interface.
 - [ ] Documentation, concept matrix and ADR links updated.
 - [ ] The PR explains what changed, why, and the main trade-off.
-- [ ] The maintainer can explain the change without notes.
+- [ ] The review of the PR has no open findings. It does not wait for the maintainer.
