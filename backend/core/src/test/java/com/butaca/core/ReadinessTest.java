@@ -9,9 +9,12 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -29,10 +32,16 @@ class ReadinessTest {
     private int port;
 
     @Test
-    void itDependsOnTheDatabaseAndNotOnKafka(@Autowired PostgreSQLContainer postgres) throws Exception {
+    void itDependsOnTheServiceAndItsDatabaseAndNotOnKafka(
+            @Autowired PostgreSQLContainer postgres, @Autowired ApplicationContext application) throws Exception {
         var ready = readiness();
         assertThat(ready.statusCode()).isEqualTo(200);
         assertThat(ready.body()).isEqualTo("{\"status\":\"UP\"}");
+
+        AvailabilityChangeEvent.publish(application, ReadinessState.REFUSING_TRAFFIC);
+        assertThat(readiness().statusCode()).isEqualTo(503);
+        AvailabilityChangeEvent.publish(application, ReadinessState.ACCEPTING_TRAFFIC);
+        assertThat(readiness().statusCode()).isEqualTo(200);
 
         postgres.stop();
 
