@@ -18,6 +18,9 @@ spring:
       connection-timeout: 3000
       data-source-properties:
         options: -c statement_timeout=5s -c lock_timeout=2s
+  kafka:
+    # The one of infra/compose.host-db.yaml. The application starts without it, and sends when it answers
+    bootstrap-servers: localhost:9094
   jpa:
     # Only Catalog uses it. Flyway changes the schema, and this checks that the entities match it
     open-in-view: false
