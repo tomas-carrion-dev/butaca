@@ -159,7 +159,7 @@ flowchart LR
     end
     nginx -->|/api| core[core, in both networks]
     core --> postgres
-    core <-->|shows, sales policies and payments| kafka
+    core <-->|messages between modules| kafka
     core -->|payments| simulator
     core -->|keys of the tokens| keycloak
 ```
