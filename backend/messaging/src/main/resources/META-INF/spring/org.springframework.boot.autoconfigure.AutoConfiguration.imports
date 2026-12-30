@@ -1,0 +1,2 @@
+com.butaca.messaging.EventRegistryAutoConfiguration
+com.butaca.messaging.KafkaMessagingAutoConfiguration

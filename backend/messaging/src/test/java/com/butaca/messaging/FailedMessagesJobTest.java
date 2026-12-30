@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

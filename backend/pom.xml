@@ -20,6 +20,7 @@
     <modules>
         <module>shared-kernel</module>
         <module>contracts</module>
+        <module>messaging</module>
         <module>core</module>
         <module>provider-simulator</module>
     </modules>
@@ -56,6 +57,11 @@
             <dependency>
                 <groupId>com.butaca</groupId>
                 <artifactId>contracts</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.butaca</groupId>
+                <artifactId>messaging</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

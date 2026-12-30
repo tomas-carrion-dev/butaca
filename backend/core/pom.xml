@@ -26,6 +26,10 @@
         </dependency>
         <dependency>
             <groupId>com.butaca</groupId>
+            <artifactId>messaging</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.butaca</groupId>
             <artifactId>shared-kernel</artifactId>
         </dependency>
         <!-- Only annotations: they describe the error responses that the code cannot express -->

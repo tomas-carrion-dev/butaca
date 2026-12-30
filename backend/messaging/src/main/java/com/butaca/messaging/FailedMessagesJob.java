@@ -1,4 +1,4 @@
-package com.butaca.core;
+package com.butaca.messaging;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -15,17 +15,15 @@ import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
 
 /**
  * Delivers again the messages whose listener failed. By itself, Modulith only does it when the
- * application starts. It is here because it serves every module.
+ * application starts. It also sends again what Kafka did not confirm.
  *
  * <p>At a fixed rate, because Spring runs every fixed-delay job in one thread. Then Spring does not
  * wait for the run before, so this class does. Several instances can run at once: a message may be
  * delivered twice, which every listener accepts.
  */
-@Component
 @EnableScheduling
 @EnableConfigurationProperties(EventsProperties.class)
 class FailedMessagesJob {
