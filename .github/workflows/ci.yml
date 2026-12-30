@@ -236,9 +236,11 @@ jobs:
       - run: docker compose -f infra/compose.yaml build
       - name: Scan the images
         run: |
+          # It fails if a published version would not have all of them
+          services=$(node infra/own-services.mjs)
           failed=0
-          for image in butaca-core butaca-provider-simulator butaca-nginx; do
-            bash infra/scan-image.sh "$image:latest" || failed=1
+          for service in $services; do
+            bash infra/scan-image.sh "butaca-$service:latest" || failed=1
           done
           exit "$failed"
 
